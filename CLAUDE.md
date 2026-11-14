@@ -132,6 +132,16 @@ Mettre à jour : `docker compose build` en local, `docker save app-coach-app:lat
 recopier le code (sans node_modules ni .env), puis sur le VPS
 `docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --no-build`.
 
+## Git et test de style (14/11/2026)
+
+Le dossier est un dépôt git depuis le 14/11 : `main` = le site classique (celui en ligne). Branche
+**`test-style-niikao`** = essai de style d'après son logo (fond noir, écriture blanche, logo aux lettres blanches
+`web/public/brand/niikao-logo.png`, bleu #4061a2 / bleu clair #b3d7ea, titres Russo One, texte Montserrat ; thème
+obtenu en inversant les couleurs « white » (surfaces) et « ink » (texte) dans `styles.css`). Elle tourne en local sur
+**http://localhost:8081** (projet docker `niikao-style`, base à part sur le port 5440) :
+`git checkout test-style-niikao` puis `APP_PORT=8081 DB_PORT=5440 docker compose -p niikao-style up -d --build`,
+puis `git checkout main`. Le site classique reste sur http://localhost:8080. Rien n'est mis en ligne sans son accord.
+
 ## Idées pour la suite (pas faites, à proposer)
 
 Notifications push, photos avant / après, export PDF d'un programme, messagerie hors séance,
