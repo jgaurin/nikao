@@ -134,13 +134,15 @@ recopier le code (sans node_modules ni .env), puis sur le VPS
 
 ## Git et test de style (14/11/2026)
 
-Le dossier est un dépôt git depuis le 14/11 : `main` = le site classique (celui en ligne). Branche
-**`test-style-niikao`** = essai de style d'après son logo (fond noir, écriture blanche, logo aux lettres blanches
-`web/public/brand/niikao-logo.png`, bleu #4061a2 / bleu clair #b3d7ea, titres Russo One, texte Montserrat ; thème
-obtenu en inversant les couleurs « white » (surfaces) et « ink » (texte) dans `styles.css`). Elle tourne en local sur
-**http://localhost:8081** (projet docker `niikao-style`, base à part sur le port 5440) :
-`git checkout test-style-niikao` puis `APP_PORT=8081 DB_PORT=5440 docker compose -p niikao-style up -d --build`,
-puis `git checkout main`. Le site classique reste sur http://localhost:8080. Rien n'est mis en ligne sans son accord.
+Le dossier est un dépôt git depuis le 14/11 : `main` = le site classique (celui en ligne, sur http://localhost:8080).
+Deux essais de style d'après son logo (titres Russo One, texte Montserrat, logo `web/public/brand/niikao-logo.png`
+aux lettres noires, couleur « texte sur couleur principale » `--color-on-brand`) :
+- **`test-style-niikao`** : mode clair + bleu de l'haltère (#3f5fa3) → **http://localhost:8081** (projet docker `niikao-style`, base port 5440) ;
+- **`test-style-bordeaux`** : mode clair + rouge bordeaux (#7b1e2e) → **http://localhost:8082** (projet `niikao-bordeaux`, base port 5441).
+(Un premier essai en mode sombre est dans l'historique de `test-style-niikao`.) Relancer un essai :
+`git checkout <branche>` puis `APP_PORT=8081 DB_PORT=5440 docker compose -p niikao-style up -d --build` (ou 8082 / 5441 /
+niikao-bordeaux), puis `git checkout main`. Logo : `make_logo` (découpe de son image, couleurs des lettres et de l'haltère).
+Rien n'est mis en ligne sans son accord.
 
 ## Idées pour la suite (pas faites, à proposer)
 
