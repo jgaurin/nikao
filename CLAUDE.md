@@ -1,0 +1,157 @@
+# App Coach — ce que Claude doit savoir
+
+App de coaching pour **Lucas Martins** (coach sportif) et ses clients ; Jorian (l'utilisateur) est le
+premier client test. Il n'est pas développeur : répondre en français, simplement. Il veut une app
+« pro », utile, qui ne bloque jamais l'utilisateur, et rien d'à moitié fini.
+
+## Décisions prises avec lui
+
+- **Pas de nutrition** pour l'instant (ni calories ni macros) : coaching sportif uniquement.
+- **Formulaires entièrement modifiables** par le coach (demande explicite), envoyables à qui il veut.
+- **Le tempo** (ex. 3010) ne doit jamais être oublié : affiché partout + bip en mode séance.
+- **Direction artistique** validée sur maquettes : encre `#151515`, orange `#FF6A13`, fond crème,
+  titres Barlow Condensed 800 en capitales, texte Inter ; blocs bleu (échauffement), orange (corps
+  de séance), violet (retour au calme), jaune (récup), vert (dégressive D), bleu (biset S).
+  Il a dit : libre de s'écarter des maquettes tant que le style reste le même.
+- **Dev en local sous Docker**, même installation que sur son futur VPS (pas encore déployé).
+- Les fiches PDF de Lucas font foi pour le vocabulaire et les règles (RPE, 1RM, légende).
+
+## Règles métier à ne pas casser
+
+- 1RM estimé = poids / (1,0278 − 0,0278 × répétitions), **arrondi au kilo** (comme ses fiches), 12 reps max.
+- **Pas de codes façon PDF dans l'app** (demande de Jorian le 14/11 : « tout dans le formulaire directement, lisible,
+  pas surchargé »). Chaque exercice est une **fiche** avec des champs nommés (Séries, Répétitions, Charge, Tempo, Récup ;
+  RPE / % du max / Charge d'échauffement ajoutés d'un clic) ; une phrase d'aide s'affiche sous le champ en cours.
+  Le **tempo reste toujours visible** dans le corps de séance. Les cases restent du texte libre (« 8 à 12 », « max »),
+  mais les **durées s'écrivent en mots** : `prettyDuration` (« 1-3' » → « 1 à 3 min », « 2'' » → « 2 s »), appliqué en
+  quittant le champ et à l'affichage chez le client ; les anciennes données à codes restent lisibles (pas de migration).
+- Série dégressive = **une par série**, rattachée à sa ligne. Biset = exercices groupés, séries et récup communes
+  (écrits en toutes lettres, plus de lettres « D » / « S »).
+- **Les séances d'une semaine se font dans l'ordre** (correction de Jorian le 14/11 : « il y a un ordre »). Pas de jour
+  imposé, mais l'app met en avant la première séance pas faite et signale « Après la séance N » ; on peut quand
+  même en commencer une autre (« Commencer quand même »), rien n'est bloqué. Une semaine n'est visible du client qu'une fois **envoyée**.
+- Vidéos : un lien YouTube se lit **dans l'app** (`web/src/shared/Video.tsx`, youtube-nocookie, CSP `frame-src`) ;
+  les autres liens (GOWOD…) s'ouvrent à part.
+- Une séance terminée garde la prescription du jour (snapshot).
+- **Pas de copie de semaine** (« Copier la semaine N avec +2,5 kg » retiré le 14/11, son choix) ni de « Copier vers » :
+  un seul geste, **« Importer une séance »** dans la séance ouverte (depuis ce programme, un autre ou un modèle ; refusé
+  si le client l'a commencée). Côté serveur, c'est un simple enregistrement de la séance (routes `fill` / `copy-to` supprimées).
+- **Modèles et formulaires se dupliquent / suppriment depuis leur liste**, pas depuis l'élément ouvert.
+- **Pas de menus « ⋯ »** (il ne les aime pas, 14/11) : des boutons directs partout (supprimer la semaine / la séance /
+  l'exercice, dupliquer, monter / descendre). « + Semaine » est un bouton fixe à droite de la liste des semaines.
+  On peut supprimer **n'importe quelle semaine** (les suivantes remontent d'un cran) tant qu'aucune séance de
+  celle-ci ou d'une suivante n'a été faite.
+- **Champs d'un exercice au choix du coach** (`item.fields`, null = ceux du bloc) : on en ajoute (« + Champ ») et on
+  en retire (×). Pas que la musculation : force (%RM, RPE), et cardio / perte de poids avec **Durée, Distance,
+  Intensité** (allure, vitesse, FC, zone). Un exercice de catégorie « Cardio » démarre avec ces champs.
+- Choisir un exercice : on tape son nom (suggestions) ou bouton **« Ma liste »** à droite du nom (biset compris).
+  Pas de bouton « Depuis ma liste » ni « Ajouter un biset » sous les blocs (seulement « Ajouter un exercice » ; le biset
+  se fait avec « Enchaîner un exercice »). **« + Vidéo »** à droite du nom pour un exercice sans vidéo (le crée dans la
+  liste ou complète celui qui existe). « + Champ » juste après les champs ; consigne / dégressive / biset en bas.
+- **Côté client (revue du 14/11, « simple, efficace, pas d'action inutile »)** : 3 onglets (Accueil, Progrès, Infos ;
+  « Programme » supprimé car en double avec l'accueil, `/programme` renvoie à l'accueil) ; les séances encore vides
+  ne sont pas montrées au client ; une séance faite affiche **ce qui a été fait** + les messages, avec un seul bouton
+  **« Corriger mes séries »** (tableau charge × répétitions, plus le mode séance pas à pas) ; Infos = RPE + 4 mots
+  (tempo, biset, dégressive, % du max), sans codes ni calculette ; Progrès client = 2 compteurs (le coach garde les 4).
+- Mode séance (ses retours du 14/11) : la croix ramène à l'**accueil** ; pas de menu burger (on saute à un exercice en
+  touchant la barre d'avancement ; « Abandonner » est sur l'aperçu d'une séance commencée) ; pas d'encart « Ensuite »
+  (le bouton du bas suffit) ; « La dernière fois » s'affiche **série par série** (charge × répétitions) : dans la série
+  en cours en séance, en étiquettes S1, S2… sur l'aperçu. La page Infos d'origine a été remise (il l'aimait).
+- Éditeur de programme : **deux zones séparées** (son retour : « ne fusionne pas semaines et séances ») : un bandeau
+  foncé **Semaine** (‹ Semaine N / total ›, dates et état, Envoyer / Retirer, corbeille, numéros 1…N + « + » fixe à
+  droite) puis une carte blanche **Séances de la semaine N** (onglets, « + », nom, Importer, corbeille).
+- Plus de « Passer cet exercice » en séance (on fait « Exercice suivant »). Les tests de 1RM (« Charges de référence »)
+  sont dans l'onglet **Progrès** du client, pas dans Suivi.
+- Téléphone, côté coach : les 5 rubriques sont dans une barre en bas ; boutons à icône sur la fiche client ; dans
+  l'éditeur, seule la corbeille reste à côté du nom d'un exercice (monter / descendre / dupliquer : sur ordinateur).
+- Déconnexion → toujours `/connexion` (`logout({ stay: true })` pour le lien d'invitation ouvert déjà connecté).
+- Coach : plus de compteurs en haut du tableau de bord (ils répétaient « À traiter » et les filtres), plus de filtre par
+  objectif ; une séance ouverte sans aucune série n'est pas listée (`worthShowing`).
+- Vidéos : la démo et les comptes de test ont 4 vidéos YouTube (vérifiées intégrables par oEmbed) ; le lecteur
+  intégré a été vérifié dans un vrai Chrome (le navigateur de l'app Claude bloque YouTube, ce n'est pas un bug).
+- Page Formulaires : deux onglets « Questions » / « Envoi et réponses ». **Le client reçoit un formulaire en haut de son
+  accueil** à la prochaine ouverture de l'app ; ni e-mail ni notification (c'est écrit sur la page d'envoi).
+- Le nom écrit par le coach fait foi : `resolveExercises` rattache ou crée l'exercice dans la bibliothèque.
+
+## Architecture
+
+- Un seul paquet npm. `shared/` (zod, règles pures, DTO `api.ts`), `server/` (Fastify 5, Drizzle + pg,
+  PostgreSQL 17), `web/` (React 19, react-router, TanStack Query, Tailwind 4, Vite).
+- **Node exécute le TypeScript du serveur directement** (pas de build) : imports avec extension `.ts`,
+  pas d'`enum` ni de propriétés de constructeur (`erasableSyntaxOnly`).
+- Séances et formulaires = documents JSONB validés par zod ; `log_sets` = séries à plat pour les stats.
+- Auth : sessions en base (cookie httpOnly), Argon2id intégré à Node, liens d'accès à usage unique
+  (invitation / nouveau mot de passe), vérification d'origine contre le CSRF. Pas d'e-mails (pas de SMTP).
+- Hors-ligne : `web/src/lib/logStore.ts` (journal d'abord dans localStorage, envoi idempotent
+  `PUT /api/me/workouts/:id/log`, la version la plus récente gagne) + `web/sw.template.js`
+  (complété par `scripts/build-sw.ts` au build). Tout le nécessaire est dans `GET /api/me/home`.
+- Dans une transaction Drizzle, **ne jamais** faire `Promise.all` de requêtes (une seule connexion).
+- Sous-requêtes SQL corrélées : écrire les colonnes préfixées à la main (Drizzle ne préfixe pas sans jointure).
+
+## Commandes
+
+- Lancer : `docker compose up -d --build` → http://localhost:8080 (base sur le port 5439 de ce PC).
+- Repartir de zéro (démo recréée) : `docker compose down -v` puis `up -d --build`.
+- Tests : `npm test` (28 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
+- Hors-ligne dans un vrai Chrome : `node scripts/test-hors-ligne.mjs <dossier vide> <DEMO_PASSWORD> .`
+  (le navigateur intégré de Claude **ne sait pas** enregistrer un service worker : ne pas s'y fier pour ça).
+- Nouvelle migration après modification de `server/src/db/schema.ts` : `npm run db:generate`.
+- Identifiants de démo : dans `.env` (ne pas les écrire dans la conversation).
+
+## Vérifié / pas vérifié (au 14/11/2026)
+
+- Vérifié : 31 tests automatiques (parcours complet coach ↔ client contre une vraie base), parcours à
+  l'écran des deux côtés, hors-ligne dans Chrome sans fenêtre (10 points).
+- Pas vérifié : un vrai téléphone, l'installation sur l'écran d'accueil, les bips et vibrations (pas
+  d'oreilles), la mise en ligne HTTPS (`deploy/` : syntaxe validée seulement), Safari / iPhone.
+
+## Le VPS (vu en lecture seule le 14/11/2026)
+
+`93.127.202.189` (`srv561762`, Ubuntu 24.04, 2 cœurs, 7,9 Go de RAM dont ~2,7 Go libres, 77 Go de disque libre).
+SSH root par clé depuis ce PC. **Serveur partagé avec ses sites en production** (ritem.pro, draftpad, clipmap,
+sumfy, rankeed, trenchmonsters…, un serveur Minecraft) : ne jamais les casser, ne pas installer ufw.
+Apache tient 80/443 avec certbot ; ports pris : 3000-3002, 3005, 3080, 3306, 5000-5001, **5432**, 8001-8002, 8090.
+Docker 29 + Compose 2.40 installés. D'où `deploy/` : app sur `127.0.0.1:3010`, base sans port publié,
+vhost Apache `deploy/apache-coach.conf` + certbot. Tout `apt install` sur ce serveur peut redémarrer Apache.
+
+**Déployé le 14/11/2026** dans `/opt/app-coach` (containers `app-coach-app/db/backup`, app sur 127.0.0.1:3010,
+sauvegardes dans `/opt/app-coach/sauvegardes`).
+Réglages en ligne : `/opt/app-coach/.env`, copie locale `.env.vps` (contient le SETUP_CODE du compte coach).
+**Adresse : https://niikao.fr depuis le 14/11/2026** (DNS A `@` et `www` chez LWS → 93.127.202.189, pas d'AAAA).
+Apache : `niikao.conf` (modèle `deploy/apache-niikao.conf`) + `niikao-le-ssl.conf` créé par certbot ;
+`www.niikao.fr` renvoie vers `niikao.fr` (une seule adresse = une seule connexion / app installée ; la règle www du
+443 avait été désactivée par certbot, réactivée à la main, copie avant modif dans `/root/niikao-le-ssl.conf.bak`).
+**coach.ritem.pro** (première adresse, 14/11) renvoie maintenant tout vers niikao.fr en gardant le chemin
+(`coach-le-ssl.conf` = `Redirect permanent`, ancienne version dans `/root/coach-le-ssl.conf.bak`).
+L'app n'a pas de réglage d'adresse : elle prend celle du site (liens, balises, contrôle d'origine).
+**Base en ligne remise à zéro le 14/11/2026 au soir** (sa demande : « on va boot de zéro avec un vrai coach qui va me
+coacher ») : plus aucun compte ni donnée ; sauvegarde d'avant dans `/opt/app-coach/sauvegardes/avant-remise-a-zero-2026-11-14.dump`
+(pg_restore). Le vrai coach crée son espace sur https://niikao.fr/inscription (inscriptions ouvertes), puis invite
+Jorian comme client. La commande `cli.ts comptes-test` existe toujours mais ne doit plus être lancée en ligne sans sa demande.
+Mettre à jour : `docker compose build` en local, `docker save app-coach-app:latest | gzip -1 | ssh root@93.127.202.189 'gunzip | docker load'`,
+recopier le code (sans node_modules ni .env), puis sur le VPS
+`docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --no-build`.
+
+## Idées pour la suite (pas faites, à proposer)
+
+Notifications push, photos avant / après, export PDF d'un programme, messagerie hors séance,
+paiement des abonnements, envoi d'e-mails (SMTP), publication sur les stores (Capacitor).
+Deux questions restent à poser à Lucas : la dégressive est-elle bien après **chaque** série, et dans le
+tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légende mot pour mot.)
+
+## Plateforme multi-coachs (14/11/2026)
+
+- Il veut une **plateforme pour plein de coachs** : page d'accueil publique (`web/src/public/Landing.tsx`) à `/`
+  pour les visiteurs ; un client connecté voit son accueil, un coach va sur `/coach`. Une seule connexion, rôle détecté.
+  Depuis l'app installée, un visiteur va directement à `/connexion`.
+- **Inscription des coachs** : `POST /api/auth/signup`, réglage `COACH_SIGNUP=open|closed` (défaut `closed`) ;
+  `open` en local **et en ligne depuis le 14/11/2026 (son choix)**. Pas encore de vérification d'e-mail ni d'anti-robot. Un client ne s'inscrit jamais seul (lien de son coach) : c'est dit sur l'accueil et l'inscription.
+- **Paiement : plus tard, payé par les coachs.** Rien n'existe encore (ni colonne ni Stripe). Le point d'entrée sera
+  `createCoach` / `users.settings` (statut d'abonnement) + une garde sur les routes `/api/coach`.
+- Pages légales `/conditions` (brouillon « à faire relire ») et `/mentions-legales` (champs « À COMPLÉTER » : éditeur,
+  SIRET, adresse, contact, hébergeur — ne jamais les inventer).
+- Captures de la page d'accueil : `web/public/landing/*.webp` + `og.png`, faites sur une démo **fictive**
+  (`DEMO_FICTIONAL=true` : coach Alex Morel, cliente Léa Martin, programme inventé). Jamais de vrais noms en public.
+  Pour les refaire : `docker compose down -v`, puis `DEMO_FICTIONAL=true docker compose up -d --build`, puis le
+  script de captures (voir l'historique), puis remettre la démo normale.
+- Le nom de la plateforme est **Niikao** (Agone le 14/11/2026, renommée Niikao le 14/11/2026, domaine prévu niikao.fr) : un seul réglage `APP_NAME` (le serveur l'insère aussi dans les balises de la page).

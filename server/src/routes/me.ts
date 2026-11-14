@@ -1,0 +1,223 @@
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, LogDetail, LogListItem, MyHome, MyWeek, ServerLog } from '../../../shared/api.ts';
+import { todayIso, weekDates } from '../../../shared/dates.ts';
+import { answersSchema } from '../../../shared/forms.ts';
+import { logUpsertSchema } from '../../../shared/log.ts';
+import { allItems } from '../../../shared/workout.ts';
+import { db } from '../db/client.ts';
+import { bodyWeights, comments, exercises, formAssignments, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
+import { endSession, requireClient, verifyPassword } from '../lib/auth.ts';
+import { badRequest, conflict, notFound } from '../lib/errors.ts';
+import { assignAutomaticForms } from '../services/accounts.ts';
+import { saveAnswers, toAssignmentDto, toAssignmentSummary } from '../services/forms.ts';
+import { addComment, listLogs, logDetail, sessionTitle, toServerLog, upsertLog } from '../services/logs.ts';
+import { clientStats, previousPerformances, referenceOneRms } from '../services/stats.ts';
+
+const idParam = z.object({ id: z.uuid() });
+
+export async function meRoutes(app: FastifyInstance): Promise<void> {
+  /**
+   * Tout ce qu'il faut pour utiliser l'app, en une seule réponse : le téléphone la garde
+   * en mémoire, et le client peut faire n'importe quelle séance envoyée même sans réseau.
+   */
+  app.get('/home', async (req): Promise<MyHome> => {
+    const client = requireClient(req);
+    await assignAutomaticForms(db, client.coachId, client.id, 'weekly');
+
+    const [[coach], [program], forms, replies, previous, oneRms] = await Promise.all([
+      db.select({ firstName: users.firstName }).from(users).where(eq(users.id, client.coachId)),
+      db
+        .select()
+        .from(programs)
+        .where(and(eq(programs.clientId, client.id), eq(programs.status, 'active'))),
+      db
+        .select()
+        .from(formAssignments)
+        .where(and(eq(formAssignments.clientId, client.id), eq(formAssignments.status, 'pending')))
+        .orderBy(asc(formAssignments.createdAt)),
+      db
+        .select({ logId: comments.logId, body: comments.body, at: comments.createdAt, snapshot: workoutLogs.snapshot })
+        .from(comments)
+        .innerJoin(workoutLogs, eq(workoutLogs.id, comments.logId))
+        .where(and(eq(workoutLogs.clientId, client.id), ne(comments.authorId, client.id), isNull(comments.readAt)))
+        .orderBy(desc(comments.createdAt))
+        .limit(20),
+      previousPerformances(client.id),
+      referenceOneRms(client.id),
+    ]);
+
+    let programDto: MyHome['program'] = null;
+    const library: MyHome['exercises'] = {};
+    if (program?.startDate) {
+      const allWeeks = await db.select().from(programWeeks).where(eq(programWeeks.programId, program.id)).orderBy(asc(programWeeks.position));
+      const published = allWeeks.filter((w) => w.publishedAt);
+      const weekIds = published.map((w) => w.id);
+      const sessions = weekIds.length
+        ? await db
+            .select({ workout: workouts, log: workoutLogs })
+            .from(workouts)
+            .leftJoin(workoutLogs, and(eq(workoutLogs.workoutId, workouts.id), eq(workoutLogs.clientId, client.id)))
+            .where(inArray(workouts.weekId, weekIds))
+            .orderBy(asc(workouts.position))
+        : [];
+      const startDate = program.startDate;
+      const weeks: MyWeek[] = published.map((w) => ({
+        id: w.id,
+        position: w.position,
+        note: w.note,
+        ...weekDates(startDate, w.position),
+        workouts: sessions
+          .filter((s) => s.workout.weekId === w.id)
+          .map(({ workout, log }) => ({
+            id: workout.id,
+            position: workout.position,
+            title: workout.title,
+            // Une séance déjà terminée s'affiche telle qu'elle était prescrite ce jour-là.
+            content: log?.status === 'done' ? log.snapshot.content : workout.content,
+            itemCount: workout.itemCount,
+            log: log ? toServerLog(log) : null,
+          })),
+      }));
+      programDto = { id: program.id, title: program.title, startDate, weeksCount: allWeeks.length, weeks };
+
+      const exerciseIds = new Set<string>();
+      for (const s of sessions) for (const item of allItems(s.workout.content)) for (const line of item.lines) if (line.exerciseId) exerciseIds.add(line.exerciseId);
+      if (exerciseIds.size) {
+        const rows = await db
+          .select({ id: exercises.id, videoUrl: exercises.videoUrl, cues: exercises.cues })
+          .from(exercises)
+          .where(inArray(exercises.id, [...exerciseIds]));
+        for (const e of rows) if (e.videoUrl || e.cues) library[e.id] = { videoUrl: e.videoUrl, cues: e.cues };
+      }
+    }
+
+    return {
+      today: todayIso(),
+      coachFirstName: coach?.firstName ?? 'Ton coach',
+      program: programDto,
+      previous,
+      oneRms,
+      exercises: library,
+      pendingForms: forms.map(toAssignmentSummary),
+      replies: replies.map((r) => ({ logId: r.logId, title: sessionTitle(r.snapshot), body: r.body, at: r.at.toISOString() })),
+    };
+  });
+
+  /* ───────── Séances ───────── */
+
+  app.put('/workouts/:id/log', async (req): Promise<ServerLog> => {
+    const client = requireClient(req);
+    const { id } = idParam.parse(req.params);
+    return upsertLog(client, id, logUpsertSchema.parse(req.body));
+  });
+
+  /** Abandonner une séance commencée par erreur (une séance terminée ne s'efface pas d'ici). */
+  app.delete('/workouts/:id/log', async (req) => {
+    const client = requireClient(req);
+    const { id } = idParam.parse(req.params);
+    const [row] = await db
+      .select({ id: workoutLogs.id, status: workoutLogs.status })
+      .from(workoutLogs)
+      .where(and(eq(workoutLogs.workoutId, id), eq(workoutLogs.clientId, client.id)));
+    if (row?.status === 'done') throw conflict('Cette séance est terminée : tu peux la modifier, pas la supprimer.');
+    if (row) await db.delete(workoutLogs).where(eq(workoutLogs.id, row.id));
+    return { ok: true };
+  });
+
+  app.get('/logs', async (req): Promise<LogListItem[]> => {
+    const client = requireClient(req);
+    return listLogs(client.id, client.id);
+  });
+
+  app.get('/logs/:id', async (req): Promise<LogDetail> => {
+    const client = requireClient(req);
+    return logDetail(client, client.id, idParam.parse(req.params).id);
+  });
+
+  app.post('/logs/:id/comments', async (req): Promise<CommentDto[]> => {
+    const client = requireClient(req);
+    const body = z.object({ body: z.string().trim().min(1, 'Écris ton message.').max(2000) }).parse(req.body);
+    return addComment(client, client.id, idParam.parse(req.params).id, body.body);
+  });
+
+  /* ───────── Progrès ───────── */
+
+  app.get('/stats', async (req): Promise<ClientStats> => clientStats(requireClient(req).id));
+
+  app.put('/weights', async (req) => {
+    const client = requireClient(req);
+    const body = z.object({ on: z.iso.date(), kg: z.number().min(20, 'Poids trop bas.').max(400, 'Poids trop élevé.') }).parse(req.body);
+    if (body.on > todayIso()) throw badRequest('La date ne peut pas être dans le futur.');
+    await db
+      .insert(bodyWeights)
+      .values({ clientId: client.id, measuredOn: body.on, weightKg: body.kg })
+      .onConflictDoUpdate({ target: [bodyWeights.clientId, bodyWeights.measuredOn], set: { weightKg: body.kg } });
+    return { ok: true };
+  });
+
+  app.delete('/weights/:on', async (req) => {
+    const client = requireClient(req);
+    const { on } = z.object({ on: z.iso.date() }).parse(req.params);
+    await db.delete(bodyWeights).where(and(eq(bodyWeights.clientId, client.id), eq(bodyWeights.measuredOn, on)));
+    return { ok: true };
+  });
+
+  /* ───────── Formulaires ───────── */
+
+  app.get('/forms', async (req): Promise<FormAssignmentSummary[]> => {
+    const client = requireClient(req);
+    const rows = await db.select().from(formAssignments).where(eq(formAssignments.clientId, client.id)).orderBy(desc(formAssignments.createdAt)).limit(100);
+    return rows.map(toAssignmentSummary);
+  });
+
+  app.get('/forms/:id', async (req): Promise<FormAssignmentDto> => {
+    const client = requireClient(req);
+    const [row] = await db
+      .select()
+      .from(formAssignments)
+      .where(and(eq(formAssignments.id, idParam.parse(req.params).id), eq(formAssignments.clientId, client.id)));
+    if (!row) throw notFound('Formulaire introuvable.');
+    return toAssignmentDto(row);
+  });
+
+  app.put('/forms/:id', async (req): Promise<FormAssignmentDto> => {
+    const client = requireClient(req);
+    const body = z.object({ answers: answersSchema, submit: z.boolean().default(false) }).parse(req.body);
+    return saveAnswers(client.id, idParam.parse(req.params).id, body.answers, body.submit);
+  });
+
+  /* ───────── Mes données (RGPD) ───────── */
+
+  /** Export complet des données du client, dans un format lisible par une machine. */
+  app.get('/export', async (req, reply) => {
+    const client = requireClient(req);
+    const [logs, weights, forms, authored] = await Promise.all([
+      db.select().from(workoutLogs).where(and(eq(workoutLogs.clientId, client.id), isNotNull(workoutLogs.finishedAt))).orderBy(asc(workoutLogs.finishedAt)),
+      db.select().from(bodyWeights).where(eq(bodyWeights.clientId, client.id)).orderBy(asc(bodyWeights.measuredOn)),
+      db.select().from(formAssignments).where(eq(formAssignments.clientId, client.id)),
+      db.select({ body: comments.body, createdAt: comments.createdAt }).from(comments).where(eq(comments.authorId, client.id)),
+    ]);
+    reply.header('Content-Disposition', 'attachment; filename="mes-donnees.json"');
+    return {
+      exporteLe: new Date().toISOString(),
+      compte: { prenom: client.firstName, nom: client.lastName, email: client.email },
+      seances: logs.map((l) => ({ seance: sessionTitle(l.snapshot), programme: l.snapshot.programTitle, semaine: l.snapshot.weekPosition, debut: l.startedAt, fin: l.finishedAt, dureeSecondes: l.durationS, ressenti: l.sessionRpe, note: l.clientNote, prescription: l.snapshot.content, realise: l.data })),
+      poids: weights.map((w) => ({ date: w.measuredOn, kg: w.weightKg })),
+      formulaires: forms.map((f) => ({ nom: f.name, envoyeLe: f.createdAt, reponduLe: f.submittedAt, questions: f.schema, reponses: f.answers })),
+      messages: authored,
+    };
+  });
+
+  /** Suppression définitive du compte et de toutes les données, confirmée par le mot de passe. */
+  app.post('/delete-account', { config: { rateLimit: { max: 5, timeWindow: '10 minutes' } } }, async (req, reply) => {
+    const client = requireClient(req);
+    const body = z.object({ password: z.string().max(200) }).parse(req.body);
+    const [row] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, client.id));
+    if (!(await verifyPassword(body.password, row?.passwordHash ?? null))) throw badRequest("Le mot de passe n'est pas le bon.", 'bad_credentials');
+    await endSession(req, reply);
+    await db.delete(users).where(eq(users.id, client.id));
+    return { ok: true };
+  });
+}

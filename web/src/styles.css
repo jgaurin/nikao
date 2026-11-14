@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/barlow-condensed/latin-700.css";
+@import "@fontsource/barlow-condensed/latin-800.css";
+
+/* Direction artistique : encre + orange, titres condensés, couleurs de blocs reprises des fiches du coach. */
+@theme {
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+
+  --color-ink: #151515;
+  --color-ink-2: #2b2b2b;
+  --color-paper: #f7f5f1;
+  --color-soft: #f2efe9;
+  --color-line: #e6e3dd;
+  --color-line-2: #d6d2ca;
+  --color-mute: #5a5a5a;
+
+  --color-brand: #ff6a13;
+  --color-brand-dark: #b93f00;
+  --color-brand-soft: #fff1e8;
+
+  --color-warmup: #3d6fd6;
+  --color-warmup-dark: #1f4fb0;
+  --color-warmup-soft: #e7eefd;
+  --color-cooldown: #8e24c9;
+  --color-cooldown-dark: #6e1ba0;
+  --color-cooldown-soft: #f3e8fa;
+  --color-rest: #ffe58a;
+  --color-rest-soft: #fff4c2;
+  --color-rest-dark: #6b5200;
+  --color-drop: #2fb566;
+  --color-drop-soft: #f1faf4;
+
+  --color-ok: #12632f;
+  --color-ok-soft: #e9f7ee;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fce8e6;
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    overscroll-behavior-y: none;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-dark);
+    outline-offset: 2px;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  /* Les champs numériques n'affichent pas de petites flèches : on a de vrais boutons + et −. */
+  input[type="number"] {
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+  dialog::backdrop {
+    background: rgb(21 21 21 / 0.55);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-pop {
+  animation: pop-in 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

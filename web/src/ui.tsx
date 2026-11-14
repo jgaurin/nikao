@@ -1,0 +1,368 @@
+import { Ellipsis, LoaderCircle, X } from 'lucide-react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Link, type LinkProps } from 'react-router';
+import { cx } from './lib/format.ts';
+
+/* ───────── Boutons ───────── */
+
+type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger';
+type Size = 'sm' | 'md' | 'lg';
+
+const VARIANTS: Record<Variant, string> = {
+  primary: 'bg-brand text-ink hover:brightness-95 active:brightness-90',
+  dark: 'bg-ink text-white hover:bg-ink-2',
+  outline: 'border border-line-2 bg-white text-ink hover:bg-soft',
+  ghost: 'text-ink hover:bg-soft',
+  danger: 'border border-line-2 bg-white text-danger hover:bg-danger-soft',
+};
+
+const SIZES: Record<Size, string> = {
+  sm: 'min-h-9 px-3 text-[13px] rounded-lg gap-1.5',
+  md: 'min-h-11 px-4 text-sm rounded-[10px] gap-2',
+  lg: 'min-h-[52px] px-5 text-base rounded-xl gap-2',
+};
+
+export const buttonClass = (variant: Variant = 'outline', size: Size = 'md', extra?: string): string =>
+  cx('inline-flex items-center justify-center font-semibold transition select-none disabled:opacity-50 disabled:pointer-events-none', VARIANTS[variant], SIZES[size], extra);
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; busy?: boolean };
+
+export function Button({ variant, size, busy, className, children, disabled, type = 'button', ...rest }: ButtonProps) {
+  return (
+    <button type={type} className={buttonClass(variant, size, className)} disabled={disabled || busy} {...rest}>
+      {busy && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+
+export function LinkButton({ variant, size, className, ...rest }: LinkProps & { variant?: Variant; size?: Size }) {
+  return <Link className={buttonClass(variant, size, className)} {...rest} />;
+}
+
+export function IconButton({ label, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} className={cx('inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-ink transition hover:bg-soft disabled:opacity-40', className)} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+/* ───────── Mise en page ───────── */
+
+export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div className={cx('rounded-2xl border border-line bg-white', className)} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <h1 className="display text-[40px] sm:text-[46px]">{title}</h1>
+        {subtitle && <p className="text-mute">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
+    </header>
+  );
+}
+
+export const SectionTitle = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cx('display text-2xl', className)}>{children}</h2>;
+
+export const Label = ({ children }: { children: ReactNode }) => <span className="text-xs font-bold uppercase tracking-wide text-mute">{children}</span>;
+
+type Tone = 'neutral' | 'brand' | 'info' | 'ok' | 'warn' | 'danger' | 'dark';
+
+const TONES: Record<Tone, string> = {
+  neutral: 'bg-soft text-ink',
+  brand: 'bg-brand-soft text-brand-dark',
+  info: 'bg-warmup-soft text-warmup-dark',
+  ok: 'bg-ok-soft text-ok',
+  warn: 'bg-rest-soft text-rest-dark',
+  danger: 'bg-danger-soft text-danger',
+  dark: 'bg-ink text-white',
+};
+
+export function Badge({ tone = 'neutral', className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
+  return <span className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[13px] font-semibold', TONES[tone], className)}>{children}</span>;
+}
+
+export function Spinner({ label = 'Chargement…' }: { label?: string }) {
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 py-10 text-mute">
+      <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-start gap-3 rounded-2xl border-2 border-dashed border-line-2 bg-white p-6 sm:p-8">
+      {icon && <span className="flex size-11 items-center justify-center rounded-xl bg-soft text-ink">{icon}</span>}
+      <h3 className="display text-2xl">{title}</h3>
+      {children && <div className="max-w-prose text-mute">{children}</div>}
+      {action}
+    </div>
+  );
+}
+
+/** Message d'erreur avec un bouton pour réessayer : une page ne reste jamais bloquée sur un échec. */
+export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void }) {
+  const message = error instanceof Error ? error.message : 'Une erreur est survenue.';
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-soft px-4 py-3 text-danger">
+      <span className="font-medium">{message}</span>
+      {retry && (
+        <Button size="sm" onClick={retry}>
+          Réessayer
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/* ───────── Champs ───────── */
+
+const FIELD_BASE = 'rounded-[10px] border border-line-2 bg-white px-3 text-[15px] text-ink placeholder:text-mute/70 focus:border-ink focus:outline-none disabled:bg-soft';
+
+/** Pleine largeur et hauteur standard par défaut, sauf si l'appelant impose les siennes (w-auto, min-h-9…). */
+function field(className: string | undefined, height: string, extra = ''): string {
+  const own = className ?? '';
+  return cx(FIELD_BASE, !/(^|\s)w-/.test(own) && 'w-full', !/(^|\s)min-h-/.test(own) && height, extra, className);
+}
+
+export function Field({ label, hint, error, children }: { label: ReactNode; hint?: ReactNode; error?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-semibold text-ink-2">{label}</span>
+      {children}
+      {hint && !error && <span className="text-[13px] text-mute">{hint}</span>}
+      {error && <span className="text-[13px] font-medium text-danger">{error}</span>}
+    </label>
+  );
+}
+
+export const Input = ({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) => <input className={field(className, 'min-h-11')} {...rest} />;
+
+export const Textarea = ({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea className={field(className, '', 'py-2.5')} {...rest} />;
+
+export const Select = ({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) => (
+  <select className={field(className, 'min-h-11', 'pr-8')} {...rest}>
+    {children}
+  </select>
+);
+
+export function Checkbox({ label, hint, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
+  return (
+    <label className={cx('flex cursor-pointer items-start gap-2.5', className)}>
+      <input type="checkbox" className="mt-0.5 size-[18px] shrink-0 accent-brand" {...rest} />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-sm font-semibold">{label}</span>
+        {hint && <span className="text-[13px] text-mute">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
+/** Onglets en « pilules » : un seul choix actif. */
+export function Pills<T extends string>({ label, options, value, onChange, className }: { label: string; options: { value: T; label: ReactNode }[]; value: T; onChange: (value: T) => void; className?: string }) {
+  return (
+    <div role="group" aria-label={label} className={cx('flex flex-wrap gap-2', className)}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={cx('min-h-9 rounded-full border px-3 text-[13px] font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ───────── Fenêtre (feuille en bas sur téléphone, centrée sur ordinateur) ───────── */
+
+export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // Le curseur va directement dans le premier champ à remplir (sinon sur le bouton Fermer).
+      dialog.querySelector<HTMLElement>('[data-modal-body] input:not([type=checkbox]):not([type=radio]):not([readonly]), [data-modal-body] textarea, [data-modal-body] select')?.focus();
+    }
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      className={cx('m-0 mt-auto w-full max-w-none rounded-t-3xl bg-white p-0 text-ink shadow-2xl sm:m-auto sm:rounded-3xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-lg', 'max-h-[92dvh]')}
+    >
+      {open && (
+        <div className="flex max-h-[92dvh] flex-col">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <h2 id={titleId} className="display text-2xl">
+              {title}
+            </h2>
+            <IconButton label="Fermer" onClick={onClose}>
+              <X className="size-5" aria-hidden="true" />
+            </IconButton>
+          </div>
+          <div data-modal-body className="flex flex-col gap-4 overflow-y-auto px-5 py-5">{children}</div>
+          {footer && <div className="flex flex-wrap justify-end gap-2.5 border-t border-line px-5 py-4 pb-safe">{footer}</div>}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/* ───────── Messages brefs et confirmations ───────── */
+
+type Toast = { id: number; message: string; tone: 'ok' | 'error' };
+type ConfirmOptions = { title: string; body?: ReactNode; confirmLabel?: string; danger?: boolean };
+
+const FeedbackContext = createContext<{ toast: (message: string, tone?: Toast['tone']) => void; confirm: (options: ConfirmOptions) => Promise<boolean> } | null>(null);
+
+export function FeedbackProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [pending, setPending] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
+  const seq = useRef(0);
+
+  const toast = useCallback((message: string, tone: Toast['tone'] = 'ok') => {
+    const id = ++seq.current;
+    setToasts((list) => [...list.slice(-2), { id, message, tone }]);
+    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), tone === 'error' ? 6000 : 3500);
+  }, []);
+
+  const confirm = useCallback((options: ConfirmOptions) => new Promise<boolean>((resolve) => setPending({ ...options, resolve })), []);
+
+  const answer = (ok: boolean) => {
+    pending?.resolve(ok);
+    setPending(null);
+  };
+
+  const value = useMemo(() => ({ toast, confirm }), [toast, confirm]);
+
+  return (
+    <FeedbackContext.Provider value={value}>
+      {children}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4 sm:bottom-8">
+        {toasts.map((t) => (
+          <div key={t.id} className={cx('animate-pop pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-semibold shadow-lg', t.tone === 'error' ? 'bg-danger text-white' : 'bg-ink text-white')}>
+            {t.message}
+          </div>
+        ))}
+      </div>
+      <Modal
+        open={pending !== null}
+        onClose={() => answer(false)}
+        title={pending?.title ?? ''}
+        footer={
+          <>
+            <Button onClick={() => answer(false)}>Annuler</Button>
+            <Button variant={pending?.danger ? 'danger' : 'dark'} onClick={() => answer(true)}>
+              {pending?.confirmLabel ?? 'Confirmer'}
+            </Button>
+          </>
+        }
+      >
+        {pending?.body && <div className="text-ink-2">{pending.body}</div>}
+      </Modal>
+    </FeedbackContext.Provider>
+  );
+}
+
+export function useFeedback() {
+  const ctx = useContext(FeedbackContext);
+  if (!ctx) throw new Error('FeedbackProvider manquant');
+  return ctx;
+}
+
+/** Avatar à initiales. */
+export function Avatar({ text, size = 'md' }: { text: string; size?: 'sm' | 'md' | 'lg' }) {
+  const sizes = { sm: 'size-9 text-[13px]', md: 'size-11 text-sm', lg: 'size-16 text-xl' };
+  return (
+    <span aria-hidden="true" className={cx('flex shrink-0 items-center justify-center rounded-full bg-ink font-bold text-white', sizes[size])}>
+      {text}
+    </span>
+  );
+}
+
+/** Barre d'avancement simple. */
+export function Progress({ value, max, className }: { value: number; max: number; className?: string }) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
+  return (
+    <span className={cx('block h-1.5 overflow-hidden rounded-full bg-line', className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <span className="block h-full rounded-full bg-brand transition-[width]" style={{ width: `${pct}%` }} />
+    </span>
+  );
+}
+
+/* ───────── Menu « ⋯ » : les actions secondaires d'un écran, rangées au même endroit ───────── */
+
+export type MenuAction = { label: string; icon?: ReactNode; onClick: () => void; danger?: boolean; hidden?: boolean };
+
+/** Sans `trigger`, le bouton est un « ⋯ » ; avec, c'est un bouton texte (ex. « + Question ») qui ouvre la liste à gauche. */
+export function ActionMenu({ label = "Plus d'actions", actions, className, trigger, triggerClass }: { label?: string; actions: MenuAction[]; className?: string; trigger?: ReactNode; triggerClass?: string }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  const visible = actions.filter((a) => !a.hidden);
+  if (!visible.length) return null;
+  return (
+    <div ref={root} className={cx('relative', className)}>
+      {trigger ? (
+        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={triggerClass ?? buttonClass('outline', 'md')}>
+          {trigger}
+        </button>
+      ) : (
+        <button type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex size-11 items-center justify-center rounded-[10px] border border-line-2 bg-white text-ink hover:bg-soft">
+          <Ellipsis className="size-5" aria-hidden="true" />
+        </button>
+      )}
+      {open && (
+        <div role="menu" className={cx('animate-pop absolute top-full z-40 mt-1.5 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line-2 bg-white p-1.5 shadow-xl', trigger ? 'left-0' : 'right-0')}>
+          {visible.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                a.onClick();
+              }}
+              className={cx('flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium hover:bg-soft', a.danger ? 'text-danger' : 'text-ink')}
+            >
+              {a.icon}
+              {a.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

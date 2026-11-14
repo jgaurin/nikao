@@ -1,0 +1,12 @@
+node_modules
+web/dist
+.git
+.env
+.env.test
+*.log
+sauvegardes
+deploy
+.env.vps
+apercus
+
+comptes-test.txt

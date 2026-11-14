@@ -1,0 +1,45 @@
+# Mise en ligne sur le VPS (srv561762), qui héberge déjà d'autres sites derrière Apache.
+# À utiliser AVEC le fichier principal :
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+#
+# - L'app n'écoute que sur 127.0.0.1:3010 : c'est Apache (déjà en place, avec Let's Encrypt)
+#   qui reçoit le HTTPS et la lui transmet (voir deploy/apache-coach.conf).
+# - La base reste à l'intérieur de Docker : elle n'utilise pas le port 5432, déjà pris sur le VPS.
+# - Dans le fichier .env du serveur : un POSTGRES_PASSWORD long et unique, SEED_DEMO=false,
+#   et un SETUP_CODE pour créer le compte du coach à la première visite.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:3010:3000"
+    environment:
+      SEED_DEMO: "false"
+    # L'app tient en ~150 Mo : on la borne pour protéger les autres sites du serveur.
+    mem_limit: 512m
+
+  db:
+    ports: !reset []
+    mem_limit: 512m
+
+  # Une sauvegarde complète de la base chaque nuit dans le dossier « sauvegardes »
+  # (une par jour du mois : les fichiers se remplacent d'un mois sur l'autre).
+  # Ce dossier doit lui-même être recopié ailleurs que sur le VPS.
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Europe/Paris
+    volumes:
+      - ./sauvegardes:/sauvegardes
+    mem_limit: 256m
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          pg_dump -h db -U coach -Fc -f "/sauvegardes/coach-jour-$$(date +%d).dump" coach
+          sleep 86400
+        done
