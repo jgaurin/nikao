@@ -94,7 +94,7 @@ Son message (WhatsApp, via Jorian) et ce qui a été fait :
   (« 90 » → « 90 kg » ou « 90 lb ») ; « 200 lbs » écrit par le coach est compris.
 - **Photos d'exercices** : dans la fiche de la bibliothèque et depuis l'éditeur (bouton « Vidéo, photo » à droite du nom) ;
   réduites sur le téléphone (1200 px, JPEG) et gardées **en base** (`exercise_images`, donc dans les sauvegardes) ;
-  servies à `/api/exercise-images/:id?v=…` au coach et à ses clients seulement. Le client a un bouton « Photo » à côté
+  servies à `/api/exercise-images/:id?v=…` au coach et à ses clients seulement. Progrès (1RM, records) et la calculette 1RM suivent aussi l'unité du client ; le poids de corps reste en kg, et le coach voit les 1RM de test en kg. Le client a un bouton « Photo » à côté
   de « Vidéo ». Vignettes dans la bibliothèque (photo, sinon image YouTube). Pas d'envoi de fichiers vidéo (liens seulement).
 - Pas fait : la refonte visuelle (« l'interface m'a l'air un peu deg, chaque chose en son temps »).
 - Captures de validation : `apercus/retours-lucas/`. **Rien n'est en ligne tant que Jorian n'a pas validé.**
