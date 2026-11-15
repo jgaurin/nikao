@@ -103,8 +103,8 @@ Son message (WhatsApp, via Jorian) et ce qui a été fait :
   y sont associés (`BANK_DEFAULTS` dans `shared/bank.ts`, + quelques noms courants) : nouveaux coachs, exercices créés en
   écrivant une séance, et coachs déjà inscrits (au démarrage, une seule fois). Le coach choisit une autre image depuis la
   fiche (« Banque d'images », recherche en français grâce à un petit glossaire) ou envoie « Ma photo » (prioritaire).
-  Les deux images s'enchaînent pour montrer le mouvement. Pour refaire la banque : scripts `build_bank.py` / `mapping.py`
-  de la session du 15/11 (convertir le dépôt cloné avec Pillow).
+  Les deux images s'enchaînent pour montrer le mouvement. Pour refaire la banque : cloner le dépôt, puis
+  `python scripts/banque/build_bank.py <dépôt cloné> scripts/banque/mapping.json web/public/banque` (Pillow).
 - Pas fait : la refonte visuelle (« l'interface m'a l'air un peu deg, chaque chose en son temps »).
 - Captures de validation : `apercus/retours-lucas/`. **Rien n'est en ligne tant que Jorian n'a pas validé.**
 
