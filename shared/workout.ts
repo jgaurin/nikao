@@ -306,6 +306,16 @@ export function cloneBlock(block: WorkoutBlock): WorkoutBlock {
   return copy;
 }
 
+/** Ajoute un bloc à sa place : après les blocs du même type (un corps de séance passe avant le retour au calme). */
+export function insertBlock(content: WorkoutContent, block: WorkoutBlock): void {
+  const order = BLOCK_KINDS.indexOf(block.kind);
+  let at = 0;
+  content.blocks.forEach((b, i) => {
+    if (BLOCK_KINDS.indexOf(b.kind) <= order) at = i + 1;
+  });
+  content.blocks.splice(at, 0, block);
+}
+
 /* ───────── Lire ───────── */
 
 export const allItems = (content: WorkoutContent): WorkoutItem[] => content.blocks.flatMap((b) => b.items);
@@ -451,7 +461,7 @@ export function formatText(block: WorkoutBlock): string {
     case 'amrap':
       return block.duration ? `le plus de tours possible en ${d(block.duration)}` : 'le plus de tours possible';
     case 'emom':
-      return [`toutes les ${block.every ? d(block.every) : '1 min'}`, block.duration && `pendant ${d(block.duration)}`].filter(Boolean).join(' ');
+      return [(parseDuration(block.every || '1 min')?.max ?? 60) === 60 ? 'chaque minute' : `toutes les ${d(block.every)}`, block.duration && `pendant ${d(block.duration)}`].filter(Boolean).join(' ');
     case 'intervals':
       return [block.rounds && `${block.rounds} tour${parseCount(block.rounds) > 1 ? 's' : ''}`, block.work && `${d(block.work)} d'effort`, block.rest && `${d(block.rest)} de récup`].filter(Boolean).join(' · ');
   }

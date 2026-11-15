@@ -82,11 +82,27 @@ function hypertrophySessions(): WorkoutContent[] {
       main: [
         row('3', '2 à 5 min', [line('Tractions négatives lestées lourdes', { reps: '5', rpe: '9' })]),
         row('3', '1 à 3 min', [line('Tractions lestées', { reps: '8 à 10', rpe: '8' })]),
-        row('3', '1 à 3 min', [line('Développé militaire', { reps: '8 à 12', rpe: '8' })]),
+        row('', '', [
+          line('Développé militaire', {
+            rows: [
+              set('ramp', { reps: '8', load: '25 kg', rest: '1 min' }),
+              set('ramp', { reps: '5', load: '32,5 kg', rest: '1 min 30' }),
+              set('top', { reps: '5', load: '40 kg', rpe: '9', tempo: '2010', rest: '3 min' }),
+              set('backoff', { reps: '8', load: '32,5 kg', rir: '2', rest: '2 min' }),
+              set('backoff', { reps: '8', load: '32,5 kg', rir: '1', rest: '' }),
+            ],
+          }),
+        ], { fields: ['reps', 'load', 'rpe', 'rir', 'tempo', 'rest'] }),
         row('3', '1 à 2 min', [line('Oiseau haltères', { reps: '8 à 12', rpe: '8' }), line('Élévations latérales', { reps: '8 à 12', rpe: '8' })]),
       ],
       cooldown: cooldown(),
-    }),
+    }, newBlock('main', {
+      title: 'Finisher',
+      format: 'emom',
+      duration: '8 min',
+      every: '1 min',
+      items: [row('', '', [line('Burpees', { reps: '8' })]), row('', '', [line('Kettlebell swing', { reps: '10', load: '16 kg' })])],
+    })),
   ];
 }
 

@@ -294,7 +294,7 @@ export function LogRow({ log, to }: { log: LogListItem; to: string }) {
   );
 }
 
-/** Les 1RM du client (tests du coach) : servent à calculer la charge quand une séance indique un % du max. */
+/** Les 1RM du client (tests du coach) : servent à calculer la charge quand une séance indique un %1RM. */
 export function OneRmCard({ client }: { client: ClientDetail }) {
   const qc = useQueryClient();
   const key = ['coach', 'client', client.id, 'one-rms'];
@@ -328,7 +328,7 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <SectionTitle>Tests de 1RM</SectionTitle>
-          <p className="text-sm text-mute">Sa charge max sur une répétition. L'app s'en sert pour calculer sa charge quand une séance indique un « % du max ».</p>
+          <p className="text-sm text-mute">Sa charge max sur une répétition. L'app s'en sert pour calculer sa charge quand une séance indique un « %1RM ».</p>
         </div>
         <Button size="sm" onClick={() => setAdding(true)} className="shrink-0 whitespace-nowrap">
           <Plus className="size-4" aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, LogDetail, LogListItem, MyHome, MyWeek, ServerLog } from '../../../shared/api.ts';
@@ -26,8 +26,9 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
     const client = requireClient(req);
     await assignAutomaticForms(db, client.coachId, client.id, 'weekly');
 
-    const [[coach], [program], forms, replies, previous, oneRms] = await Promise.all([
+    const [[coach], [me], [program], forms, replies, previous, oneRms] = await Promise.all([
       db.select({ firstName: users.firstName }).from(users).where(eq(users.id, client.coachId)),
+      db.select({ settings: users.settings }).from(users).where(eq(users.id, client.id)),
       db
         .select()
         .from(programs)
@@ -96,6 +97,7 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
     return {
       today: todayIso(),
       coachFirstName: coach?.firstName ?? 'Ton coach',
+      unit: me?.settings.unit ?? 'kg',
       program: programDto,
       previous,
       oneRms,
@@ -103,6 +105,14 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       pendingForms: forms.map(toAssignmentSummary),
       replies: replies.map((r) => ({ logId: r.logId, title: sessionTitle(r.snapshot), body: r.body, at: r.at.toISOString() })),
     };
+  });
+
+  /** Réglages du client : l'unité de ses charges. */
+  app.put('/settings', async (req) => {
+    const client = requireClient(req);
+    const body = z.object({ unit: z.enum(['kg', 'lb']) }).parse(req.body);
+    await db.update(users).set({ settings: sql`${users.settings} || ${JSON.stringify(body)}::jsonb` }).where(eq(users.id, client.id));
+    return { ok: true };
   });
 
   /* ───────── Séances ───────── */

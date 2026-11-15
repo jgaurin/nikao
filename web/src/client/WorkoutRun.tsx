@@ -1,10 +1,10 @@
-import { Check, ChevronLeft, ChevronRight, MessageSquareText, Minus, Plus, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, MessageSquareText, Minus, Pause, Play, Plus, RotateCcw, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
-import { RPE_HINTS, doneSets, emptySet, plannedSets, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
-import { formatClock, formatKg, formatMinutes, formatNumber, parseDuration, parseLoadKg, parseRange, parseTempo, roundLoad, type Range } from '../../../shared/parse.ts';
-import { BLOCK_KINDS, isFilledItem, type BlockKind, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { RPE_HINTS, doneSets, emptySet, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
+import { formatClock, formatLoad, formatMinutes, formatNumber, fromUnit, parseDuration, parseLoadKg, parseRange, parseTempo, roundLoad, toUnit, type LoadUnit, type Range } from '../../../shared/parse.ts';
+import { SET_TAG_HINTS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatVolume } from '../lib/format.ts';
 import { mergeServer, readLocal, setStoreUser, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
@@ -13,59 +13,76 @@ import { Button, ErrorNote, Modal, Spinner, Textarea, useFeedback } from '../ui.
 import { findWorkout, sessionName, useHome } from './data.ts';
 import { SyncBanner } from './Home.tsx';
 import { ExerciseTitle } from '../shared/Video.tsx';
-import { BLOCK_STYLE, Chips, LineExtras, loadFromPct, previousSets } from './WorkoutPreview.tsx';
+import { SetTagBadge } from '../shared/SetTag.tsx';
+import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, previousSets } from './WorkoutPreview.tsx';
 
-type Step = { kind: BlockKind; item: WorkoutItem };
+/**
+ * Une étape de la séance : un exercice d'un bloc classique, ou tout un bloc circuit (AMRAP, EMOM, fractionné…)
+ * dont les exercices s'enchaînent tour après tour.
+ */
+type Step = { block: WorkoutBlock; items: WorkoutItem[]; circuit: boolean; id: string };
 
-const stepsOf = (content: WorkoutContent): Step[] => BLOCK_KINDS.flatMap((kind) => content[kind].filter(isFilledItem).map((item) => ({ kind, item })));
-const namedLines = (item: WorkoutItem): WorkoutLine[] => item.lines.filter((l) => l.name.trim());
+const stepsOf = (content: WorkoutContent): Step[] =>
+  filledBlocks(content).flatMap((block): Step[] => {
+    const items = block.items.filter(isFilledItem);
+    return isCircuit(block) ? [{ block, items, circuit: true, id: block.id }] : items.map((item) => ({ block, items: [item], circuit: false, id: item.id }));
+  });
 
-/** Une ligne « au temps » (vélo 3', gainage 30'') : pas de charge ni de répétitions à noter. */
-const timedSeconds = (line: WorkoutLine): Range | null => (line.reps.trim() ? null : parseDuration(line.time));
-const isCounted = (line: WorkoutLine): boolean => line.reps.trim() !== '';
+/** Une série « au temps » (vélo 3 min, gainage 30 s) : pas de charge ni de répétitions à noter. */
+const timedSeconds = (plan: SetPlan): Range | null => (plan.reps.trim() ? null : parseDuration(plan.time));
+const isCounted = (plan: SetPlan): boolean => plan.reps.trim() !== '';
 
 const setsOf = (data: LogData, item: WorkoutItem, line: WorkoutLine): SetEntry[] => data.items[item.id]?.lines[line.id]?.sets ?? [];
 
-/** Nombre de séries à afficher : celles prévues, plus celles que le client a ajoutées. */
-const roundsOf = (data: LogData, item: WorkoutItem): number => Math.max(plannedSets(item), ...namedLines(item).map((l) => setsOf(data, item, l).length));
-
-const roundDone = (data: LogData, item: WorkoutItem, i: number): boolean => namedLines(item).every((l) => setsOf(data, item, l)[i]?.done);
-
-function stepProgress(data: LogData, item: WorkoutItem): { done: number; total: number; skipped: boolean } {
-  const total = roundsOf(data, item);
-  let done = 0;
-  for (let i = 0; i < total; i++) if (roundDone(data, item, i)) done++;
-  return { done, total, skipped: data.items[item.id]?.skipped ?? false };
+/** Nombre de séries (ou de tours) à afficher : celles prévues, plus celles que le client a ajoutées. */
+function roundsOf(data: LogData, step: Step): number {
+  const logged = step.items.flatMap((item) => namedLines(item).map((l) => setsOf(data, item, l).length));
+  const planned = step.circuit ? blockRounds(step.block) : plannedRounds(step.block, step.items[0]);
+  return Math.max(planned, ...logged);
 }
 
-type Shown = { load: number | null; reps: number | null; dropLoad: number | null; dropReps: number | null };
+const roundDone = (data: LogData, step: Step, i: number): boolean => step.items.every((item) => namedLines(item).every((l) => setsOf(data, item, l)[i]?.done));
+
+function stepProgress(data: LogData, step: Step): { done: number; total: number; skipped: boolean } {
+  const total = roundsOf(data, step);
+  let done = 0;
+  for (let i = 0; i < total; i++) if (roundDone(data, step, i)) done++;
+  // Un AMRAP n'a pas de nombre de tours prévu : il est fait dès qu'un tour est noté.
+  return { done, total: Math.max(total, 1), skipped: data.items[step.items[0].id]?.skipped ?? false };
+}
+
+type Shown = { load: number | null; reps: number | null };
 
 /**
  * Ce qu'on propose pour une série pas encore validée : la série d'avant, sinon la charge
- * prescrite (ou calculée depuis le %RM), sinon ce que le client avait fait la dernière fois.
+ * prescrite (ou calculée depuis le %1RM), sinon ce que le client avait fait la dernière fois.
  */
 function shownValues(home: MyHome, data: LogData, item: WorkoutItem, line: WorkoutLine, i: number): Shown {
   const sets = setsOf(data, item, line);
   const entry = sets[i];
-  if (entry?.done) return { load: entry.load, reps: entry.reps, dropLoad: entry.dropLoad, dropReps: entry.dropReps };
-  if (!isCounted(line)) return { load: null, reps: null, dropLoad: null, dropReps: null };
+  if (entry?.done) return { load: entry.load, reps: entry.reps };
+  const plan = setPlan(item, line, i);
+  if (!isCounted(plan)) return { load: null, reps: null };
 
-  const before = sets[i - 1]?.done ? sets[i - 1] : null;
+  // Une série détaillée garde sa propre charge : on ne recopie pas celle de la série d'avant (top set → back off).
+  const before = !line.rows && sets[i - 1]?.done ? sets[i - 1] : null;
   const history = (line.exerciseId ? home.previous[line.exerciseId]?.sets : undefined) ?? [];
-  const pastMain = history.filter((s) => !s.isDrop);
-  const pastDrop = history.filter((s) => s.isDrop);
-  const range = parseRange(line.reps);
-
-  const load = entry?.load ?? before?.load ?? parseLoadKg(line.load) ?? loadFromPct(line, home) ?? pastMain[i]?.loadKg ?? pastMain[0]?.loadKg ?? null;
-  const reps = entry?.reps ?? before?.reps ?? pastMain[i]?.reps ?? range?.max ?? null;
-  let dropLoad: number | null = null;
-  let dropReps: number | null = null;
-  if (item.drop) {
-    dropLoad = entry?.dropLoad ?? before?.dropLoad ?? parseLoadKg(item.drop.load) ?? pastDrop[i]?.loadKg ?? (load !== null ? roundLoad(load * 0.75) : null);
-    dropReps = entry?.dropReps ?? pastDrop[i]?.reps ?? parseRange(item.drop.reps)?.max ?? null;
+  const past = history.filter((s) => !s.isDrop);
+  const range = parseRange(plan.reps);
+  const previousLoad = sets[i - 1]?.done ? sets[i - 1].load : null;
+  const prescribed = parseLoadKg(plan.load) ?? loadFromPct(plan.pctRm, line.exerciseId, home);
+  if (line.rows) {
+    // Série détaillée : ce que le coach a prévu pour cette série passe avant l'historique.
+    const load = entry?.load ?? prescribed ?? (plan.tag === 'drop' && previousLoad !== null ? roundLoad(previousLoad * 0.75) : null) ?? past[i]?.loadKg ?? null;
+    return { load, reps: entry?.reps ?? range?.max ?? (plan.tag === 'drop' ? null : past[i]?.reps) ?? null };
   }
-  return { load, reps, dropLoad, dropReps };
+  const load = entry?.load ?? before?.load ?? prescribed ?? past[i]?.loadKg ?? past[0]?.loadKg ?? null;
+  const reps = entry?.reps ?? before?.reps ?? past[i]?.reps ?? range?.max ?? null;
+  return { load, reps };
 }
+
+/** Une série validée sans rien toucher : ce qui était proposé. */
+const doneEntry = (home: MyHome, data: LogData, item: WorkoutItem, line: WorkoutLine, i: number): Partial<SetEntry> => ({ done: true, ...shownValues(home, data, item, line, i) });
 
 /* ───────── Petits contrôles ───────── */
 
@@ -111,7 +128,7 @@ function Stepper({ label, value, step, unit, onChange, compact }: { label: strin
   );
 }
 
-const loadStep = (value: number | null): number => (value !== null && value < 20 ? 1 : 2.5);
+const loadStep = (value: number | null, unit: LoadUnit): number => (unit === 'lb' ? (value !== null && value < 45 ? 2.5 : 5) : value !== null && value < 20 ? 1 : 2.5);
 
 function RpePicker({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   return (
@@ -289,6 +306,108 @@ function RestBar({ rest, onSkip }: { rest: { startedAt: number; range: Range }; 
   );
 }
 
+/* ───────── Le chrono d'un bloc circuit ───────── */
+
+/** Chrono qu'on peut mettre en pause : temps écoulé = cumul + course en cours. */
+function useStopwatch() {
+  const [state, setState] = useState<{ since: number | null; acc: number }>({ since: null, acc: 0 });
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (state.since === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(timer);
+  }, [state.since]);
+  const elapsed = (state.acc + (state.since !== null ? now - state.since : 0)) / 1000;
+  return {
+    elapsed,
+    running: state.since !== null,
+    started: state.since !== null || state.acc > 0,
+    start: () => {
+      unlockAudio();
+      setNow(Date.now());
+      setState((s) => ({ ...s, since: Date.now() }));
+    },
+    pause: () => setState((s) => ({ since: null, acc: s.acc + (s.since !== null ? Date.now() - s.since : 0) })),
+    reset: () => setState({ since: null, acc: 0 }),
+  };
+}
+
+/**
+ * AMRAP : compte à rebours. EMOM : une nouvelle minute (ou intervalle) bipe et le tour d'avant se coche.
+ * Fractionné : effort puis récup, tour après tour, avec un bip à chaque changement.
+ */
+function BlockTimer({ block, onRound }: { block: WorkoutBlock; onRound: (index: number) => void }) {
+  const watch = useStopwatch();
+  const total = parseDuration(block.duration)?.max ?? 0;
+  const every = parseDuration(block.every || '1 min')?.max ?? 60;
+  const work = parseDuration(block.work)?.max ?? 0;
+  const rest = parseDuration(block.rest)?.max ?? 0;
+  const rounds = blockRounds(block);
+  const cycle = block.format === 'intervals' ? work + rest : every;
+  const length = block.format === 'amrap' ? total : block.format === 'emom' ? (rounds ? rounds * every : total) : rounds * cycle;
+  const t = Math.min(watch.elapsed, length || Infinity);
+  const finished = length > 0 && watch.elapsed >= length;
+
+  // Bips et tours cochés : une fois par changement de phase.
+  const [mark, setMark] = useState(-1);
+  const phaseIndex = block.format === 'amrap' ? (finished ? 1 : 0) : cycle > 0 ? Math.floor(t / cycle) * 2 + (block.format === 'intervals' && t % cycle >= work ? 1 : 0) + (finished ? 1 : 0) : 0;
+  useEffect(() => {
+    if (!watch.started) return setMark(-1);
+    if (phaseIndex === mark) return;
+    const previous = mark;
+    setMark(phaseIndex);
+    if (previous === -1) return;
+    if (finished) {
+      beep(1040, 500, 0.35);
+      vibrate([200, 100, 200]);
+      watch.pause();
+    } else beep(phaseIndex % 2 === 0 ? 1040 : 620, 220, 0.35);
+    vibrate(150);
+    // Fin d'un tour : EMOM à chaque nouvel intervalle, fractionné à la fin de l'effort.
+    if (block.format === 'emom' && phaseIndex > previous) onRound(Math.floor(previous / 2));
+    if (block.format === 'intervals' && previous % 2 === 0) onRound(Math.floor(previous / 2));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phaseIndex, watch.started]);
+
+  if (block.format === 'circuit' || length <= 0) return null;
+  let big = formatClock(block.format === 'amrap' ? length - t : t);
+  let label = 'Temps restant';
+  if (block.format === 'emom') {
+    const n = Math.min(Math.floor(t / every) + 1, Math.max(1, Math.round(length / every)));
+    big = formatClock(every - (t % every));
+    label = `${every === 60 ? 'Minute' : 'Intervalle'} ${n} sur ${Math.round(length / every)}`;
+  }
+  let effort = true;
+  if (block.format === 'intervals') {
+    const n = Math.min(Math.floor(t / cycle) + 1, rounds);
+    effort = t % cycle < work;
+    big = formatClock(effort ? work - (t % cycle) : cycle - (t % cycle));
+    label = `${effort ? 'Effort' : 'Récup'} · tour ${n} sur ${rounds}`;
+  }
+  if (finished) label = 'Terminé !';
+  return (
+    <section aria-label="Chrono du bloc" className={cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-white', finished ? 'bg-ok' : block.format === 'intervals' && watch.started && !effort ? 'bg-ok' : 'bg-ink')}>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[13px] font-bold uppercase tracking-wide text-white/75">{watch.started ? label : `Chrono · ${formatClock(length)}`}</span>
+        <span role="timer" className="display text-[48px] leading-none tabular-nums">
+          {watch.started ? big : formatClock(block.format === 'amrap' ? length : block.format === 'emom' ? every : work)}
+        </span>
+      </div>
+      {watch.started && !watch.running && (
+        <button type="button" onClick={watch.reset} aria-label="Remettre le chrono à zéro" className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
+          <RotateCcw className="size-5" aria-hidden="true" />
+        </button>
+      )}
+      {!finished && (
+        <button type="button" onClick={watch.running ? watch.pause : watch.start} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-4 text-base font-extrabold text-ink">
+          {watch.running ? <Pause className="size-5" aria-hidden="true" /> : <Play className="size-5 fill-current" aria-hidden="true" />}
+          {watch.running ? 'Pause' : watch.started ? 'Reprendre' : 'Lancer'}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /* ───────── L'écran de séance ───────── */
 
 export function WorkoutRun() {
@@ -345,20 +464,22 @@ export function WorkoutRun() {
 
   const data = local.data;
   const homeData = home.data;
-  const firstOpen = steps.findIndex(({ item }) => {
-    const p = stepProgress(data, item);
+  const unit = homeData.unit;
+  const firstOpen = steps.findIndex((st) => {
+    const p = stepProgress(data, st);
     return !p.skipped && p.done < p.total;
   });
   const current = Math.min(index ?? (firstOpen === -1 ? steps.length - 1 : firstOpen), steps.length - 1);
-  const { item } = steps[current];
+  const step = steps[current];
+  const item = step.items[0];
   const lines = namedLines(item);
   const itemLog = data.items[item.id];
-  const rounds = roundsOf(data, item);
-  const activeRound = Array.from({ length: rounds }, (_, i) => i).find((i) => !roundDone(data, item, i)) ?? -1;
+  const rounds = roundsOf(data, step);
+  const activeRound = Array.from({ length: rounds }, (_, i) => i).find((i) => !roundDone(data, step, i)) ?? -1;
   const done = local.status === 'done';
   const summary = summarizeLog(workout.content, data);
-  const allDone = steps.every(({ item: it }) => {
-    const p = stepProgress(data, it);
+  const allDone = steps.every((st) => {
+    const p = stepProgress(data, st);
     return p.skipped || p.done >= p.total;
   });
 
@@ -379,30 +500,28 @@ export function WorkoutRun() {
     while (sets.length <= i) sets.push(emptySet());
     return sets[i];
   };
+  const eachLine = (fn: (it: WorkoutItem, line: WorkoutLine) => void) => step.items.forEach((it) => namedLines(it).forEach((line) => fn(it, line)));
 
   const setField = (line: WorkoutLine, i: number, patch: Partial<SetEntry>) => update((draft) => void Object.assign(entryOf(draft, item, line, i), patch));
 
-  const validate = (i: number) => {
+  /** Valide la série (ou le tour) n° i : chaque exercice de l'étape garde ce qui était proposé ou saisi. */
+  const validate = (i: number, withRest = true) => {
     unlockAudio();
     vibrate(30);
     update((draft) => {
-      for (const line of lines) {
-        const shown = shownValues(homeData, draft, item, line, i);
-        Object.assign(entryOf(draft, item, line, i), { done: true, load: shown.load, reps: shown.reps, dropLoad: item.drop && shown.dropReps ? shown.dropLoad : null, dropReps: item.drop ? shown.dropReps : null });
-      }
-      draft.items[item.id].skipped = false;
+      eachLine((it, line) => {
+        if (!setsOf(draft, it, line)[i]?.done) Object.assign(entryOf(draft, it, line, i), doneEntry(homeData, draft, it, line, i));
+      });
+      for (const it of step.items) draft.items[it.id].skipped = false;
     });
-    const range = parseDuration(item.rest);
+    const range = parseDuration(step.circuit ? (step.block.format === 'circuit' ? step.block.rest : '') : restAfter(item, i));
     const lastRound = i >= rounds - 1;
-    if (range && !(lastRound && current === steps.length - 1)) setRest({ startedAt: Date.now(), range });
+    if (withRest && range && !(lastRound && current === steps.length - 1)) setRest({ startedAt: Date.now(), range });
   };
 
-  const reopen = (i: number) => update((draft) => lines.forEach((line) => void (entryOf(draft, item, line, i).done = false)));
-  const addRound = () => update((draft) => lines.forEach((line) => void entryOf(draft, item, line, rounds)));
-  const removeRound = () =>
-    update((draft) => {
-      for (const line of lines) draft.items[item.id]?.lines[line.id]?.sets.pop();
-    });
+  const reopen = (i: number) => update((draft) => eachLine((it, line) => void (entryOf(draft, it, line, i).done = false)));
+  const addRound = () => update((draft) => eachLine((it, line) => void entryOf(draft, it, line, rounds)));
+  const removeRound = () => update((draft) => eachLine((it, line) => void draft.items[it.id]?.lines[line.id]?.sets.pop()));
   const toggleSkip = () =>
     update((draft) => {
       const log = (draft.items[item.id] ??= { skipped: false, lines: {} });
@@ -411,14 +530,32 @@ export function WorkoutRun() {
 
   const go = (to: number) => {
     setIndex(Math.max(0, Math.min(steps.length - 1, to)));
+    setRest(null);
     document.getElementById('seance-contenu')?.scrollTo({ top: 0 });
   };
 
   const elapsed = done ? null : Math.max(0, (clock - new Date(local.startedAt).getTime()) / 1000);
-  const progress = stepProgress(data, item);
+  const progress = stepProgress(data, step);
   const stepComplete = progress.skipped || progress.done >= progress.total;
   const isLast = current === steps.length - 1;
   const rpeOf = (i: number) => setsOf(data, item, lines[0])[i]?.rpe ?? null;
+  const planned = step.circuit ? blockRounds(step.block) : plannedRounds(step.block, item);
+  const word = step.circuit ? 'Tour' : 'Série';
+  const shownLoad = (kg: number | null) => (kg === null ? null : toUnit(kg, unit));
+
+  /** Une ligne repliée (série faite ou à venir) : « 100 kg × 3 · RPE 9 », ou ce qui est prévu. */
+  const roundText = (i: number, isDone: boolean): string => {
+    if (step.circuit) return isDone ? 'fait' : 'à faire';
+    const plan = setPlan(item, lines[0], i);
+    const entry = setsOf(data, item, lines[0])[i];
+    if (!isDone) {
+      const lastTime = previousSets(lines[0].exerciseId ? homeData.previous[lines[0].exerciseId] : undefined, unit)?.sets[i];
+      if (lines[0].rows) return setPlanText(plan) || 'à faire';
+      return lastTime ? `dernière fois : ${lastTime}` : 'à faire';
+    }
+    if (!isCounted(plan) || !entry) return 'fait';
+    return `${entry.load !== null ? `${formatLoad(entry.load, unit)} × ` : ''}${entry.reps ?? '—'}${entry.load === null ? ' rép.' : ''}${entry.dropReps ? ` · D × ${entry.dropReps}` : ''}${entry.rpe ? ` · RPE ${entry.rpe}` : ''}`;
+  };
 
   return (
     <div className="mx-auto flex h-dvh w-full max-w-xl flex-col bg-paper">
@@ -434,15 +571,13 @@ export function WorkoutRun() {
       <SyncBanner />
 
       <nav aria-label="Exercices de la séance" className="flex shrink-0 gap-1 px-3 pt-1">
-        {steps.map((s, i) => {
-          const p = stepProgress(data, s.item);
+        {steps.map((st, i) => {
+          const p = stepProgress(data, st);
           const full = p.skipped || p.done >= p.total;
-          const name = namedLines(s.item)
-            .map((l) => l.name)
-            .join(' + ');
+          const name = st.circuit ? blockTitle(st.block) : namedLines(st.items[0]).map((l) => l.name).join(' + ');
           return (
-            <button key={s.item.id} type="button" onClick={() => go(i)} aria-label={`Exercice ${i + 1} : ${name}${full ? ', fait' : ''}`} aria-current={i === current ? 'step' : undefined} className="flex h-6 flex-1 items-center">
-              <span className={cx('h-2 w-full rounded-full transition-colors', full ? BLOCK_STYLE[s.kind].dot : i === current ? 'bg-ink' : 'bg-line-2')} />
+            <button key={st.id} type="button" onClick={() => go(i)} aria-label={`Étape ${i + 1} : ${name}${full ? ', faite' : ''}`} aria-current={i === current ? 'step' : undefined} className="flex h-6 flex-1 items-center">
+              <span className={cx('h-2 w-full rounded-full transition-colors', full ? BLOCK_STYLE[st.block.kind].dot : i === current ? 'bg-ink' : 'bg-line-2')} />
             </button>
           );
         })}
@@ -452,109 +587,147 @@ export function WorkoutRun() {
         {done && <p className="rounded-xl bg-ok-soft px-3.5 py-2.5 text-sm font-semibold text-ok">Séance terminée : tu peux corriger ce que tu as noté, c'est enregistré tout seul.</p>}
         {local.error && <p className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-semibold text-danger">Cette séance n'a pas pu être envoyée : {local.error}</p>}
 
-        <section aria-label="Exercice en cours" className="flex flex-col gap-3">
-          {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices, puis récupère</span>}
-          {lines.map((line) => (
-            <div key={line.id} className="flex flex-col gap-2">
-              <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined}>
-                <h1 className="display text-[32px] leading-none">{line.name}</h1>
-              </ExerciseTitle>
-              <Chips item={item} line={line} home={homeData} />
-              <LineExtras line={line} home={homeData} previous={false} />
-              {line.tempo && <TempoPanel tempo={line.tempo} />}
-            </div>
-          ))}
-          {item.note && (
-            <p className="flex items-start gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm ring-1 ring-line">
-              <MessageSquareText className="mt-0.5 size-4 shrink-0 text-mute" aria-hidden="true" />
-              {item.note}
-            </p>
-          )}
-        </section>
+        {step.circuit ? (
+          <section aria-label="Bloc en cours" className="flex flex-col gap-3">
+            <h1 className="display text-[32px] leading-none">{blockTitle(step.block)}</h1>
+            <FormatBanner block={step.block} />
+            <BlockTimer key={step.block.id} block={step.block} onRound={(i) => !roundDone(data, step, i) && validate(i, false)} />
+            <ol className="flex flex-col gap-2">
+              {step.items.map((it, n) =>
+                namedLines(it).map((line, li) => (
+                  <li key={line.id} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-3">
+                    <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined}>
+                      <h2 className="pt-1 text-[17px] font-bold leading-tight">
+                        <span className="mr-1.5 text-mute">{n + 1}{it.lines.length > 1 ? 'abcd'[li] : ''}.</span>
+                        {line.name}
+                      </h2>
+                    </ExerciseTitle>
+                    <Chips item={it} line={line} home={homeData} block={step.block} />
+                    {it.note && li === 0 && <p className="text-sm text-ink-2">{it.note}</p>}
+                  </li>
+                )),
+              )}
+            </ol>
+          </section>
+        ) : (
+          <section aria-label="Exercice en cours" className="flex flex-col gap-3">
+            {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices, puis récupère</span>}
+            {lines.map((line) => (
+              <div key={line.id} className="flex flex-col gap-2">
+                <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined}>
+                  <h1 className="display text-[32px] leading-none">{line.name}</h1>
+                </ExerciseTitle>
+                {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
+                {!line.rows && <Chips item={item} line={line} home={homeData} block={step.block} />}
+                <LineExtras line={line} home={homeData} previous={false} />
+                {!line.rows && line.tempo && <TempoPanel tempo={line.tempo} />}
+              </div>
+            ))}
+            {item.note && (
+              <p className="flex items-start gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm ring-1 ring-line">
+                <MessageSquareText className="mt-0.5 size-4 shrink-0 text-mute" aria-hidden="true" />
+                {item.note}
+              </p>
+            )}
+          </section>
+        )}
 
-        {itemLog?.skipped ? (
+        {itemLog?.skipped && !step.circuit ? (
           <div className="flex flex-col items-start gap-2.5 rounded-2xl border border-line bg-white p-4">
             <span className="font-bold">Exercice passé</span>
             <span className="text-sm text-mute">{homeData.coachFirstName} verra que tu ne l'as pas fait. Dis-lui pourquoi dans ton message de fin de séance.</span>
             <Button onClick={toggleSkip}>Finalement, je le fais</Button>
           </div>
+        ) : step.block.format === 'amrap' ? (
+          <section aria-label="Tes tours" className="flex flex-col gap-2.5 rounded-2xl border-2 border-ink bg-white p-3.5">
+            <span className="font-bold">Tours terminés</span>
+            <div className="flex items-center gap-3">
+              <button type="button" aria-label="Retirer un tour" disabled={progress.done === 0} onClick={() => update((draft) => eachLine((it, line) => void draft.items[it.id]?.lines[line.id]?.sets.splice(progress.done - 1)))} className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-line-2 bg-white disabled:opacity-35">
+                <Minus className="size-6" aria-hidden="true" />
+              </button>
+              <span className="display flex-1 text-center text-[56px] leading-none tabular-nums">{progress.done}</span>
+              <button type="button" aria-label="Un tour de plus" onClick={() => validate(progress.done, false)} className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-ink active:brightness-90">
+                <Plus className="size-6" aria-hidden="true" />
+              </button>
+            </div>
+            <span className="text-[13px] text-mute">Appuie sur + à la fin de chaque tour.</span>
+          </section>
         ) : (
-          <section aria-label="Tes séries" className="flex flex-col gap-2">
+          <section aria-label={step.circuit ? 'Tes tours' : 'Tes séries'} className="flex flex-col gap-2">
             {Array.from({ length: rounds }, (_, i) => {
-              const isDone = roundDone(data, item, i);
+              const isDone = roundDone(data, step, i);
               const isActive = i === activeRound;
-              if (!isActive) {
-                const first = shownValues(homeData, data, item, lines[0], i);
-                const entry = setsOf(data, item, lines[0])[i];
-                const lastTime = previousSets(lines[0].exerciseId ? homeData.previous[lines[0].exerciseId] : undefined)?.sets[i];
-                const text = !isDone ? (lastTime ? `dernière fois : ${lastTime}` : 'à faire') : isCounted(lines[0]) ? `${first.load !== null ? `${formatKg(first.load)} × ` : ''}${first.reps ?? '—'}${first.load === null ? ' rép.' : ''}${entry?.dropReps ? ` · D × ${entry.dropReps}` : ''}${entry?.rpe ? ` · RPE ${entry.rpe}` : ''}` : 'fait';
+              const plan = setPlan(item, lines[0], i);
+              const tag = !step.circuit && lines[0].rows ? plan.tag : null;
+              if (!isActive || step.circuit) {
+                const text = roundText(i, isDone);
                 return (
-                  <button key={i} type="button" disabled={!isDone} onClick={() => reopen(i)} aria-label={isDone ? `Série ${i + 1} : ${text}. Appuie pour corriger` : `Série ${i + 1} à faire`} className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-white px-3.5 text-left disabled:opacity-70">
-                    <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold', isDone ? 'bg-ok-soft text-ok' : 'bg-soft text-ink-2')}>
+                  <button key={i} type="button" disabled={!isDone && !(step.circuit && isActive)} onClick={() => (isDone ? reopen(i) : validate(i))} aria-label={isDone ? `${word} ${i + 1} : ${text}. Appuie pour corriger` : step.circuit && isActive ? `Valider le tour ${i + 1}` : `${word} ${i + 1} à faire`} className={cx('flex min-h-12 items-center gap-2.5 rounded-2xl border bg-white px-3.5 text-left disabled:opacity-70', step.circuit && isActive ? 'border-2 border-ink' : 'border-line')}>
+                    <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold', isDone ? 'bg-ok-soft text-ok' : step.circuit && isActive ? 'bg-brand text-ink' : 'bg-soft text-ink-2')}>
                       {isDone ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                     </span>
-                    <span className="flex-1 font-bold">Série {i + 1}</span>
-                    <span className={cx('text-sm font-semibold tabular-nums', isDone ? 'text-ok' : 'text-mute')}>
-                      {text}
-                      {lines.length > 1 && isDone ? ' …' : ''}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-bold">
+                      {word} {i + 1}
+                      {tag && <SetTagBadge tag={tag} />}
+                    </span>
+                    <span className={cx('text-right text-sm font-semibold tabular-nums', isDone ? 'text-ok' : step.circuit && isActive ? 'text-ink' : 'text-mute')}>
+                      {step.circuit && isActive ? 'Valider le tour' : text}
+                      {lines.length > 1 && isDone && !step.circuit ? ' …' : ''}
                     </span>
                   </button>
                 );
               }
               return (
                 <div key={i} className="flex flex-col gap-3.5 rounded-2xl border-2 border-ink bg-white p-3.5">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-extrabold">
                       {i + 1}
                     </span>
-                    <span className="flex-1 font-bold">
+                    <span className="font-bold">
                       Série {i + 1} sur {rounds}
                     </span>
-                    {i >= plannedSets(item) && i === rounds - 1 && (
+                    {tag && <SetTagBadge tag={tag} />}
+                    <span className="flex-1" />
+                    {i >= planned && i === rounds - 1 && (
                       <button type="button" onClick={removeRound} className="text-[13px] font-semibold text-mute underline">
                         Retirer
                       </button>
                     )}
                   </div>
+                  {tag && <span className="-mt-2 text-[13px] text-ink-2">{SET_TAG_HINTS[tag]}</span>}
 
                   {lines.map((line) => {
+                    const linePlanI = setPlan(item, line, i);
                     const shown = shownValues(homeData, data, item, line, i);
-                    const timed = timedSeconds(line);
-                    const before = previousSets(line.exerciseId ? homeData.previous[line.exerciseId] : undefined)?.sets[i];
+                    const timed = timedSeconds(linePlanI);
+                    const before = previousSets(line.exerciseId ? homeData.previous[line.exerciseId] : undefined, unit)?.sets[i];
                     return (
                       <div key={line.id} className="flex flex-col gap-2.5">
                         {lines.length > 1 && <span className="text-sm font-bold">{line.name}</span>}
+                        {line.rows && setPlanText(linePlanI) && <span className="rounded-lg bg-soft px-2.5 py-1.5 text-sm font-semibold">Prévu : {setPlanText(linePlanI)}</span>}
                         {before && (
                           <span className="text-[13px] text-mute">
                             La dernière fois : <strong className="font-semibold text-ink-2">{before}</strong>
                           </span>
                         )}
-                        {isCounted(line) ? (
+                        {isCounted(linePlanI) ? (
                           <div className="grid grid-cols-2 gap-2.5">
-                            <Stepper label="Charge (kg)" value={shown.load} step={loadStep(shown.load)} onChange={(v) => setField(line, i, { load: v, reps: shown.reps })} />
+                            <Stepper label={`Charge (${unit})`} value={shownLoad(shown.load)} step={loadStep(shownLoad(shown.load), unit)} onChange={(v) => setField(line, i, { load: v === null ? null : fromUnit(v, unit), reps: shown.reps })} />
                             <Stepper label="Répétitions" value={shown.reps} step={1} onChange={(v) => setField(line, i, { reps: v === null ? null : Math.round(v), load: shown.load })} />
                           </div>
                         ) : timed ? (
                           <Countdown key={`${line.id}-${i}`} seconds={timed.max} onFinished={() => undefined} />
                         ) : null}
-                        {item.drop && isCounted(line) && (
-                          <div className="flex flex-col gap-2 rounded-xl bg-drop-soft p-2.5">
-                            <span className="text-sm font-bold">Tout de suite après : série dégressive</span>
-                            <div className="grid grid-cols-2 gap-2.5">
-                              <Stepper compact label="Charge (kg)" value={shown.dropLoad} step={loadStep(shown.dropLoad)} onChange={(v) => setField(line, i, { dropLoad: v, dropReps: shown.dropReps, load: shown.load, reps: shown.reps })} />
-                              <Stepper compact label="Répétitions" value={shown.dropReps} step={1} onChange={(v) => setField(line, i, { dropReps: v === null ? null : Math.round(v), dropLoad: shown.dropLoad, load: shown.load, reps: shown.reps })} />
-                            </div>
-                          </div>
-                        )}
+                        {line.rows && linePlanI.tempo && <TempoPanel key={`${line.id}-${i}`} tempo={linePlanI.tempo} />}
                       </div>
                     );
                   })}
 
-                  {lines.some(isCounted) && <RpePicker value={rpeOf(i)} onChange={(v) => update((draft) => lines.forEach((line) => void (entryOf(draft, item, line, i).rpe = v)))} />}
+                  {lines.some((l) => isCounted(setPlan(item, l, i))) && <RpePicker value={rpeOf(i)} onChange={(v) => update((draft) => lines.forEach((line) => void (entryOf(draft, item, line, i).rpe = v)))} />}
 
                   <button type="button" onClick={() => validate(i)} className="flex min-h-[54px] items-center justify-center gap-2 rounded-xl bg-brand text-base font-extrabold text-ink active:brightness-90">
                     <Check className="size-5" strokeWidth={3} aria-hidden="true" />
-                    {lines.some(isCounted) ? `Valider la série ${i + 1}` : `Fait`}
+                    {lines.some((l) => isCounted(setPlan(item, l, i))) ? `Valider la série ${i + 1}` : `Fait`}
                   </button>
                 </div>
               );
@@ -563,12 +736,11 @@ export function WorkoutRun() {
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="button" onClick={addRound} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dashed border-line-2 px-3 text-[13px] font-semibold text-ink-2">
                 <Plus className="size-4" aria-hidden="true" />
-                Ajouter une série
+                {step.circuit ? 'Ajouter un tour' : 'Ajouter une série'}
               </button>
             </div>
           </section>
         )}
-
       </main>
 
       <footer className="flex shrink-0 flex-col gap-2 border-t border-line bg-white px-3 pt-2.5 pb-safe">
@@ -583,7 +755,7 @@ export function WorkoutRun() {
             </button>
           ) : (
             <button type="button" onClick={() => go(current + 1)} className={cx('flex min-h-[52px] items-center justify-center gap-2 rounded-xl text-base font-extrabold', stepComplete ? 'bg-ink text-white' : 'border border-line-2 bg-white text-ink')}>
-              Exercice suivant
+              {steps[current + 1]?.circuit ? 'Bloc suivant' : 'Exercice suivant'}
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
           )}
@@ -670,7 +842,7 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
       {records.map((r) => (
         <p key={r.name} className="flex items-center gap-2.5 rounded-xl bg-brand-soft p-3 text-sm font-semibold">
           <Trophy className="size-5 shrink-0 text-brand-dark" aria-hidden="true" />
-          Record sur {r.name} : 1RM estimé à {formatKg(r.e1rm)} (avant : {formatKg(r.before)})
+          Record sur {r.name} : 1RM estimé à {formatLoad(r.e1rm, home.unit)} (avant : {formatLoad(r.before, home.unit)})
         </p>
       ))}
       <div className="flex flex-col gap-1.5">

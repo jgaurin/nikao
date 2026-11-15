@@ -177,7 +177,8 @@ export async function logDetail(viewer: AuthUser, clientId: string, logId: strin
     row.coachSeenAt = now;
     await db.update(workoutLogs).set({ coachSeenAt: now }).where(eq(workoutLogs.id, logId));
   }
-  return { ...toLogListItem(row, 0), content: row.snapshot.content, data: row.data, comments: await listComments(viewer.id, logId) };
+  const [client] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, clientId));
+  return { ...toLogListItem(row, 0), content: row.snapshot.content, data: row.data, comments: await listComments(viewer.id, logId), unit: client?.settings.unit ?? 'kg' };
 }
 
 export async function listComments(viewerId: string, logId: string): Promise<CommentDto[]> {

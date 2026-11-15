@@ -86,7 +86,7 @@ export async function loadProgram(coachId: string, programId: string): Promise<P
           .innerJoin(workouts, eq(workouts.id, workoutLogs.workoutId))
           .where(and(eq(workouts.programId, programId), eq(workoutLogs.clientId, program.clientId)))
       : Promise.resolve([]),
-    program.clientId ? db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, program.clientId)) : Promise.resolve([]),
+    program.clientId ? db.select({ firstName: users.firstName, lastName: users.lastName, settings: users.settings }).from(users).where(eq(users.id, program.clientId)) : Promise.resolve([]),
   ]);
   const logByWorkout = new Map(logs.map((l) => [l.workoutId, l.status]));
   const weekDtos: WeekDto[] = weeks.map((w) => ({
@@ -113,6 +113,7 @@ export async function loadProgram(coachId: string, programId: string): Promise<P
     status: program.status,
     clientId: program.clientId,
     clientName: client[0] ? `${client[0].firstName} ${client[0].lastName}`.trim() : null,
+    clientUnit: client[0]?.settings.unit ?? 'kg',
     startDate: program.startDate,
     weeks: weekDtos,
     updatedAt: program.updatedAt.toISOString(),

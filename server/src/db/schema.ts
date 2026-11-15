@@ -16,6 +16,8 @@ const createdAt = () => instant().notNull().defaultNow();
 export type CoachSettings = {
   /** Nombre de jours sans séance avant de signaler un client comme inactif. */
   inactiveAfterDays?: number;
+  /** Client : unité de ses charges (kg par défaut). */
+  unit?: 'kg' | 'lb';
 };
 
 export const users = pgTable(

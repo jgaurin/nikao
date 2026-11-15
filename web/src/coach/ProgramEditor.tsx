@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ProgramDto, ProgramSummary, WeekDto, WorkoutDto } from '../../../shared/api.ts';
 import { formatDayMonth, todayIso, weekDates, weekPositionAt } from '../../../shared/dates.ts';
-import { countItems, emptyContent, type WorkoutContent } from '../../../shared/workout.ts';
+import { FORMAT_LABELS, blockTitle, cloneBlock, countItems, emptyContent, filledBlocks, insertBlock, isFilledItem, type WorkoutBlock, type WorkoutContent } from '../../../shared/workout.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
 import { Badge, Button, ErrorNote, Field, Input, Modal, Select, Spinner, useFeedback } from '../ui.tsx';
@@ -137,13 +137,14 @@ function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }
 
 /* ───────── Importer une séance (d'un programme, d'un modèle ou de la même semaine) ───────── */
 
-type ImportSource = { id: string; title: string; content: WorkoutContent };
+type ImportSource = { id: string; title: string; content: WorkoutContent; blockId: string | null };
 
 function ImportModal({ open, onClose, current, target, onImport }: { open: boolean; onClose: () => void; current: ProgramDto; target: WorkoutDto & { empty: boolean }; onImport: (source: ImportSource) => void }) {
   const targets = useQuery({ queryKey: ['coach', 'program-targets'], queryFn: () => api<ProgramSummary[]>('/coach/program-targets'), enabled: open });
   const [programId, setProgramId] = useState('');
   const [weekId, setWeekId] = useState('');
   const [workoutId, setWorkoutId] = useState('');
+  const [blockId, setBlockId] = useState('');
   const chosen = programId || current.id;
   const other = useQuery({ queryKey: programKey(chosen), queryFn: () => api<ProgramDto>(`/coach/programs/${chosen}`), enabled: open && chosen !== current.id });
   const program = chosen === current.id ? current : other.data;
@@ -151,13 +152,17 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
   const week = weeks.find((w) => w.id === weekId) ?? weeks.find((w) => w.workouts.some((x) => x.id === target.id)) ?? weeks[0];
   const sessions = (week?.workouts ?? []).filter((x) => x.itemCount > 0 && x.id !== target.id);
   const source = sessions.find((x) => x.id === workoutId) ?? sessions[0];
+  const blocks = source ? filledBlocks(source.content) : [];
+  const block = blocks.find((b) => b.id === blockId) ?? null;
   const locked = target.logStatus !== null;
+  const exercises = (b: WorkoutBlock) => b.items.filter(isFilledItem).length;
 
   useEffect(() => {
     if (open) {
       setProgramId('');
       setWeekId('');
       setWorkoutId('');
+      setBlockId('');
     }
   }, [open]);
 
@@ -174,7 +179,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
             variant="primary"
             disabled={!source || locked}
             onClick={() => {
-              onImport({ id: source!.id, title: source!.title, content: source!.content });
+              onImport({ id: source!.id, title: source!.title, content: source!.content, blockId: block?.id ?? null });
               onClose();
             }}
           >
@@ -190,6 +195,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
             setProgramId(e.target.value);
             setWeekId('');
             setWorkoutId('');
+            setBlockId('');
           }}
         >
           <option value={current.id}>Ce programme</option>
@@ -214,6 +220,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
               onChange={(e) => {
                 setWeekId(e.target.value);
                 setWorkoutId('');
+                setBlockId('');
               }}
             >
               {weeks.map((w) => (
@@ -224,7 +231,13 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
             </Select>
           </Field>
           <Field label="Séance">
-            <Select value={source?.id ?? ''} onChange={(e) => setWorkoutId(e.target.value)}>
+            <Select
+              value={source?.id ?? ''}
+              onChange={(e) => {
+                setWorkoutId(e.target.value);
+                setBlockId('');
+              }}
+            >
               {sessions.map((w) => (
                 <option key={w.id} value={w.id}>
                   {label(w)}
@@ -234,8 +247,22 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
           </Field>
         </div>
       )}
+      {source && blocks.length > 0 && (
+        <Field label="Quoi">
+          <Select value={block?.id ?? ''} onChange={(e) => setBlockId(e.target.value)}>
+            <option value="">Toute la séance</option>
+            {blocks.map((b) => (
+              <option key={b.id} value={b.id}>
+                Le bloc « {blockTitle(b)} »{b.format !== 'classic' ? ` · ${FORMAT_LABELS[b.format]}` : ''} · {exercises(b)} exercice{exercises(b) > 1 ? 's' : ''}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       {locked ? (
-        <p className="rounded-xl bg-danger-soft p-3.5 text-[15px] text-danger">Le client a déjà commencé cette séance : on ne la remplace pas.</p>
+        <p className="rounded-xl bg-danger-soft p-3.5 text-[15px] text-danger">Le client a déjà commencé cette séance : on ne la modifie plus.</p>
+      ) : block ? (
+        <p className="rounded-xl bg-soft p-3.5 text-[15px] text-ink-2">Le bloc est ajouté à la séance {target.position}, sans toucher à ce qu'elle contient déjà.</p>
       ) : (
         !target.empty && source && <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
       )}
@@ -537,7 +564,7 @@ export function ProgramEditor() {
           {workout.logStatus === null && (
             <Button size="sm" onClick={() => setImporting(true)} className="shrink-0">
               <Download className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">Importer une séance</span>
+              <span className="max-sm:sr-only">Importer</span>
             </Button>
           )}
           {week.workouts.length > 1 && workout.logStatus === null && (
@@ -554,7 +581,7 @@ export function ProgramEditor() {
         )}
         {draft?.error && <ErrorNote error={new Error(draft.error)} retry={() => void retry()} />}
 
-        <WorkoutGrid key={workout.id} content={content} onChange={(next) => edit(workout, { content: next })} library={library.data ?? []} />
+        <WorkoutGrid key={workout.id} content={content} onChange={(next) => edit(workout, { content: next })} library={library.data ?? []} unit={program.clientUnit} />
       </section>
 
       <ImportModal
@@ -563,7 +590,18 @@ export function ProgramEditor() {
         current={program}
         target={{ ...workout, empty: !filled(workout) }}
         onImport={(source) => {
-          edit(workout, { title: (draft?.title ?? workout.title) || (drafts[source.id]?.title ?? source.title), content: structuredClone(drafts[source.id]?.content ?? source.content) });
+          const from = drafts[source.id]?.content ?? source.content;
+          const picked = source.blockId ? from.blocks.find((b) => b.id === source.blockId) : undefined;
+          if (picked) {
+            const next = structuredClone(content);
+            insertBlock(next, cloneBlock(picked));
+            edit(workout, { content: next });
+            toast(`Bloc « ${blockTitle(picked)} » ajouté à la séance ${workout.position}.`);
+            return;
+          }
+          const copy = structuredClone(from);
+          copy.blocks = copy.blocks.map(cloneBlock);
+          edit(workout, { title: (draft?.title ?? workout.title) || (drafts[source.id]?.title ?? source.title), content: copy });
           toast(`Séance importée dans la séance ${workout.position}.`);
         }}
       />
