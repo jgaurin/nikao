@@ -13,6 +13,7 @@ import { Button, ErrorNote, Modal, Spinner, Textarea, useFeedback } from '../ui.
 import { findWorkout, sessionName, useHome } from './data.ts';
 import { SyncBanner } from './Home.tsx';
 import { ExerciseTitle } from '../shared/Video.tsx';
+import { exerciseImages } from '../../../shared/bank.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
 import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
 
@@ -596,7 +597,7 @@ export function WorkoutRun() {
               {step.items.map((it, n) =>
                 namedLines(it).map((line, li) => (
                   <li key={line.id} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-3">
-                    <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined} imageUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.imageUrl : undefined}>
+                    <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined} images={exerciseImages(line.exerciseId ? homeData.exercises[line.exerciseId] : undefined)}>
                       <h2 className="pt-1 text-[17px] font-bold leading-tight">
                         <span className="mr-1.5 text-mute">{n + 1}{it.lines.length > 1 ? 'abcd'[li] : ''}.</span>
                         {line.name}
@@ -614,7 +615,7 @@ export function WorkoutRun() {
             {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices, puis récupère</span>}
             {lines.map((line) => (
               <div key={line.id} className="flex flex-col gap-2">
-                <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined} imageUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.imageUrl : undefined}>
+                <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined} images={exerciseImages(line.exerciseId ? homeData.exercises[line.exerciseId] : undefined)}>
                   <h1 className="display text-[32px] leading-none">{line.name}</h1>
                 </ExerciseTitle>
                 {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}

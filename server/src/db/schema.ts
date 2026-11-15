@@ -95,6 +95,8 @@ export const exercises = pgTable(
     cues: text().notNull().default(''),
     /** Date de la photo de l'exercice (null = pas de photo) : sert aussi à rafraîchir le cache du téléphone. */
     imageAt: instant(),
+    /** Image de la banque (free-exercise-db) : null = jamais choisie, '' = retirée par le coach. */
+    bankId: text(),
     archivedAt: instant(),
     createdAt: createdAt(),
   },

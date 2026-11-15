@@ -1,5 +1,5 @@
 {
-  "id": "09dff2cd-3a19-4677-98b7-ab5448041e63",
+  "id": "c337b213-55f2-46d2-8adb-f25eb236c088",
   "prevId": "050e3b13-c968-427b-b3bb-eff968ffec8c",
   "version": "7",
   "dialect": "postgresql",
@@ -493,6 +493,12 @@
         "image_at": {
           "name": "image_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bank_id": {
+          "name": "bank_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

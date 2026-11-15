@@ -96,6 +96,15 @@ Son message (WhatsApp, via Jorian) et ce qui a été fait :
   réduites sur le téléphone (1200 px, JPEG) et gardées **en base** (`exercise_images`, donc dans les sauvegardes) ;
   servies à `/api/exercise-images/:id?v=…` au coach et à ses clients seulement. Progrès (1RM, records) et la calculette 1RM suivent aussi l'unité du client ; le poids de corps reste en kg, et le coach voit les 1RM de test en kg. Le client a un bouton « Photo » à côté
   de « Vidéo ». Vignettes dans la bibliothèque (photo, sinon image YouTube). Pas d'envoi de fichiers vidéo (liens seulement).
+- **Banque d'images** (sa demande : « un git avec une grosse banque d'images muscu ») : **free-exercise-db**
+  (github.com/yuhonas/free-exercise-db, domaine public / Unlicense), 873 exercices × 2 images (départ, arrivée),
+  converties en WebP 480 px dans `web/public/banque/<id>/0.webp|1.webp` (22,5 Mo) + `banque/index.json` (muscles et
+  matériel traduits). `exercises.bank_id` : null = jamais choisi, '' = retiré par le coach. 81 des 85 exercices de départ
+  y sont associés (`BANK_DEFAULTS` dans `shared/bank.ts`, + quelques noms courants) : nouveaux coachs, exercices créés en
+  écrivant une séance, et coachs déjà inscrits (au démarrage, une seule fois). Le coach choisit une autre image depuis la
+  fiche (« Banque d'images », recherche en français grâce à un petit glossaire) ou envoie « Ma photo » (prioritaire).
+  Les deux images s'enchaînent pour montrer le mouvement. Pour refaire la banque : scripts `build_bank.py` / `mapping.py`
+  de la session du 15/11 (convertir le dépôt cloné avec Pillow).
 - Pas fait : la refonte visuelle (« l'interface m'a l'air un peu deg, chaque chose en son temps »).
 - Captures de validation : `apercus/retours-lucas/`. **Rien n'est en ligne tant que Jorian n'a pas validé.**
 

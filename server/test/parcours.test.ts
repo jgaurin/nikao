@@ -359,6 +359,13 @@ test("photo d'un exercice : le coach l'envoie, son client la voit, personne d'au
   assert.equal((await S.other.raw('PUT', `/api/coach/exercises/${S.deadliftId}/image`, jpeg, 'image/jpeg')).status, 404);
   assert.equal((await coach.del(`/api/coach/exercises/${S.deadliftId}/image`)).body.imageUrl, '');
   assert.equal((await client.raw('GET', imageUrl)).status, 404);
+
+  // La bibliothèque de départ arrive avec les images de la banque ; le coach en change ou les retire.
+  const squat = library.find((e: any) => e.name === 'Squat');
+  assert.equal(squat.bankId, 'Barbell_Squat');
+  assert.equal((await coach.patch(`/api/coach/exercises/${squat.id}`, { bankId: 'Front_Barbell_Squat' })).body.bankId, 'Front_Barbell_Squat');
+  assert.equal((await coach.patch(`/api/coach/exercises/${squat.id}`, { bankId: '../etc' })).status, 400);
+  assert.equal((await coach.patch(`/api/coach/exercises/${squat.id}`, { bankId: '' })).body.bankId, '');
 });
 
 test('renommer un exercice suit partout', async () => {

@@ -88,10 +88,10 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       for (const s of sessions) for (const item of allItems(s.workout.content)) for (const line of item.lines) if (line.exerciseId) exerciseIds.add(line.exerciseId);
       if (exerciseIds.size) {
         const rows = await db
-          .select({ id: exercises.id, videoUrl: exercises.videoUrl, cues: exercises.cues, imageAt: exercises.imageAt })
+          .select({ id: exercises.id, videoUrl: exercises.videoUrl, cues: exercises.cues, imageAt: exercises.imageAt, bankId: exercises.bankId })
           .from(exercises)
           .where(inArray(exercises.id, [...exerciseIds]));
-        for (const e of rows) if (e.videoUrl || e.cues || e.imageAt) library[e.id] = { videoUrl: e.videoUrl, imageUrl: imageUrlOf(e), cues: e.cues };
+        for (const e of rows) if (e.videoUrl || e.cues || e.imageAt || e.bankId) library[e.id] = { videoUrl: e.videoUrl, imageUrl: imageUrlOf(e), bankId: e.bankId ?? '', cues: e.cues };
       }
     }
 

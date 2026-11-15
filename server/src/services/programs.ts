@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ProgramDto, ProgramSummary, WeekDto } from '../../../shared/api.ts';
 import { allItems, countItems, emptyContent, type WorkoutContent } from '../../../shared/workout.ts';
+import { bankIdFor } from '../../../shared/bank.ts';
 import { db, type DbOrTx } from '../db/client.ts';
 import { exercises, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
 import { notFound } from '../lib/errors.ts';
@@ -60,7 +61,7 @@ export async function resolveExercises(tx: DbOrTx, coachId: string, content: Wor
   if (missing.size) {
     await tx
       .insert(exercises)
-      .values([...missing.values()].map((name) => ({ coachId, name })))
+      .values([...missing.values()].map((name) => ({ coachId, name, bankId: bankIdFor(name) })))
       .onConflictDoNothing();
     const created = await tx
       .select({ id: exercises.id, name: exercises.name })

@@ -184,7 +184,7 @@ function ExerciseInput({ value, onChange, library, autoFocus, onEnter, label, on
         className="min-h-11 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-[17px] font-semibold placeholder:font-normal placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
       />
       {value.trim() &&
-        (known?.videoUrl || known?.imageUrl ? (
+        (known?.videoUrl || known?.imageUrl || known?.bankId ? (
           <button type="button" onClick={() => onVideo(known)} aria-label={`Vidéo et photo de ${known.name}`} title="Vidéo et photo" className="shrink-0 rounded-lg p-0.5 hover:bg-soft">
             <ExerciseThumb exercise={known} className="size-9" />
           </button>
@@ -369,6 +369,7 @@ function VideoModal({ target, onClose }: { target: { name: string; known?: Exerc
       open={target !== null}
       onClose={onClose}
       title={target?.name.trim() ?? ''}
+      wide
       footer={
         <>
           <Button onClick={onClose}>Annuler</Button>
@@ -381,7 +382,7 @@ function VideoModal({ target, onClose }: { target: { name: string; known?: Exerc
       <Field label="Lien de la vidéo (facultatif)" hint={target?.known ? 'Visible partout où cet exercice apparaît.' : 'L’exercice rejoint ta liste avec sa vidéo et sa photo.'}>
         <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" autoFocus />
       </Field>
-      <PhotoPicker current={target?.known?.imageUrl ?? ''} value={photo} onChange={setPhoto} />
+      <PhotoPicker current={target?.known} value={photo} onChange={setPhoto} name={target?.name ?? ''} />
       {save.isError && <ErrorNote error={save.error} />}
     </Modal>
   );

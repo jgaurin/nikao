@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ExerciseDto, FormAssignmentDto, FormTemplateDto } from '../../../shared/api.ts';
 import { AUTO_ASSIGN, formSchemaSchema } from '../../../shared/forms.ts';
 import { allItems, uid } from '../../../shared/workout.ts';
+import { BANK_ID, bankIdFor } from '../../../shared/bank.ts';
 import { db } from '../db/client.ts';
 import { clients, exerciseImages, exercises, formAssignments, formTemplates, logSets, programs, users, workouts } from '../db/schema.ts';
 import { requireCoach } from '../lib/auth.ts';
@@ -25,6 +26,8 @@ const exerciseBody = z.object({
   category: z.string().trim().max(40).default(''),
   videoUrl: url.default(''),
   cues: z.string().trim().max(600).default(''),
+  /** Image de la banque ; vide = aucune. */
+  bankId: z.union([z.literal(''), z.string().regex(BANK_ID)]).optional(),
 });
 
 /** Adresse de la photo d'un exercice ; la date dans l'adresse change à chaque nouvelle photo (cache du téléphone). */
@@ -38,6 +41,7 @@ const toExerciseDto = (e: typeof exercises.$inferSelect): ExerciseDto => ({
   category: e.category,
   videoUrl: e.videoUrl,
   imageUrl: imageUrlOf(e),
+  bankId: e.bankId ?? '',
   cues: e.cues,
   archived: e.archivedAt !== null,
 });
@@ -87,7 +91,7 @@ export async function coachLibraryRoutes(app: FastifyInstance): Promise<void> {
     try {
       const [row] = await db
         .insert(exercises)
-        .values({ coachId: coach.id, ...body })
+        .values({ coachId: coach.id, ...body, bankId: body.bankId ?? bankIdFor(body.name) })
         .returning();
       return toExerciseDto(row);
     } catch (err) {

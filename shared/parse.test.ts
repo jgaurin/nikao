@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, mondayOf, nextMonday, weekDates, weekPositionAt } from './dates.ts';
 import { isVisible, missingRequired, type FormSchema } from './forms.ts';
+import { bankIdFor, exerciseImages, searchBank, type BankEntry } from './bank.ts';
 import { doneSets, summarizeLog, type LogData } from './log.ts';
 import { estimate1Rm, formatClock, prettyDuration, formatKg, formatLoad, formatMinutes, fromUnit, normalizeLoad, parseCount, parseDuration, parseLoad, parseLoadKg, parsePct, parseRange, parseTempo, roundLoad, toUnit } from './parse.ts';
 import { bumpLoads, contentSummary, emptyContent, formatText, lineSetCount, newBlock, newItem, newLine, newSetRow, plannedRounds, prescriptionText, setPlan, upgradeLogData, workoutContentSchema, type WorkoutContent } from './workout.ts';
@@ -239,4 +240,19 @@ test('durées écrites en mots, et relues à l’identique', () => {
     assert.equal(prettyDuration(raw), pretty, raw);
     assert.deepEqual(parseDuration(pretty), parseDuration(raw), `même durée pour ${raw}`);
   }
+});
+
+test("banque d'images : noms connus et recherche en français", () => {
+  assert.equal(bankIdFor('  hip THRUST '), 'Barbell_Hip_Thrust');
+  assert.equal(bankIdFor('Zercher squat'), null);
+  assert.deepEqual(exerciseImages({ imageUrl: '', bankId: 'Plank' }), ['/banque/Plank/0.webp', '/banque/Plank/1.webp']);
+  assert.deepEqual(exerciseImages({ imageUrl: '/api/exercise-images/x?v=1', bankId: 'Plank' }), ['/api/exercise-images/x?v=1']);
+  const index: BankEntry[] = [
+    { id: 'Hammer_Curls', n: 'Hammer Curls', f: 'Curl marteau', m: 'biceps', e: 'haltères', k: 'musculation', i: 2 },
+    { id: 'Dumbbell_Bench_Press', n: 'Dumbbell Bench Press', f: '', m: 'pectoraux', e: 'haltères', k: 'musculation', i: 2 },
+    { id: 'Barbell_Squat', n: 'Barbell Squat', f: 'Squat', m: 'quadriceps', e: 'barre', k: 'musculation', i: 2 },
+  ];
+  assert.deepEqual(searchBank(index, 'développé couché haltères').map((e) => e.id), ['Dumbbell_Bench_Press']);
+  assert.deepEqual(searchBank(index, 'marteau').map((e) => e.id), ['Hammer_Curls']);
+  assert.deepEqual(searchBank(index, 'SQUAT barre').map((e) => e.id), ['Barbell_Squat']);
 });

@@ -2,12 +2,13 @@ import { ExternalLink, Image, Play, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { parseYouTube } from '../../../shared/youtube.ts';
 import { cx } from '../lib/format.ts';
+import { ExerciseImages } from './Media.tsx';
 
 /**
  * Le nom d'un exercice, avec sa vidéo à droite. Un lien YouTube se lit directement sous le titre
  * (le client ne quitte pas sa séance) ; tout autre lien (GOWOD, Drive…) s'ouvre à part.
  */
-export function ExerciseTitle({ name, videoUrl, imageUrl, children }: { name: string; videoUrl?: string; imageUrl?: string; children: ReactNode }) {
+export function ExerciseTitle({ name, videoUrl, images = [], children }: { name: string; videoUrl?: string; images?: string[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [photo, setPhoto] = useState(false);
   const yt = videoUrl ? parseYouTube(videoUrl) : null;
@@ -18,7 +19,7 @@ export function ExerciseTitle({ name, videoUrl, imageUrl, children }: { name: st
       <div className="flex items-start justify-between gap-3">
         {children}
         <span className="flex shrink-0 gap-1.5">
-        {imageUrl && (
+        {images.length > 0 && (
           <button type="button" onClick={() => setPhoto(!photo)} aria-expanded={photo} aria-label={photo ? `Fermer la photo : ${name}` : `Voir la photo : ${name}`} className={cx(button, photo ? 'border border-line-2 bg-white text-ink' : 'bg-ink text-white')}>
             {photo ? <X className="size-3.5" aria-hidden="true" /> : <Image className="size-3.5 text-brand" aria-hidden="true" />}
             {photo ? 'Fermer' : 'Photo'}
@@ -38,7 +39,7 @@ export function ExerciseTitle({ name, videoUrl, imageUrl, children }: { name: st
           ))}
         </span>
       </div>
-      {photo && imageUrl && <img src={imageUrl} alt={`Photo : ${name}`} className="max-h-[60vh] w-full rounded-xl bg-soft object-contain" />}
+      {photo && images.length > 0 && <ExerciseImages images={images} alt={`Photo : ${name}`} whole className="aspect-[4/3] w-full max-w-md bg-white ring-1 ring-line" />}
       {open && yt && <Player id={yt.id} start={yt.start} vertical={yt.vertical} url={videoUrl!} name={name} />}
     </div>
   );

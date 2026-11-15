@@ -27,6 +27,7 @@ import { cx } from '../lib/format.ts';
 import { removeLocal, syncNow, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { ExerciseTitle } from '../shared/Video.tsx';
+import { exerciseImages } from '../../../shared/bank.ts';
 import { Button, Card, EmptyState, ErrorNote, Spinner, useFeedback } from '../ui.tsx';
 import { earlierToDo, findWorkout, sessionName, sessionState, useHome } from './data.ts';
 import { ScreenHeader } from './Home.tsx';
@@ -328,7 +329,7 @@ export function WorkoutPreview() {
                       {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices</span>}
                       {lines.map((line) => (
                         <div key={line.id} className="flex flex-col gap-2">
-                          <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? home.data.exercises[line.exerciseId]?.videoUrl : undefined} imageUrl={line.exerciseId ? home.data.exercises[line.exerciseId]?.imageUrl : undefined}>
+                          <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? home.data.exercises[line.exerciseId]?.videoUrl : undefined} images={exerciseImages(line.exerciseId ? home.data.exercises[line.exerciseId] : undefined)}>
                             <h3 className="pt-1.5 text-[17px] font-bold leading-tight">{line.name}</h3>
                           </ExerciseTitle>
                           <Chips item={item} line={line} home={home.data} block={block} />

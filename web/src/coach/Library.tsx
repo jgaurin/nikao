@@ -141,7 +141,7 @@ function ExerciseModal({ exercise, open, onClose }: { exercise: ExerciseDto | nu
         <Field label="Lien vidéo (facultatif)" hint="YouTube, GOWOD, Drive… Le client l'ouvre d'un geste pendant sa séance.">
           <Input type="url" inputMode="url" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://…" />
         </Field>
-        <PhotoPicker current={exercise?.imageUrl ?? ''} value={photo} onChange={setPhoto} />
+        <PhotoPicker current={exercise ?? undefined} value={photo} onChange={setPhoto} name={form.name} />
         <Field label="Consignes d'exécution (facultatif)" hint="Affichées au client sous le nom de l'exercice.">
           <Textarea rows={3} value={form.cues} onChange={(e) => setForm({ ...form, cues: e.target.value })} maxLength={600} />
         </Field>
