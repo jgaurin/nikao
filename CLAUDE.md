@@ -142,7 +142,8 @@ aux lettres noires, couleur « texte sur couleur principale » `--color-on-brand
 (Un premier essai en mode sombre est dans l'historique de `test-style-niikao`.) Relancer un essai :
 `git checkout <branche>` puis `APP_PORT=8081 DB_PORT=5440 docker compose -p niikao-style up -d --build` (ou 8082 / 5441 /
 niikao-bordeaux), puis `git checkout main`. Logo : `make_logo` (découpe de son image, couleurs des lettres et de l'haltère).
-Rien n'est mis en ligne sans son accord.
+**Décision du 15/11 : il n'aime aucun des deux, on garde le style d'origine** (encre + orange, Barlow Condensed, Inter).
+Les serveurs d'essai sont arrêtés ; les branches restent seulement pour l'historique.
 
 ## Idées pour la suite (pas faites, à proposer)
 
