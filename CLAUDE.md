@@ -73,7 +73,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
   accueil** à la prochaine ouverture de l'app ; ni e-mail ni notification (c'est écrit sur la page d'envoi).
 - Le nom écrit par le coach fait foi : `resolveExercises` rattache ou crée l'exercice dans la bibliothèque.
 
-## Retours de Lucas (15/11/2026, branche `retours-lucas`)
+## Retours de Lucas (15/11/2026, en ligne)
 
 Son message (WhatsApp, via Jorian) et ce qui a été fait :
 - **Séances en blocs** (`content.blocks`, plus `{ warmup, main, cooldown }`) : autant de blocs que voulu (échauffement,
@@ -106,7 +106,7 @@ Son message (WhatsApp, via Jorian) et ce qui a été fait :
   Les deux images s'enchaînent pour montrer le mouvement. Pour refaire la banque : cloner le dépôt, puis
   `python scripts/banque/build_bank.py <dépôt cloné> scripts/banque/mapping.json web/public/banque` (Pillow).
 - Pas fait : la refonte visuelle (« l'interface m'a l'air un peu deg, chaque chose en son temps »).
-- Captures de validation : `apercus/retours-lucas/`. **Rien n'est en ligne tant que Jorian n'a pas validé.**
+- Captures de validation : `apercus/retours-lucas/`. **Validé et mis en ligne le 15/11/2026** (branche fusionnée dans `main`) : 96 séances et 1 journal convertis, images de la banque sur 81 exercices ; sauvegarde d'avant dans `/opt/app-coach/sauvegardes/avant-retours-lucas-2026-11-15.dump`.
 
 ## Architecture
 
