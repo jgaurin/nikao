@@ -5,6 +5,7 @@ import { db, type DbOrTx } from '../db/client.ts';
 import { clients, exercises, formAssignments, formTemplates, users } from '../db/schema.ts';
 import { hashPassword, type AuthUser } from '../lib/auth.ts';
 import { conflict } from '../lib/errors.ts';
+import { bankIdFor } from '../../../shared/bank.ts';
 import { DEFAULT_EXERCISES, defaultForms } from './defaults.ts';
 
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
@@ -35,7 +36,7 @@ export async function createCoach(input: { firstName: string; lastName: string; 
 }
 
 async function seedCoachDefaults(tx: DbOrTx, coachId: string): Promise<void> {
-  const rows = Object.entries(DEFAULT_EXERCISES).flatMap(([category, names]) => names.map((name) => ({ coachId, name, category })));
+  const rows = Object.entries(DEFAULT_EXERCISES).flatMap(([category, names]) => names.map((name) => ({ coachId, name, category, bankId: bankIdFor(name) })));
   await tx.insert(exercises).values(rows).onConflictDoNothing();
   // Dates décalées d'une milliseconde : les formulaires gardent leur ordre d'origine dans les listes.
   const now = Date.now();

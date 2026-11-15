@@ -1,16 +1,33 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { MessageSquareText, Pencil, Play } from 'lucide-react';
+import { MessageSquareText, Pencil, Play, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { MyHome, MyWorkout, PreviousPerf } from '../../../shared/api.ts';
 import { formatDayMonth } from '../../../shared/dates.ts';
-import { emptySet, plannedSets, type LogData, type SetEntry } from '../../../shared/log.ts';
-import { formatKg, parsePct, prettyDuration, roundLoad } from '../../../shared/parse.ts';
-import { BLOCK_KINDS, BLOCK_LABELS, isFilledItem, type BlockKind, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { emptySet, type LogData, type SetEntry } from '../../../shared/log.ts';
+import { formatLoad, formatNumber, fromUnit, parseLoad, parseLoadKg, parsePct, prettyDuration, roundLoad, toUnit, type LoadUnit } from '../../../shared/parse.ts';
+import {
+  FORMAT_HINTS,
+  FORMAT_LABELS,
+  blockTitle,
+  filledBlocks,
+  formatText,
+  isCircuit,
+  isFilledItem,
+  namedLines,
+  plannedRounds,
+  type BlockKind,
+  type SetPlan,
+  type WorkoutBlock,
+  type WorkoutItem,
+  type WorkoutLine,
+} from '../../../shared/workout.ts';
+import { SetTagBadge } from '../shared/SetTag.tsx';
 import { cx } from '../lib/format.ts';
 import { removeLocal, syncNow, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { ExerciseTitle } from '../shared/Video.tsx';
+import { exerciseImages } from '../../../shared/bank.ts';
 import { Button, Card, EmptyState, ErrorNote, Spinner, useFeedback } from '../ui.tsx';
 import { earlierToDo, findWorkout, sessionName, sessionState, useHome } from './data.ts';
 import { ScreenHeader } from './Home.tsx';
@@ -23,45 +40,104 @@ export const BLOCK_STYLE: Record<BlockKind, { dot: string; text: string; soft: s
 };
 
 /** Ce que le client avait fait la dernière fois sur cet exercice, série par série (« 30 kg × 12 »). */
-export function previousSets(perf: PreviousPerf | undefined): { on: string; sets: string[] } | null {
+export function previousSets(perf: PreviousPerf | undefined, unit: LoadUnit = 'kg'): { on: string; sets: string[] } | null {
   const sets = perf?.sets.filter((s) => !s.isDrop) ?? [];
   if (!perf || !sets.length) return null;
-  return { on: perf.on, sets: sets.map((s) => (s.loadKg !== null ? `${formatKg(s.loadKg)} × ${s.reps}` : `${s.reps} rép.`)) };
+  return { on: perf.on, sets: sets.map((s) => (s.loadKg !== null ? `${formatLoad(s.loadKg, unit)} × ${s.reps}` : `${s.reps} rép.`)) };
 }
 
-export function loadFromPct(line: WorkoutLine, home: MyHome): number | null {
-  const pct = parsePct(line.pctRm);
-  const oneRm = line.exerciseId ? home.oneRms[line.exerciseId] : undefined;
+/** Charge conseillée à partir d'un %1RM et du 1RM connu du client (en kg). */
+export function loadFromPct(pctRm: string, exerciseId: string | null, home: MyHome): number | null {
+  const pct = parsePct(pctRm);
+  const oneRm = exerciseId ? home.oneRms[exerciseId] : undefined;
   return pct && oneRm ? roundLoad((oneRm * pct) / 100) : null;
 }
 
-export function Chips({ item, line, home }: { item: WorkoutItem; line: WorkoutLine; home: MyHome }) {
-  const chip = 'rounded-lg border border-line-2 bg-white px-2.5 py-1 text-[13px] font-semibold';
-  const computed = !line.load ? loadFromPct(line, home) : null;
+/** La charge écrite par le coach, convertie si le client compte dans l'autre unité : « 90 kg (≈ 198,5 lb) ». */
+export function loadText(text: string, unit: LoadUnit): string {
+  const load = parseLoad(text);
+  const kg = parseLoadKg(text);
+  return load && kg !== null && load.unit !== unit ? `${text} (≈ ${formatLoad(kg, unit)})` : text;
+}
+
+const chip = 'rounded-lg border border-line-2 bg-white px-2.5 py-1 text-[13px] font-semibold';
+
+/** Les cases d'une série (ou de toutes les séries quand elles sont identiques), en étiquettes lisibles. */
+function PlanChips({ plan, exerciseId, home, rest = true }: { plan: SetPlan; exerciseId: string | null; home: MyHome; rest?: boolean }) {
+  const computed = !plan.load ? loadFromPct(plan.pctRm, exerciseId, home) : null;
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {item.sets && <span className={chip}>{/^\d+$/.test(item.sets.trim()) ? `${item.sets} série${item.sets.trim() === '1' ? '' : 's'}` : `Séries : ${item.sets}`}</span>}
-      {line.reps && <span className={chip}>{/^[\d\sàa–-]+$/.test(line.reps) ? `${line.reps} répétitions` : line.reps}</span>}
-      {line.time && <span className={chip}>{prettyDuration(line.time)}</span>}
-      {line.distance && <span className={chip}>{line.distance}</span>}
-      {line.intensity && <span className={chip}>Intensité : {line.intensity}</span>}
-      {line.rpe && <span className={chip}>RPE {line.rpe}</span>}
-      {line.load && <span className={chip}>{line.load}</span>}
-      {line.pctRm && (
+    <>
+      {plan.reps && <span className={chip}>{/^[\d\sàa–-]+$/.test(plan.reps) ? `${plan.reps} répétitions` : plan.reps}</span>}
+      {plan.time && <span className={chip}>{prettyDuration(plan.time)}</span>}
+      {plan.distance && <span className={chip}>{plan.distance}</span>}
+      {plan.intensity && <span className={chip}>Intensité : {plan.intensity}</span>}
+      {plan.load && <span className={chip}>{loadText(plan.load, home.unit)}</span>}
+      {plan.rpe && <span className={chip}>RPE {plan.rpe}</span>}
+      {plan.rir && <span className={chip}>RIR {plan.rir}</span>}
+      {plan.pctRm && (
         <span className={chip}>
-          {line.pctRm.replace(/\s*%$/, '')} % du 1RM{computed !== null ? ` ≈ ${formatKg(computed)}` : ''}
+          {plan.pctRm.replace(/\s*%$/, '')} %1RM{computed !== null ? ` ≈ ${formatLoad(computed, home.unit)}` : ''}
         </span>
       )}
-      {line.tempo && <span className={chip}>Tempo {line.tempo}</span>}
-      {item.rest && <span className="rounded-lg bg-rest px-2.5 py-1 text-[13px] font-semibold">Récup {prettyDuration(item.rest)}</span>}
+      {plan.tempo && <span className={chip}>Tempo {plan.tempo}</span>}
+      {rest && plan.rest && <span className="rounded-lg bg-rest px-2.5 py-1 text-[13px] font-semibold">Récup {prettyDuration(plan.rest)}</span>}
+    </>
+  );
+}
+
+const linePlan = (item: WorkoutItem, line: WorkoutLine): SetPlan => ({ tag: null, reps: line.reps, time: line.time, distance: line.distance, load: line.load, intensity: line.intensity, rpe: line.rpe, rir: line.rir ?? '', pctRm: line.pctRm, tempo: line.tempo, rest: item.rest });
+
+/** La prescription d'un exercice : ses étiquettes, ou la liste de ses séries quand elles sont détaillées. */
+export function Chips({ item, line, home, block }: { item: WorkoutItem; line: WorkoutLine; home: MyHome; block: WorkoutBlock }) {
+  const circuit = isCircuit(block);
+  if (line.rows && !circuit) {
+    const superset = item.lines.length > 1;
+    return (
+      <div className="flex flex-col gap-1.5">
+        <ol className="flex flex-col gap-1">
+          {line.rows.map((row, i) => (
+            <li key={row.id} className="flex flex-wrap items-center gap-1.5 rounded-lg bg-soft/70 px-2 py-1.5">
+              <span className="w-7 text-[13px] font-extrabold text-ink-2">S{i + 1}</span>
+              {row.tag && <SetTagBadge tag={row.tag} />}
+              <PlanChips plan={{ ...row, rest: superset ? '' : row.rest }} exerciseId={line.exerciseId} home={home} />
+            </li>
+          ))}
+        </ol>
+        {superset && item.rest && <span className="self-start rounded-lg bg-rest px-2.5 py-1 text-[13px] font-semibold">Récup {prettyDuration(item.rest)}</span>}
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {!circuit && item.sets && <span className={chip}>{/^\d+$/.test(item.sets.trim()) ? `${item.sets} série${item.sets.trim() === '1' ? '' : 's'}` : `Séries : ${item.sets}`}</span>}
+      <PlanChips plan={linePlan(item, line)} exerciseId={line.exerciseId} home={home} rest={!circuit} />
     </div>
   );
 }
 
+/** Le format d'un bloc circuit, en clair : « AMRAP : le plus de tours possible en 8 min ». */
+export function FormatBanner({ block }: { block: WorkoutBlock }) {
+  if (!isCircuit(block)) return null;
+  const text = formatText(block);
+  return (
+    <div className="flex items-start gap-2.5 rounded-xl bg-ink px-3.5 py-2.5 text-white">
+      <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[15px] font-bold">
+          {FORMAT_LABELS[block.format]}
+          {text ? ` : ${text}` : ''}
+        </span>
+        <span className="text-[13px] text-white/75">{FORMAT_HINTS[block.format]}</span>
+      </span>
+    </div>
+  );
+}
+
+
 /** Consignes, dernière performance (série par série) et vidéo d'un exercice. `previous: false` : déjà montrée série par série. */
 export function LineExtras({ line, home, previous: showPrevious = true }: { line: WorkoutLine; home: MyHome; previous?: boolean }) {
   const info = line.exerciseId ? home.exercises[line.exerciseId] : undefined;
-  const previous = showPrevious ? previousSets(line.exerciseId ? home.previous[line.exerciseId] : undefined) : null;
+  const previous = showPrevious ? previousSets(line.exerciseId ? home.previous[line.exerciseId] : undefined, home.unit) : null;
   if (!info && !previous) return null;
   return (
     <div className="flex flex-col gap-1.5">
@@ -83,15 +159,15 @@ export function LineExtras({ line, home, previous: showPrevious = true }: { line
 }
 
 /** Corriger une séance faite : une ligne par série, charge et répétitions modifiables directement. */
-function CorrectSets({ workout, local, onDone }: { workout: MyWorkout; local: LocalLog; onDone: () => void }) {
+function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; local: LocalLog; unit: LoadUnit; onDone: () => void }) {
   const { toast } = useFeedback();
   const qc = useQueryClient();
   const [data, setData] = useState<LogData>(() => structuredClone(local.data));
-  const items = BLOCK_KINDS.flatMap((kind) => workout.content[kind].filter(isFilledItem));
+  const items = filledBlocks(workout.content).flatMap((block) => block.items.filter(isFilledItem).map((item) => ({ block, item })));
 
-  const setsOf = (item: WorkoutItem, line: WorkoutLine): SetEntry[] => {
+  const setsOf = (block: WorkoutBlock, item: WorkoutItem, line: WorkoutLine): SetEntry[] => {
     const saved = data.items[item.id]?.lines[line.id]?.sets ?? [];
-    const count = Math.max(plannedSets(item), saved.length);
+    const count = Math.max(plannedRounds(block, item), saved.length);
     return Array.from({ length: count }, (_, i) => saved[i] ?? emptySet());
   };
   const change = (item: WorkoutItem, line: WorkoutLine, i: number, patch: Partial<SetEntry>) =>
@@ -119,21 +195,19 @@ function CorrectSets({ workout, local, onDone }: { workout: MyWorkout; local: Lo
   return (
     <>
       <p className="rounded-xl bg-soft p-3.5 text-[15px] text-ink-2">Corrige les charges et les répétitions. Coche ou décoche une série pour dire si tu l'as faite.</p>
-      {items.map((item) =>
-        item.lines
-          .filter((l) => l.name.trim())
-          .map((line) => (
+      {items.map(({ block, item }) =>
+        namedLines(item).map((line) => (
             <Card key={line.id} className="flex flex-col gap-2 p-3.5">
               <h3 className="text-[17px] font-bold">{line.name}</h3>
-              {setsOf(item, line).map((set, i) => (
+              {setsOf(block, item, line).map((set, i) => (
                 <div key={i} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
                   <label className="flex min-h-11 items-center gap-2 pr-1 text-[15px] font-semibold">
                     <input type="checkbox" checked={set.done} onChange={(e) => change(item, line, i, { done: e.target.checked })} className="size-5 accent-[var(--color-ink)]" />
-                    Série {i + 1}
+                    {isCircuit(block) ? 'Tour' : 'Série'} {i + 1}
                   </label>
                   <label className="flex items-center gap-1.5">
-                    <input inputMode="decimal" aria-label={`Charge de la série ${i + 1}, ${line.name}`} value={set.load ?? ''} onChange={(e) => change(item, line, i, { load: number(e.target.value, true), done: true })} className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-[16px]" />
-                    <span className="text-sm text-mute">kg</span>
+                    <input inputMode="decimal" aria-label={`Charge de la série ${i + 1}, ${line.name}`} value={set.load === null ? '' : formatNumber(toUnit(set.load, unit)).replace(',', '.')} onChange={(e) => change(item, line, i, { load: ((v) => (v === null ? null : fromUnit(v, unit)))(number(e.target.value, true)), done: true })} className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-[16px]" />
+                    <span className="text-sm text-mute">{unit}</span>
                   </label>
                   <label className="flex items-center gap-1.5">
                     <input inputMode="numeric" aria-label={`Répétitions de la série ${i + 1}, ${line.name}`} value={set.reps ?? ''} onChange={(e) => change(item, line, i, { reps: number(e.target.value, false), done: true })} className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-[16px]" />
@@ -142,7 +216,7 @@ function CorrectSets({ workout, local, onDone }: { workout: MyWorkout; local: Lo
                 </div>
               ))}
             </Card>
-          )),
+        )),
       )}
       <div className="fixed inset-x-0 bottom-[76px] z-20 mx-auto grid max-w-xl grid-cols-[auto_1fr] gap-2 border-t border-line bg-paper/95 px-4 py-2 backdrop-blur">
         <Button size="lg" onClick={onDone}>
@@ -157,10 +231,10 @@ function CorrectSets({ workout, local, onDone }: { workout: MyWorkout; local: Lo
 }
 
 /** Une séance faite : ce qui a été fait, les messages avec le coach, et « Corriger ». */
-function DoneSession({ workout, local }: { workout: MyWorkout; local: LocalLog | null }) {
+function DoneSession({ workout, local, unit }: { workout: MyWorkout; local: LocalLog | null; unit: LoadUnit }) {
   const [correcting, setCorrecting] = useState(false);
   const logId = workout.log?.id;
-  if (correcting && local) return <CorrectSets workout={workout} local={local} onDone={() => setCorrecting(false)} />;
+  if (correcting && local) return <CorrectSets workout={workout} local={local} unit={unit} onDone={() => setCorrecting(false)} />;
   return (
     <>
       {logId ? <LogPanel logId={logId} hideTitle /> : <p className="rounded-xl bg-ok-soft p-3.5 text-[15px] font-semibold text-ok">Séance faite : elle sera envoyée à ton coach dès que tu auras du réseau.</p>}
@@ -216,7 +290,7 @@ export function WorkoutPreview() {
       <>
         <ScreenHeader title={sessionName(workout)} subtitle={`Semaine ${week.position} · ${formatDayMonth(week.from)} au ${formatDayMonth(week.to)}`} back="/" />
         <main className="flex flex-col gap-4 px-4 pb-28">
-          <DoneSession workout={workout} local={local} />
+          <DoneSession workout={workout} local={local} unit={home.data.unit} />
         </main>
       </>
     );
@@ -239,38 +313,29 @@ export function WorkoutPreview() {
         {state === 'empty' ? (
           <EmptyState title="Séance en préparation">{home.data.coachFirstName} n'a pas encore rempli cette séance. Elle apparaîtra ici dès qu'elle est prête.</EmptyState>
         ) : (
-          BLOCK_KINDS.map((kind) => {
-            const items = workout.content[kind].filter(isFilledItem);
-            if (!items.length) return null;
+          filledBlocks(workout.content).map((block) => {
+            const items = block.items.filter(isFilledItem);
             return (
-              <section key={kind} aria-label={BLOCK_LABELS[kind]} className="flex flex-col gap-2">
-                <h2 className={cx('flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wide', BLOCK_STYLE[kind].text)}>
-                  <span className={cx('size-2.5 rounded-full', BLOCK_STYLE[kind].dot)} aria-hidden="true" />
-                  {BLOCK_LABELS[kind]}
+              <section key={block.id} aria-label={blockTitle(block)} className="flex flex-col gap-2">
+                <h2 className={cx('flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wide', BLOCK_STYLE[block.kind].text)}>
+                  <span className={cx('size-2.5 rounded-full', BLOCK_STYLE[block.kind].dot)} aria-hidden="true" />
+                  {blockTitle(block)}
                 </h2>
+                <FormatBanner block={block} />
                 {items.map((item) => {
-                  const lines = item.lines.filter((l) => l.name.trim());
+                  const lines = namedLines(item);
                   return (
                     <Card key={item.id} className={cx('flex flex-col gap-3 p-3.5', lines.length > 1 && 'border-warmup/40')}>
                       {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices</span>}
                       {lines.map((line) => (
                         <div key={line.id} className="flex flex-col gap-2">
-                          <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? home.data.exercises[line.exerciseId]?.videoUrl : undefined}>
+                          <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? home.data.exercises[line.exerciseId]?.videoUrl : undefined} images={exerciseImages(line.exerciseId ? home.data.exercises[line.exerciseId] : undefined)}>
                             <h3 className="pt-1.5 text-[17px] font-bold leading-tight">{line.name}</h3>
                           </ExerciseTitle>
-                          <Chips item={item} line={line} home={home.data} />
+                          <Chips item={item} line={line} home={home.data} block={block} />
                           <LineExtras line={line} home={home.data} />
                         </div>
                       ))}
-                      {item.drop && (
-                        <p className="rounded-xl bg-drop-soft px-3 py-2 text-sm">
-                          <span>
-                            Série dégressive après chaque série{item.drop.load ? ` : ${item.drop.load}` : ''}
-                            {item.drop.reps ? `, ${item.drop.reps} répétitions` : ''}
-                            {item.drop.rpe ? `, RPE ${item.drop.rpe}` : ''}.
-                          </span>
-                        </p>
-                      )}
                       {item.note && (
                         <p className="flex items-start gap-2 text-sm text-ink-2">
                           <MessageSquareText className="mt-0.5 size-4 shrink-0 text-mute" aria-hidden="true" />

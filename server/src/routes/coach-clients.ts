@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AccessLink, ClientDetail, ClientStats, CoachOverview, CommentDto, FormAssignmentSummary, LogDetail, LogListItem, OneRmDto } from '../../../shared/api.ts';
@@ -35,7 +35,7 @@ export async function coachClientRoutes(app: FastifyInstance): Promise<void> {
   app.put('/settings', async (req) => {
     const coach = requireCoach(req);
     const body = z.object({ inactiveAfterDays: z.number().int().min(2).max(30) }).parse(req.body);
-    await db.update(users).set({ settings: body }).where(eq(users.id, coach.id));
+    await db.update(users).set({ settings: sql`${users.settings} || ${JSON.stringify(body)}::jsonb` }).where(eq(users.id, coach.id));
     return { ok: true };
   });
 

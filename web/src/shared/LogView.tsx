@@ -1,17 +1,20 @@
 import { Send } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { CommentDto, LogDetail } from '../../../shared/api.ts';
 import { dateOfInstant, formatLongDate } from '../../../shared/dates.ts';
 import { RPE_VERDICT_LABELS, rpeVerdict, type ItemLog, type SetEntry } from '../../../shared/log.ts';
-import { formatKg, formatMinutes, formatNumber, parseRange } from '../../../shared/parse.ts';
-import { BLOCK_KINDS, BLOCK_LABELS, isFilledItem, prescriptionText, type BlockKind, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
+import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { SetTagBadge } from './SetTag.tsx';
 import { cx, formatInstant, formatVolume } from '../lib/format.ts';
 import { Badge, Button, Card, Label, Textarea } from '../ui.tsx';
 
 const BLOCK_DOT: Record<BlockKind, string> = { warmup: 'bg-warmup', main: 'bg-brand', cooldown: 'bg-cooldown' };
 
+const blockHeading = (block: WorkoutBlock): string => (isCircuit(block) ? `${blockTitle(block)} · ${FORMAT_LABELS[block.format]}${formatText(block) ? ` : ${formatText(block)}` : ''}` : blockTitle(block));
+
 /** « 90 kg × 8, 8, 8, 7 » quand la charge ne change pas ; sinon chaque série avec sa charge. */
-export function describeSets(sets: SetEntry[]): { main: string; rpe: string; drop: string } {
+export function describeSets(sets: SetEntry[], unit: LoadUnit = 'kg'): { main: string; rpe: string; drop: string } {
   const done = sets.filter((s) => s.done);
   if (!done.length) return { main: '', rpe: '', drop: '' };
   const reps = (s: SetEntry) => (s.reps === null ? '✓' : String(s.reps));
@@ -20,9 +23,9 @@ export function describeSets(sets: SetEntry[]): { main: string; rpe: string; dro
   if (loads.size === 1) {
     const load = done[0].load;
     const list = done.map(reps).join(', ');
-    main = load !== null ? `${formatKg(load)} × ${list}` : done.every((s) => s.reps === null) ? `${done.length} × fait` : `${list} rép.`;
+    main = load !== null ? `${formatLoad(load, unit)} × ${list}` : done.every((s) => s.reps === null) ? `${done.length} × fait` : `${list} rép.`;
   } else {
-    main = done.map((s) => (s.load !== null ? `${formatKg(s.load)} × ${reps(s)}` : reps(s))).join(' · ');
+    main = done.map((s) => (s.load !== null ? `${formatLoad(s.load, unit)} × ${reps(s)}` : reps(s))).join(' · ');
   }
   const rpes = done.filter((s) => s.rpe !== null).map((s) => formatNumber(s.rpe as number));
   const drops = done.filter((s) => s.dropReps !== null && s.dropReps > 0);
@@ -30,8 +33,8 @@ export function describeSets(sets: SetEntry[]): { main: string; rpe: string; dro
   const drop = !drops.length
     ? ''
     : dropLoads.size === 1 && drops[0].dropLoad !== null
-      ? `${formatKg(drops[0].dropLoad)} × ${drops.map((s) => s.dropReps).join(', ')}`
-      : drops.map((s) => (s.dropLoad !== null ? `${formatKg(s.dropLoad)} × ${s.dropReps}` : String(s.dropReps))).join(' · ');
+      ? `${formatLoad(drops[0].dropLoad, unit)} × ${drops.map((s) => s.dropReps).join(', ')}`
+      : drops.map((s) => (s.dropLoad !== null ? `${formatLoad(s.dropLoad, unit)} × ${s.dropReps}` : String(s.dropReps))).join(' · ');
   return { main, rpe: rpes.length ? `RPE ${rpes.join(', ')}` : '', drop };
 }
 
@@ -45,9 +48,42 @@ function lineVerdict(line: WorkoutLine, sets: SetEntry[]) {
 
 const VERDICT_TONE = { harder: 'warn', easier: 'info', as_planned: 'ok' } as const;
 
-function LineResult({ item, line, log }: { item: WorkoutItem; line: WorkoutLine; log: ItemLog | undefined }) {
+/** Une série faite : « 100 kg × 3 · RPE 9 ». */
+const doneText = (s: SetEntry, unit: LoadUnit): string => [s.load !== null ? `${formatLoad(s.load, unit)} × ${s.reps ?? '✓'}` : s.reps !== null ? `${s.reps} rép.` : 'fait', s.rpe !== null ? `RPE ${formatNumber(s.rpe)}` : ''].filter(Boolean).join(' · ');
+
+/** Séries détaillées : chaque série avec son rôle, ce qui était prévu et ce qui a été fait. */
+function RowsResult({ line, log, unit }: { line: WorkoutLine; log: ItemLog | undefined; unit: LoadUnit }) {
   const sets = log?.lines[line.id]?.sets ?? [];
-  const result = describeSets(sets);
+  return (
+    <div className="flex flex-col gap-1.5 py-2.5">
+      <span className="font-semibold">{line.name}</span>
+      {log?.skipped ? (
+        <span className="text-sm text-mute">Exercice passé</span>
+      ) : (
+        <ol className="flex flex-col gap-1">
+          {line.rows!.map((row, i) => {
+            const s = sets[i];
+            return (
+              <li key={row.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-sm">
+                <span className="w-7 text-[13px] font-extrabold text-ink-2">S{i + 1}</span>
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  {row.tag && <SetTagBadge tag={row.tag} />}
+                  <span className={cx('font-semibold tabular-nums', !s?.done && 'text-mute')}>{s?.done ? doneText(s, unit) : 'pas faite'}</span>
+                  {setPlanText(row) && <span className="text-[13px] text-mute">prévu : {setPlanText(row)}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function LineResult({ item, line, log, unit }: { item: WorkoutItem; line: WorkoutLine; log: ItemLog | undefined; unit: LoadUnit }) {
+  if (line.rows) return <RowsResult line={line} log={log} unit={unit} />;
+  const sets = log?.lines[line.id]?.sets ?? [];
+  const result = describeSets(sets, unit);
   const verdict = lineVerdict(line, sets);
   const prescribed = prescriptionText(item, line);
   return (
@@ -138,7 +174,9 @@ function Bubble({ mine, author, at, body }: { mine: boolean; author: string; at:
  * Détail d'une séance faite : ce qui était prévu, ce qui a été fait, puis la conversation.
  * `clientFirstName` est renseigné quand c'est le coach qui regarde.
  */
-export function LogView({ log, clientFirstName, coachFirstName, onSend, hideTitle }: { log: LogDetail; clientFirstName: string | null; coachFirstName?: string; onSend: (body: string) => Promise<unknown>; hideTitle?: boolean }) {
+export function LogView({ log: raw, clientFirstName, coachFirstName, onSend, hideTitle }: { log: LogDetail; clientFirstName: string | null; coachFirstName?: string; onSend: (body: string) => Promise<unknown>; hideTitle?: boolean }) {
+  // Une séance gardée hors-ligne par une ancienne version de l'app peut avoir l'ancienne forme : on la relit.
+  const log = useMemo(() => ({ ...raw, content: workoutContentSchema.parse(raw.content), unit: raw.unit ?? 'kg' }), [raw]);
   const day = dateOfInstant(log.finishedAt ?? log.startedAt);
   const verdict = rpeVerdict(log.rpeDelta);
   return (
@@ -166,25 +204,17 @@ export function LogView({ log, clientFirstName, coachFirstName, onSend, hideTitl
         </div>
       </Card>
 
-      {BLOCK_KINDS.map((kind) => {
-        const items = log.content[kind].filter(isFilledItem);
-        if (!items.length) return null;
-        return (
-          <Card key={kind} className="flex flex-col px-4 py-3 sm:px-5">
-            <h3 className="flex items-center gap-2 py-1 text-xs font-bold uppercase tracking-wide text-mute">
-              <span className={cx('size-2.5 rounded-full', BLOCK_DOT[kind])} aria-hidden="true" />
-              {BLOCK_LABELS[kind]}
-            </h3>
-            <div className="divide-y divide-line">
-              {items.map((item) =>
-                item.lines
-                  .filter((l) => l.name.trim())
-                  .map((line) => <LineResult key={line.id} item={item} line={line} log={log.data.items[item.id]} />),
-              )}
-            </div>
-          </Card>
-        );
-      })}
+      {filledBlocks(log.content).map((block) => (
+        <Card key={block.id} className="flex flex-col px-4 py-3 sm:px-5">
+          <h3 className="flex items-center gap-2 py-1 text-xs font-bold uppercase tracking-wide text-mute">
+            <span className={cx('size-2.5 shrink-0 rounded-full', BLOCK_DOT[block.kind])} aria-hidden="true" />
+            {blockHeading(block)}
+          </h3>
+          <div className="divide-y divide-line">
+            {block.items.flatMap((item) => namedLines(item).map((line) => <LineResult key={line.id} item={item} line={line} log={log.data.items[item.id]} unit={log.unit} />))}
+          </div>
+        </Card>
+      ))}
 
       <Thread log={log} comments={log.comments} clientFirstName={clientFirstName} placeholder={clientFirstName ? `Répondre à ${clientFirstName}…` : `Écrire à ${coachFirstName ?? 'ton coach'}…`} onSend={onSend} />
     </div>

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { ClientStats, ExerciseStat, OneRmDto, PreviousPerf, WeekStat } from '../../../shared/api.ts';
 import { addDays, mondayOf, todayIso, weekPositionAt } from '../../../shared/dates.ts';
 import { db } from '../db/client.ts';
-import { bodyWeights, exercises, logSets, oneRms, programWeeks, programs, workoutLogs, workouts } from '../db/schema.ts';
+import { bodyWeights, exercises, logSets, oneRms, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
 
 const WEEKS_SHOWN = 12;
 
@@ -116,6 +116,7 @@ export async function clientStats(clientId: string): Promise<ClientStats> {
     avgRpe: rpe[0]?.avg ?? null,
     totals: { sessions: totals[0].sessions, volumeKg: Math.round(totals[0].volumeKg) },
     weights,
+    unit: (await db.select({ settings: users.settings }).from(users).where(eq(users.id, clientId)))[0]?.settings.unit ?? 'kg',
   };
 }
 

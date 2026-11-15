@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, LogDetail, LogListItem, MyHome, MyWeek, ServerLog } from '../../../shared/api.ts';
@@ -12,6 +12,7 @@ import { endSession, requireClient, verifyPassword } from '../lib/auth.ts';
 import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { assignAutomaticForms } from '../services/accounts.ts';
 import { saveAnswers, toAssignmentDto, toAssignmentSummary } from '../services/forms.ts';
+import { imageUrlOf } from './coach-library.ts';
 import { addComment, listLogs, logDetail, sessionTitle, toServerLog, upsertLog } from '../services/logs.ts';
 import { clientStats, previousPerformances, referenceOneRms } from '../services/stats.ts';
 
@@ -26,8 +27,9 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
     const client = requireClient(req);
     await assignAutomaticForms(db, client.coachId, client.id, 'weekly');
 
-    const [[coach], [program], forms, replies, previous, oneRms] = await Promise.all([
+    const [[coach], [me], [program], forms, replies, previous, oneRms] = await Promise.all([
       db.select({ firstName: users.firstName }).from(users).where(eq(users.id, client.coachId)),
+      db.select({ settings: users.settings }).from(users).where(eq(users.id, client.id)),
       db
         .select()
         .from(programs)
@@ -86,16 +88,17 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       for (const s of sessions) for (const item of allItems(s.workout.content)) for (const line of item.lines) if (line.exerciseId) exerciseIds.add(line.exerciseId);
       if (exerciseIds.size) {
         const rows = await db
-          .select({ id: exercises.id, videoUrl: exercises.videoUrl, cues: exercises.cues })
+          .select({ id: exercises.id, videoUrl: exercises.videoUrl, cues: exercises.cues, imageAt: exercises.imageAt, bankId: exercises.bankId })
           .from(exercises)
           .where(inArray(exercises.id, [...exerciseIds]));
-        for (const e of rows) if (e.videoUrl || e.cues) library[e.id] = { videoUrl: e.videoUrl, cues: e.cues };
+        for (const e of rows) if (e.videoUrl || e.cues || e.imageAt || e.bankId) library[e.id] = { videoUrl: e.videoUrl, imageUrl: imageUrlOf(e), bankId: e.bankId ?? '', cues: e.cues };
       }
     }
 
     return {
       today: todayIso(),
       coachFirstName: coach?.firstName ?? 'Ton coach',
+      unit: me?.settings.unit ?? 'kg',
       program: programDto,
       previous,
       oneRms,
@@ -103,6 +106,14 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       pendingForms: forms.map(toAssignmentSummary),
       replies: replies.map((r) => ({ logId: r.logId, title: sessionTitle(r.snapshot), body: r.body, at: r.at.toISOString() })),
     };
+  });
+
+  /** Réglages du client : l'unité de ses charges. */
+  app.put('/settings', async (req) => {
+    const client = requireClient(req);
+    const body = z.object({ unit: z.enum(['kg', 'lb']) }).parse(req.body);
+    await db.update(users).set({ settings: sql`${users.settings} || ${JSON.stringify(body)}::jsonb` }).where(eq(users.id, client.id));
+    return { ok: true };
   });
 
   /* ───────── Séances ───────── */

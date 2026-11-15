@@ -30,11 +30,38 @@ export function parseRange(raw: string): Range | null {
   return null;
 }
 
-/** Charge en kg : « 90Kg », « 115 kg », « 92,5 » → nombre ; « Élastique » → null. */
-export function parseLoadKg(raw: string): number | null {
-  const m = raw.trim().match(new RegExp(`^[+~≈]?\\s*(${NUM})\\s*(?:kgs?|k)?$`, 'i'));
-  return m ? toNum(m[1]) : null;
+export type LoadUnit = 'kg' | 'lb';
+/** 1 livre = 0,453 592 37 kg. */
+export const KG_PER_LB = 0.45359237;
+
+const LOAD_RE = new RegExp(`^[+~≈]?\\s*(${NUM})\\s*(kgs?|k|lbs?|livres?)?\\.?$`, 'i');
+const unitOf = (word: string | undefined, fallback: LoadUnit): LoadUnit => (word ? (/^l/i.test(word) ? 'lb' : 'kg') : fallback);
+
+/** Charge écrite : « 90Kg », « 115 kg », « 92,5 » (kg), « 200 lbs », « 45 lb » → valeur et unité ; « Élastique » → null. */
+export function parseLoad(raw: string): { value: number; unit: LoadUnit } | null {
+  const m = raw.trim().match(LOAD_RE);
+  return m ? { value: toNum(m[1]), unit: unitOf(m[2], 'kg') } : null;
 }
+
+/** Charge en kg (les livres sont converties) : « 90Kg » → 90, « 200 lbs » → 90,7 ; « Élastique » → null. */
+export function parseLoadKg(raw: string): number | null {
+  const load = parseLoad(raw);
+  return load === null ? null : load.unit === 'lb' ? load.value * KG_PER_LB : load.value;
+}
+
+/**
+ * Le coach tape juste un nombre dans « Charge » : on lui ajoute l'unité (« 90 » → « 90 kg », « 200lbs » → « 200 lb »).
+ * Le reste est laissé tel quel (« élastique », « poids du corps », « ~70 kg »).
+ */
+export function normalizeLoad(raw: string, unit: LoadUnit = 'kg'): string {
+  const s = raw.trim();
+  const m = s.match(new RegExp(`^(${NUM})\\s*(kgs?|k|lbs?|livres?)?\\.?$`, 'i'));
+  return m ? `${m[1].replace('.', ',')} ${unitOf(m[2], unit)}` : s;
+}
+
+/** Une charge stockée en kg, affichée dans l'unité du client (au 0,5 lb près en livres). */
+export const toUnit = (kg: number, unit: LoadUnit): number => (unit === 'lb' ? Math.round((kg / KG_PER_LB) * 2) / 2 : kg);
+export const fromUnit = (value: number, unit: LoadUnit): number => (unit === 'lb' ? Math.round(value * KG_PER_LB * 1000) / 1000 : value);
 
 /** Pourcentage du 1RM : « ~70% », « 75 % », « 75 » → nombre. */
 export function parsePct(raw: string): number | null {
@@ -140,6 +167,10 @@ export function formatNumber(n: number, maxDecimals = 1): string {
 }
 
 export const formatKg = (kg: number): string => `${formatNumber(kg)} kg`;
+/** Charge écrite dans une séance : « 92,5 kg ». */
+export const formatLoadText = formatKg;
+/** Une charge stockée en kg, dans l'unité choisie : « 90 kg » ou « 198,5 lb ». */
+export const formatLoad = (kg: number, unit: LoadUnit = 'kg'): string => `${formatNumber(toUnit(kg, unit))} ${unit}`;
 
 /** Chronomètre : 95 → « 1:35 ». */
 export function formatClock(totalSeconds: number): string {

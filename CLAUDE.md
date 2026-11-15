@@ -73,6 +73,41 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
   accueil** à la prochaine ouverture de l'app ; ni e-mail ni notification (c'est écrit sur la page d'envoi).
 - Le nom écrit par le coach fait foi : `resolveExercises` rattache ou crée l'exercice dans la bibliothèque.
 
+## Retours de Lucas (15/11/2026, branche `retours-lucas`)
+
+Son message (WhatsApp, via Jorian) et ce qui a été fait :
+- **Séances en blocs** (`content.blocks`, plus `{ warmup, main, cooldown }`) : autant de blocs que voulu (échauffement,
+  plusieurs corps de séance, retour au calme), chacun avec un **format** : Classique, Circuit (tours + récup entre les
+  tours), AMRAP (durée), EMOM (durée + « toutes les »), Fractionné (tours, effort, récup). Un bloc peut avoir un nom
+  (« Finisher »). En séance, un bloc circuit est **une seule étape** avec son chrono (AMRAP à rebours, EMOM qui bipe et
+  coche le tour à chaque minute, fractionné effort / récup) ; chaque tour fait = une série notée pour chaque exercice.
+- **Séries détaillées une par une** (`line.rows`, bouton « Série par série ») : chaque série a ses valeurs (répétitions,
+  charge, RPE, RIR, tempo, récup…) et un rôle : **Montée, Top set, Back off, Dégressive** (icône + couleur, `SetTag.tsx`).
+  **La série dégressive « en bas » est supprimée** (sa demande) : c'est une série détaillée « Dégressive » (récup vide =
+  enchaînée). Les anciennes séances sont converties toutes seules au démarrage (`services/upgrade.ts`, idempotent, mêmes
+  identifiants ; le journal suit : la dégressive notée dans la même série devient la série d'après).
+- **RIR** ajouté aux champs ; « % du max » devient **« %1RM »** partout.
+- **Importer un bloc** : la fenêtre « Importer » propose « Toute la séance » ou un seul bloc (ajouté sans rien remplacer,
+  nouveaux identifiants via `cloneBlock`).
+- **kg / lb** : le client choisit son unité dans son profil (« Mes charges », `users.settings.unit`) ; tout est enregistré
+  en kg, affiché et saisi dans son unité. Dans l'éditeur, un nombre seul tapé dans « Charge » reçoit l'unité du client
+  (« 90 » → « 90 kg » ou « 90 lb ») ; « 200 lbs » écrit par le coach est compris.
+- **Photos d'exercices** : dans la fiche de la bibliothèque et depuis l'éditeur (bouton « Vidéo, photo » à droite du nom) ;
+  réduites sur le téléphone (1200 px, JPEG) et gardées **en base** (`exercise_images`, donc dans les sauvegardes) ;
+  servies à `/api/exercise-images/:id?v=…` au coach et à ses clients seulement. Progrès (1RM, records) et la calculette 1RM suivent aussi l'unité du client ; le poids de corps reste en kg, et le coach voit les 1RM de test en kg. Le client a un bouton « Photo » à côté
+  de « Vidéo ». Vignettes dans la bibliothèque (photo, sinon image YouTube). Pas d'envoi de fichiers vidéo (liens seulement).
+- **Banque d'images** (sa demande : « un git avec une grosse banque d'images muscu ») : **free-exercise-db**
+  (github.com/yuhonas/free-exercise-db, domaine public / Unlicense), 873 exercices × 2 images (départ, arrivée),
+  converties en WebP 480 px dans `web/public/banque/<id>/0.webp|1.webp` (22,5 Mo) + `banque/index.json` (muscles et
+  matériel traduits). `exercises.bank_id` : null = jamais choisi, '' = retiré par le coach. 81 des 85 exercices de départ
+  y sont associés (`BANK_DEFAULTS` dans `shared/bank.ts`, + quelques noms courants) : nouveaux coachs, exercices créés en
+  écrivant une séance, et coachs déjà inscrits (au démarrage, une seule fois). Le coach choisit une autre image depuis la
+  fiche (« Banque d'images », recherche en français grâce à un petit glossaire) ou envoie « Ma photo » (prioritaire).
+  Les deux images s'enchaînent pour montrer le mouvement. Pour refaire la banque : cloner le dépôt, puis
+  `python scripts/banque/build_bank.py <dépôt cloné> scripts/banque/mapping.json web/public/banque` (Pillow).
+- Pas fait : la refonte visuelle (« l'interface m'a l'air un peu deg, chaque chose en son temps »).
+- Captures de validation : `apercus/retours-lucas/`. **Rien n'est en ligne tant que Jorian n'a pas validé.**
+
 ## Architecture
 
 - Un seul paquet npm. `shared/` (zod, règles pures, DTO `api.ts`), `server/` (Fastify 5, Drizzle + pg,
@@ -92,7 +127,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
 
 - Lancer : `docker compose up -d --build` → http://localhost:8080 (base sur le port 5439 de ce PC).
 - Repartir de zéro (démo recréée) : `docker compose down -v` puis `up -d --build`.
-- Tests : `npm test` (28 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
+- Tests : `npm test` (36 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
 - Hors-ligne dans un vrai Chrome : `node scripts/test-hors-ligne.mjs <dossier vide> <DEMO_PASSWORD> .`
   (le navigateur intégré de Claude **ne sait pas** enregistrer un service worker : ne pas s'y fier pour ça).
 - Nouvelle migration après modification de `server/src/db/schema.ts` : `npm run db:generate`.

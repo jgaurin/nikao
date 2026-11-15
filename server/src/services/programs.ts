@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ProgramDto, ProgramSummary, WeekDto } from '../../../shared/api.ts';
 import { allItems, countItems, emptyContent, type WorkoutContent } from '../../../shared/workout.ts';
+import { bankIdFor } from '../../../shared/bank.ts';
 import { db, type DbOrTx } from '../db/client.ts';
 import { exercises, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
 import { notFound } from '../lib/errors.ts';
@@ -60,7 +61,7 @@ export async function resolveExercises(tx: DbOrTx, coachId: string, content: Wor
   if (missing.size) {
     await tx
       .insert(exercises)
-      .values([...missing.values()].map((name) => ({ coachId, name })))
+      .values([...missing.values()].map((name) => ({ coachId, name, bankId: bankIdFor(name) })))
       .onConflictDoNothing();
     const created = await tx
       .select({ id: exercises.id, name: exercises.name })
@@ -86,7 +87,7 @@ export async function loadProgram(coachId: string, programId: string): Promise<P
           .innerJoin(workouts, eq(workouts.id, workoutLogs.workoutId))
           .where(and(eq(workouts.programId, programId), eq(workoutLogs.clientId, program.clientId)))
       : Promise.resolve([]),
-    program.clientId ? db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, program.clientId)) : Promise.resolve([]),
+    program.clientId ? db.select({ firstName: users.firstName, lastName: users.lastName, settings: users.settings }).from(users).where(eq(users.id, program.clientId)) : Promise.resolve([]),
   ]);
   const logByWorkout = new Map(logs.map((l) => [l.workoutId, l.status]));
   const weekDtos: WeekDto[] = weeks.map((w) => ({
@@ -113,6 +114,7 @@ export async function loadProgram(coachId: string, programId: string): Promise<P
     status: program.status,
     clientId: program.clientId,
     clientName: client[0] ? `${client[0].firstName} ${client[0].lastName}`.trim() : null,
+    clientUnit: client[0]?.settings.unit ?? 'kg',
     startDate: program.startDate,
     weeks: weekDtos,
     updatedAt: program.updatedAt.toISOString(),

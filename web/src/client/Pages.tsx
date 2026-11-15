@@ -6,7 +6,7 @@ import type { ClientStats, CommentDto, FormAssignmentDto, LogDetail, LogListItem
 import { dateOfInstant, formatRelativeDay, todayIso } from '../../../shared/dates.ts';
 import { missingRequired, type Answer, type Answers } from '../../../shared/forms.ts';
 import { RPE_HINTS } from '../../../shared/log.ts';
-import { estimate1Rm, formatKg } from '../../../shared/parse.ts';
+import { estimate1Rm, formatKg, formatNumber, type LoadUnit } from '../../../shared/parse.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
 import { cx, formatDate } from '../lib/format.ts';
@@ -14,7 +14,7 @@ import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { SectionFields, visibleInSection } from '../shared/FormFields.tsx';
 import { LogView } from '../shared/LogView.tsx';
 import { StatsView } from '../shared/StatsView.tsx';
-import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
+import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
 import { homeQuery, useHome } from './data.ts';
 import { ScreenHeader } from './Home.tsx';
 
@@ -323,6 +323,7 @@ export function Infos() {
   const [load, setLoad] = useState('100');
   const [reps, setReps] = useState('8');
   const estimate = estimate1Rm(Number(load.replace(',', '.')), Number(reps));
+  const unit = useHome().data?.unit ?? 'kg';
   const rpe: [number, string][] = [6, 7, 8, 9, 10].map((n) => [n, RPE_HINTS[n]]);
   return (
     <>
@@ -348,7 +349,7 @@ export function Infos() {
           <SectionTitle>Ton 1RM</SectionTitle>
           <p className="text-ink-2">Le 1RM est la charge maximale que tu peux soulever une seule fois avec une bonne technique. Il sert de référence : une série à 80 % d'un 1RM de 100 kg se fait à 80 kg. Pas besoin de le tester au maximum : il s'estime à partir d'une série.</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Charge (kg)">
+            <Field label={`Charge (${unit})`}>
               <Input inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value.replace(/[^\d.,]/g, ''))} />
             </Field>
             <Field label="Répétitions (1 à 12)">
@@ -357,7 +358,7 @@ export function Infos() {
           </div>
           <div className="flex items-baseline justify-between gap-3 rounded-xl bg-soft p-3.5">
             <span className="text-[13px] text-mute">Poids ÷ (1,0278 − 0,0278 × répétitions)</span>
-            <span className="display text-[30px]">{estimate !== null ? formatKg(estimate) : '—'}</span>
+            <span className="display text-[30px]">{estimate !== null ? `${formatNumber(estimate)} ${unit}` : '—'}</span>
           </div>
         </Card>
 
@@ -371,10 +372,19 @@ export function Infos() {
               <strong>Série dégressive</strong> : juste après ta série, tu baisses la charge et tu enchaînes sans repos.
             </li>
             <li>
+              <strong>Top set et back off</strong> : la top set est ta série la plus lourde ; les back off suivent, plus légères.
+            </li>
+            <li>
               <strong>Biset</strong> : deux exercices à la suite, puis la récupération.
             </li>
             <li>
-              <strong>% du max</strong> : pourcentage de ton 1RM. L'app calcule la charge pour toi quand ton 1RM est connu.
+              <strong>RIR 2</strong> : il doit te rester 2 répétitions « en réserve » à la fin de la série.
+            </li>
+            <li>
+              <strong>%1RM</strong> : pourcentage de ton 1RM. L'app calcule la charge pour toi quand ton 1RM est connu.
+            </li>
+            <li>
+              <strong>AMRAP, EMOM, fractionné</strong> : des circuits. AMRAP = le plus de tours possible dans le temps donné ; EMOM = au début de chaque minute ; fractionné = effort puis récup. L'app lance le chrono pour toi.
             </li>
           </ul>
         </Card>
@@ -448,6 +458,15 @@ export function Profile() {
     },
   });
   const answered = (forms.data ?? []).filter((f) => f.status === 'submitted');
+  const qc = useQueryClient();
+  const saveUnit = useMutation({
+    mutationFn: (unit: LoadUnit) => api('/me/settings', { method: 'PUT', body: { unit } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['me'] });
+      toast('Unité enregistrée.');
+    },
+    onError: (err) => toast(errorMessage(err), 'error'),
+  });
 
   return (
     <>
@@ -472,6 +491,20 @@ export function Profile() {
           <Button variant="dark" className="self-start" busy={saveProfile.isPending} disabled={!profile.firstName.trim() || !profile.email.trim()} onClick={() => saveProfile.mutate()}>
             Enregistrer
           </Button>
+        </Card>
+
+        <Card className="flex flex-col gap-3 p-4">
+          <SectionTitle>Mes charges</SectionTitle>
+          <p className="text-[15px] text-ink-2">L'unité de tes séances : charges proposées, saisie et historique.</p>
+          <Pills
+            label="Unité des charges"
+            value={home.data?.unit ?? 'kg'}
+            onChange={(unit) => saveUnit.mutate(unit)}
+            options={[
+              { value: 'kg', label: 'Kilos (kg)' },
+              { value: 'lb', label: 'Livres (lb)' },
+            ]}
+          />
         </Card>
 
         <Card className="flex flex-col gap-3.5 p-4">

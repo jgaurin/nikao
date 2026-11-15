@@ -1,5 +1,6 @@
 import type { Answers, AutoAssign, FormSchema } from './forms.ts';
 import type { LogData, LogStatus } from './log.ts';
+import type { LoadUnit } from './parse.ts';
 import type { WorkoutContent } from './workout.ts';
 
 /** Formes des réponses du serveur : le contrat entre l'API et l'interface. Les dates sont des chaînes ISO. */
@@ -30,7 +31,8 @@ export type AccessLink = { path: string; kind: 'invite' | 'reset'; expiresInDays
 
 /* ───────── Exercices ───────── */
 
-export type ExerciseDto = { id: string; name: string; category: string; videoUrl: string; cues: string; archived: boolean };
+/** `imageUrl` : la photo du coach (vide s'il n'en a pas) ; `bankId` : son image de la banque (vide si aucune). */
+export type ExerciseDto = { id: string; name: string; category: string; videoUrl: string; imageUrl: string; bankId: string; cues: string; archived: boolean };
 
 /* ───────── Programmes ───────── */
 
@@ -56,6 +58,8 @@ export type ProgramDto = {
   status: ProgramStatus;
   clientId: string | null;
   clientName: string | null;
+  /** Unité des charges du client (kg ou lb) : « 90 » tapé par le coach devient « 90 kg » ou « 90 lb ». */
+  clientUnit: LoadUnit;
   startDate: string | null;
   weeks: WeekDto[];
   updatedAt: string;
@@ -150,7 +154,7 @@ export type LogListItem = {
 
 export type CommentDto = { id: string; authorName: string; mine: boolean; body: string; createdAt: string };
 
-export type LogDetail = LogListItem & { content: WorkoutContent; data: LogData; comments: CommentDto[] };
+export type LogDetail = LogListItem & { content: WorkoutContent; data: LogData; comments: CommentDto[]; unit: LoadUnit };
 
 /** Journal tel que le téléphone le connaît (même forme que l'envoi). */
 export type ServerLog = {
@@ -197,6 +201,8 @@ export type ClientStats = {
   avgRpe: number | null;
   totals: { sessions: number; volumeKg: number };
   weights: { on: string; kg: number }[];
+  /** Unité des charges du client (les poids de corps restent en kg). */
+  unit: LoadUnit;
 };
 
 /* ───────── Formulaires ───────── */
@@ -246,12 +252,14 @@ export type PreviousPerf = { on: string; sets: { loadKg: number | null; reps: nu
 export type MyHome = {
   today: string;
   coachFirstName: string;
+  /** Unité choisie par le client pour ses charges (elles sont toujours enregistrées en kg). */
+  unit: LoadUnit;
   program: { id: string; title: string; startDate: string; weeksCount: number; weeks: MyWeek[] } | null;
   /** Dernière performance par exercice (hors séances de la semaine affichée en cours). */
   previous: Record<string, PreviousPerf>;
   /** 1RM de référence par exercice : test du coach, sinon meilleure estimation récente. */
   oneRms: Record<string, number>;
-  exercises: Record<string, { videoUrl: string; cues: string }>;
+  exercises: Record<string, { videoUrl: string; imageUrl: string; bankId: string; cues: string }>;
   pendingForms: FormAssignmentSummary[];
   /** Réponses du coach pas encore lues. */
   replies: { logId: string; title: string; body: string; at: string }[];

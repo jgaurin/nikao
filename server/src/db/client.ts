@@ -16,6 +16,10 @@ export type DbOrTx = Db | Tx;
 
 export async function runMigrations(): Promise<void> {
   await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, '../../drizzle') });
+  const { upgradeStoredContent } = await import('../services/upgrade.ts');
+  const done = await upgradeStoredContent();
+  if (done.workouts || done.logs) console.log(`Séances mises à jour : ${done.workouts} séances, ${done.logs} journaux.`);
+  if (done.images) console.log(`Images de la banque ajoutées à ${done.images} exercices.`);
 }
 
 export { schema };

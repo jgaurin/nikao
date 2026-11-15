@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ClientStats } from '../../../shared/api.ts';
 import { formatDayMonth } from '../../../shared/dates.ts';
-import { formatKg, formatNumber } from '../../../shared/parse.ts';
+import { formatKg, formatLoad, formatNumber, toUnit } from '../../../shared/parse.ts';
 import { cx, formatDate, formatVolume } from '../lib/format.ts';
 import { Card, EmptyState, Label, Select } from '../ui.tsx';
 import { ColumnChart, LineChart } from './charts.tsx';
@@ -18,6 +18,7 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
 
 /** Progression d'un client : la même vue pour lui et pour son coach. */
 export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you: boolean; weightSlot?: ReactNode }) {
+  const unit = stats.unit ?? 'kg';
   const tracked = useMemo(() => stats.exercises.filter((e) => e.series.length > 0), [stats.exercises]);
   const [selected, setSelected] = useState('');
   const exercise = tracked.find((e) => e.key === selected) ?? tracked[0];
@@ -52,11 +53,11 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
             <div className="flex flex-col gap-1">
               <Label>{you ? 'Ton max estimé' : '1RM estimé'}</Label>
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <span className="display text-[40px]">{formatKg(exercise.series[exercise.series.length - 1].e1rm)}</span>
+                <span className="display text-[40px]">{formatLoad(exercise.series[exercise.series.length - 1].e1rm, unit)}</span>
                 {gain !== null && gain !== 0 && (
                   <span className="rounded-md bg-soft px-2 py-0.5 text-[13px] font-bold text-ink">
                     {gain > 0 ? '+' : '−'}
-                    {formatKg(Math.abs(gain))} depuis le début
+                    {formatLoad(Math.abs(gain), unit)} depuis le début
                   </span>
                 )}
               </div>
@@ -73,9 +74,9 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
           </div>
           <LineChart
             title={`1RM estimé, ${exercise.name}, par semaine`}
-            unit="kg"
+            unit={unit}
             columns={['Semaine du', '1RM estimé']}
-            points={exercise.series.map((p) => ({ label: formatDayMonth(p.week), value: p.e1rm, detail: `Semaine du ${formatDayMonth(p.week)}` }))}
+            points={exercise.series.map((p) => ({ label: formatDayMonth(p.week), value: toUnit(p.e1rm, unit), detail: `Semaine du ${formatDayMonth(p.week)}` }))}
           />
           <p className="text-[13px] text-mute">
             {you ? 'La charge que tu pourrais soulever une fois, estimée avec ta meilleure série de chaque semaine.' : `${exercise.name} · meilleure série de chaque semaine, avec la formule du coach : poids ÷ (1,0278 − 0,0278 × répétitions).`}
@@ -94,7 +95,7 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
                 <li key={e.key} className="flex items-baseline justify-between gap-3 py-2 text-sm">
                   <span className="min-w-0 truncate font-semibold">{e.name}</span>
                   <span className="shrink-0 tabular-nums text-ink-2">
-                    {formatKg(e.best!.loadKg)} × {e.best!.reps}
+                    {formatLoad(e.best!.loadKg, unit)} × {e.best!.reps}
                     <span className="text-mute"> · {formatDayMonth(e.best!.on)}</span>
                   </span>
                 </li>
