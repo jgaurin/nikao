@@ -31,6 +31,7 @@ import {
   type WorkoutLine,
 } from '../../../shared/workout.ts';
 import { TAG_ICON, TAG_STYLE } from '../shared/SetTag.tsx';
+import { ExerciseThumb, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
 import { cx } from '../lib/format.ts';
 import { ActionMenu, Button, ErrorNote, Field, Input, Modal, useFeedback } from '../ui.tsx';
 import { api } from '../lib/api.ts';
@@ -183,15 +184,15 @@ function ExerciseInput({ value, onChange, library, autoFocus, onEnter, label, on
         className="min-h-11 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-[17px] font-semibold placeholder:font-normal placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
       />
       {value.trim() &&
-        (known?.videoUrl ? (
-          <a href={known.videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${known.name}`} className="shrink-0 rounded px-1 text-sm font-semibold text-brand-dark underline-offset-2 hover:underline">
-            Vidéo
-          </a>
+        (known?.videoUrl || known?.imageUrl ? (
+          <button type="button" onClick={() => onVideo(known)} aria-label={`Vidéo et photo de ${known.name}`} title="Vidéo et photo" className="shrink-0 rounded-lg p-0.5 hover:bg-soft">
+            <ExerciseThumb exercise={known} className="size-9" />
+          </button>
         ) : (
-          <button type="button" onClick={() => onVideo(known)} aria-label={`Ajouter une vidéo à ${value.trim()}`} title="Ajouter une vidéo" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-mute hover:bg-soft hover:text-ink">
+          <button type="button" onClick={() => onVideo(known)} aria-label={`Ajouter une vidéo ou une photo à ${value.trim()}`} title="Ajouter une vidéo ou une photo" className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-mute hover:bg-soft hover:text-ink">
             <Plus className="size-3.5 max-sm:hidden" aria-hidden="true" />
             <Video className="size-4 sm:hidden" aria-hidden="true" />
-            <span className="max-sm:sr-only">Vidéo</span>
+            <span className="max-sm:sr-only">Vidéo, photo</span>
           </button>
         ))}
       <button type="button" onClick={onPickList} aria-label="Choisir dans ma liste d'exercices" title="Choisir dans ma liste d'exercices" className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft">
@@ -331,28 +332,35 @@ function LibraryModal({ open, library, onClose, onPick }: { open: boolean; libra
   );
 }
 
-/* ───────── Ajouter la vidéo d'un exercice (il rejoint la liste s'il n'y est pas) ───────── */
+/* ───────── La vidéo et la photo d'un exercice (il rejoint la liste s'il n'y est pas) ───────── */
 
 function VideoModal({ target, onClose }: { target: { name: string; known?: ExerciseDto } | null; onClose: () => void }) {
   const qc = useQueryClient();
   const { toast } = useFeedback();
   const [url, setUrl] = useState('');
+  const [photo, setPhoto] = useState<PhotoChoice>(null);
   useEffect(() => {
-    if (target) setUrl('');
+    if (target) {
+      setUrl(target.known?.videoUrl ?? '');
+      setPhoto(null);
+    }
   }, [target]);
+  const urlOk = url.trim() === '' || /^https?:\/\/\S+$/.test(url.trim());
+  const changed = url.trim() !== (target?.known?.videoUrl ?? '') || photo !== null;
   const save = useMutation({
     mutationFn: async () => {
       // L'enregistrement automatique de la séance a pu ajouter l'exercice à la liste entre-temps : on relit la liste.
       const name = target!.name.trim();
       const list = await api<ExerciseDto[]>('/coach/exercises');
       const existing = list.find((e) => e.name.toLowerCase() === name.toLowerCase());
-      return existing
-        ? api(`/coach/exercises/${existing.id}`, { method: 'PATCH', body: { videoUrl: url.trim() } })
-        : api('/coach/exercises', { body: { name, category: '', videoUrl: url.trim(), cues: '' } });
+      const saved = existing
+        ? await api<ExerciseDto>(`/coach/exercises/${existing.id}`, { method: 'PATCH', body: { videoUrl: url.trim() } })
+        : await api<ExerciseDto>('/coach/exercises', { body: { name, category: '', videoUrl: url.trim(), cues: '' } });
+      await savePhoto(saved.id, photo);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: exercisesQuery.queryKey });
-      toast('Vidéo ajoutée.');
+      toast('Enregistré.');
       onClose();
     },
   });
@@ -360,19 +368,20 @@ function VideoModal({ target, onClose }: { target: { name: string; known?: Exerc
     <Modal
       open={target !== null}
       onClose={onClose}
-      title={`Vidéo · ${target?.name.trim() ?? ''}`}
+      title={target?.name.trim() ?? ''}
       footer={
         <>
           <Button onClick={onClose}>Annuler</Button>
-          <Button variant="primary" busy={save.isPending} disabled={!/^https?:\/\/\S+$/.test(url.trim())} onClick={() => save.mutate()}>
+          <Button variant="primary" busy={save.isPending} disabled={!urlOk || !changed} onClick={() => save.mutate()}>
             Enregistrer
           </Button>
         </>
       }
     >
-      <Field label="Lien de la vidéo" hint={target?.known ? 'Elle sera visible partout où cet exercice apparaît.' : 'L’exercice rejoint ta liste avec cette vidéo.'}>
+      <Field label="Lien de la vidéo (facultatif)" hint={target?.known ? 'Visible partout où cet exercice apparaît.' : 'L’exercice rejoint ta liste avec sa vidéo et sa photo.'}>
         <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" autoFocus />
       </Field>
+      <PhotoPicker current={target?.known?.imageUrl ?? ''} value={photo} onChange={setPhoto} />
       {save.isError && <ErrorNote error={save.error} />}
     </Modal>
   );

@@ -8,8 +8,11 @@ import path from 'node:path';
 import { z } from 'zod';
 import type { ApiError } from '../../shared/api.ts';
 import { config } from './config.ts';
-import { loadSessionUser } from './lib/auth.ts';
-import { HttpError, forbidden } from './lib/errors.ts';
+import { and, eq } from 'drizzle-orm';
+import { db } from './db/client.ts';
+import { exerciseImages, exercises } from './db/schema.ts';
+import { loadSessionUser, requireUser } from './lib/auth.ts';
+import { HttpError, forbidden, notFound } from './lib/errors.ts';
 import { authRoutes } from './routes/auth.ts';
 import { coachClientRoutes } from './routes/coach-clients.ts';
 import { coachLibraryRoutes } from './routes/coach-library.ts';
@@ -34,7 +37,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
-        imgSrc: ["'self'", 'data:', 'blob:'],
+        // Vignettes des vidéos YouTube dans la bibliothèque d'exercices.
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://i.ytimg.com'],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         workerSrc: ["'self'"],
@@ -96,6 +100,21 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   app.get('/api/health', async () => ({ ok: true }));
+
+  /** Photo d'un exercice : visible par son coach et par les clients de ce coach. */
+  app.get('/api/exercise-images/:id', async (req, reply) => {
+    const user = requireUser(req);
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const [row] = await db
+      .select({ mime: exerciseImages.mime, data: exerciseImages.data })
+      .from(exerciseImages)
+      .innerJoin(exercises, eq(exercises.id, exerciseImages.exerciseId))
+      .where(and(eq(exerciseImages.exerciseId, id), eq(exercises.coachId, user.coachId)));
+    if (!row) throw notFound('Photo introuvable.');
+    // L'adresse change à chaque nouvelle photo : le téléphone peut la garder longtemps.
+    reply.header('Cache-Control', 'private, max-age=31536000, immutable').type(row.mime);
+    return reply.send(row.data);
+  });
   await app.register(authRoutes, { prefix: '/api/auth' });
   await app.register(coachClientRoutes, { prefix: '/api/coach' });
   await app.register(coachProgramRoutes, { prefix: '/api/coach' });

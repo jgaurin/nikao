@@ -6,6 +6,7 @@ import type { ExerciseDto, ProgramSummary } from '../../../shared/api.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
 import { formatInstant } from '../lib/format.ts';
+import { ExerciseThumb, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
 import { NewProgramModal, templatesQuery } from './ProgramDialogs.tsx';
@@ -85,13 +86,20 @@ function ExerciseModal({ exercise, open, onClose }: { exercise: ExerciseDto | nu
   const { toast } = useFeedback();
   const blank = { name: '', category: '', videoUrl: '', cues: '' };
   const [form, setForm] = useState(blank);
+  const [photo, setPhoto] = useState<PhotoChoice>(null);
   useEffect(() => {
-    if (open) setForm(exercise ? { name: exercise.name, category: exercise.category, videoUrl: exercise.videoUrl, cues: exercise.cues } : blank);
+    if (open) {
+      setForm(exercise ? { name: exercise.name, category: exercise.category, videoUrl: exercise.videoUrl, cues: exercise.cues } : blank);
+      setPhoto(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, exercise]);
 
   const save = useMutation({
-    mutationFn: () => (exercise ? api(`/coach/exercises/${exercise.id}`, { method: 'PATCH', body: form }) : api('/coach/exercises', { body: form })),
+    mutationFn: async () => {
+      const saved = await (exercise ? api<ExerciseDto>(`/coach/exercises/${exercise.id}`, { method: 'PATCH', body: form }) : api<ExerciseDto>('/coach/exercises', { body: form }));
+      await savePhoto(saved.id, photo);
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: exercisesQuery.queryKey });
       if (exercise && exercise.name !== form.name) void qc.invalidateQueries({ queryKey: ['coach', 'program'] });
@@ -133,6 +141,7 @@ function ExerciseModal({ exercise, open, onClose }: { exercise: ExerciseDto | nu
         <Field label="Lien vidéo (facultatif)" hint="YouTube, GOWOD, Drive… Le client l'ouvre d'un geste pendant sa séance.">
           <Input type="url" inputMode="url" value={form.videoUrl} onChange={(e) => setForm({ ...form, videoUrl: e.target.value })} placeholder="https://…" />
         </Field>
+        <PhotoPicker current={exercise?.imageUrl ?? ''} value={photo} onChange={setPhoto} />
         <Field label="Consignes d'exécution (facultatif)" hint="Affichées au client sous le nom de l'exercice.">
           <Textarea rows={3} value={form.cues} onChange={(e) => setForm({ ...form, cues: e.target.value })} maxLength={600} />
         </Field>
@@ -212,17 +221,20 @@ export function Exercises() {
           <Card className="divide-y divide-line overflow-hidden">
             {rows.map((e) => (
               <div key={e.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+                <ExerciseThumb exercise={e} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-semibold">{e.name}</span>
-                  {e.cues && <span className="truncate text-[13px] text-mute">{e.cues}</span>}
+                  {(e.cues || e.category) && <span className="truncate text-[13px] text-mute">{e.cues || <span className="sm:hidden">{e.category}</span>}</span>}
                 </span>
-                <Badge className="hidden sm:inline-flex">{e.category || 'Non classé'}</Badge>
+                <span className="max-sm:hidden">
+                  <Badge>{e.category || 'Non classé'}</Badge>
+                </span>
                 {e.videoUrl ? (
-                  <a href={e.videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${e.name}`} className="shrink-0 rounded px-1 text-sm font-semibold text-brand-dark underline-offset-2 hover:underline">
+                  <a href={e.videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${e.name}`} className="shrink-0 rounded px-1 text-sm font-semibold text-brand-dark underline-offset-2 hover:underline max-sm:hidden">
                     Vidéo
                   </a>
                 ) : (
-                  <span className="size-9 shrink-0" />
+                  <span className="size-9 shrink-0 max-sm:hidden" />
                 )}
                 <button type="button" onClick={() => openModal(e)} aria-label={`Modifier ${e.name}`} title="Modifier" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft">
                   <Pencil className="size-4" aria-hidden="true" />

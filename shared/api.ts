@@ -31,7 +31,8 @@ export type AccessLink = { path: string; kind: 'invite' | 'reset'; expiresInDays
 
 /* ───────── Exercices ───────── */
 
-export type ExerciseDto = { id: string; name: string; category: string; videoUrl: string; cues: string; archived: boolean };
+/** `imageUrl` : la photo de l'exercice (vide s'il n'en a pas). */
+export type ExerciseDto = { id: string; name: string; category: string; videoUrl: string; imageUrl: string; cues: string; archived: boolean };
 
 /* ───────── Programmes ───────── */
 
@@ -256,7 +257,7 @@ export type MyHome = {
   previous: Record<string, PreviousPerf>;
   /** 1RM de référence par exercice : test du coach, sinon meilleure estimation récente. */
   oneRms: Record<string, number>;
-  exercises: Record<string, { videoUrl: string; cues: string }>;
+  exercises: Record<string, { videoUrl: string; imageUrl: string; cues: string }>;
   pendingForms: FormAssignmentSummary[];
   /** Réponses du coach pas encore lues. */
   replies: { logId: string; title: string; body: string; at: string }[];

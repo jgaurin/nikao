@@ -1,4 +1,4 @@
-import { ExternalLink, Play, X } from 'lucide-react';
+import { ExternalLink, Image, Play, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { parseYouTube } from '../../../shared/youtube.ts';
 import { cx } from '../lib/format.ts';
@@ -7,8 +7,9 @@ import { cx } from '../lib/format.ts';
  * Le nom d'un exercice, avec sa vidéo à droite. Un lien YouTube se lit directement sous le titre
  * (le client ne quitte pas sa séance) ; tout autre lien (GOWOD, Drive…) s'ouvre à part.
  */
-export function ExerciseTitle({ name, videoUrl, children }: { name: string; videoUrl?: string; children: ReactNode }) {
+export function ExerciseTitle({ name, videoUrl, imageUrl, children }: { name: string; videoUrl?: string; imageUrl?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [photo, setPhoto] = useState(false);
   const yt = videoUrl ? parseYouTube(videoUrl) : null;
   const button = 'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition';
 
@@ -16,6 +17,13 @@ export function ExerciseTitle({ name, videoUrl, children }: { name: string; vide
     <div className="flex flex-col gap-2.5">
       <div className="flex items-start justify-between gap-3">
         {children}
+        <span className="flex shrink-0 gap-1.5">
+        {imageUrl && (
+          <button type="button" onClick={() => setPhoto(!photo)} aria-expanded={photo} aria-label={photo ? `Fermer la photo : ${name}` : `Voir la photo : ${name}`} className={cx(button, photo ? 'border border-line-2 bg-white text-ink' : 'bg-ink text-white')}>
+            {photo ? <X className="size-3.5" aria-hidden="true" /> : <Image className="size-3.5 text-brand" aria-hidden="true" />}
+            {photo ? 'Fermer' : 'Photo'}
+          </button>
+        )}
         {videoUrl &&
           (yt ? (
             <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? `Fermer la vidéo : ${name}` : `Voir la vidéo : ${name}`} className={cx(button, open ? 'border border-line-2 bg-white text-ink' : 'bg-ink text-white')}>
@@ -28,7 +36,9 @@ export function ExerciseTitle({ name, videoUrl, children }: { name: string; vide
               Vidéo
             </a>
           ))}
+        </span>
       </div>
+      {photo && imageUrl && <img src={imageUrl} alt={`Photo : ${name}`} className="max-h-[60vh] w-full rounded-xl bg-soft object-contain" />}
       {open && yt && <Player id={yt.id} start={yt.start} vertical={yt.vertical} url={videoUrl!} name={name} />}
     </div>
   );

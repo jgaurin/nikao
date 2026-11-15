@@ -61,4 +61,10 @@ export class Agent {
   put = (url: string, body: unknown) => this.call('PUT', url, body);
   patch = (url: string, body: unknown) => this.call('PATCH', url, body);
   del = (url: string) => this.call('DELETE', url);
+
+  /** Envoi brut (une photo) : renvoie le statut, le type et les octets reçus. */
+  async raw(method: 'GET' | 'PUT', url: string, payload?: Buffer, contentType?: string): Promise<{ status: number; type: string; bytes: Buffer }> {
+    const res = await this.app.inject({ method, url, payload, headers: { ...(this.cookie && { cookie: this.cookie }), ...(contentType && { 'content-type': contentType }) } });
+    return { status: res.statusCode, type: String(res.headers['content-type'] ?? ''), bytes: res.rawPayload };
+  }
 }

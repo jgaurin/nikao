@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, bigserial, boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, bigserial, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { Answers, AutoAssign, FormSchema } from '../../../shared/forms.ts';
 import type { LogData } from '../../../shared/log.ts';
 import type { WorkoutContent } from '../../../shared/workout.ts';
@@ -93,11 +93,24 @@ export const exercises = pgTable(
     category: text().notNull().default(''),
     videoUrl: text().notNull().default(''),
     cues: text().notNull().default(''),
+    /** Date de la photo de l'exercice (null = pas de photo) : sert aussi à rafraîchir le cache du téléphone. */
+    imageAt: instant(),
     archivedAt: instant(),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('exercises_coach_name_uq').on(t.coachId, sql`lower(${t.name})`)],
 );
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+/** Photo d'un exercice (réduite sur le téléphone avant l'envoi, ~100-200 Ko). Gardée en base : elle part avec les sauvegardes. */
+export const exerciseImages = pgTable('exercise_images', {
+  exerciseId: uuid()
+    .primaryKey()
+    .references(() => exercises.id, { onDelete: 'cascade' }),
+  mime: text().notNull(),
+  data: bytea().notNull(),
+});
 
 export const programs = pgTable(
   'programs',

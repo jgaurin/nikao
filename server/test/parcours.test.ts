@@ -342,6 +342,25 @@ test('modèles : enregistrer un programme comme modèle, le réutiliser', async 
   S.secondId = second.id;
 });
 
+test("photo d'un exercice : le coach l'envoie, son client la voit, personne d'autre", async () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 0xff, 0xd9]);
+  assert.equal((await coach.raw('PUT', `/api/coach/exercises/${S.deadliftId}/image`, Buffer.from('pas une image'), 'text/plain')).status, 400);
+  const sent = await coach.raw('PUT', `/api/coach/exercises/${S.deadliftId}/image`, jpeg, 'image/jpeg');
+  assert.equal(sent.status, 200);
+  const library = (await coach.get('/api/coach/exercises')).body;
+  const imageUrl: string = library.find((e: any) => e.id === S.deadliftId).imageUrl;
+  assert.match(imageUrl, /^\/api\/exercise-images\/.+\?v=\d+$/);
+  const seen = await client.raw('GET', imageUrl);
+  assert.equal(seen.status, 200);
+  assert.equal(seen.type, 'image/jpeg');
+  assert.deepEqual(seen.bytes, jpeg);
+  assert.equal((await client.get('/api/me/home')).body.exercises[S.deadliftId].imageUrl, imageUrl);
+  assert.equal((await S.other.raw('GET', imageUrl)).status, 404, "un autre coach ne voit pas la photo");
+  assert.equal((await S.other.raw('PUT', `/api/coach/exercises/${S.deadliftId}/image`, jpeg, 'image/jpeg')).status, 404);
+  assert.equal((await coach.del(`/api/coach/exercises/${S.deadliftId}/image`)).body.imageUrl, '');
+  assert.equal((await client.raw('GET', imageUrl)).status, 404);
+});
+
 test('renommer un exercice suit partout', async () => {
   const renamed = await coach.patch(`/api/coach/exercises/${S.deadliftId}`, { name: 'Soulevé de terre', videoUrl: 'https://exemple.fr/video' });
   assert.equal(renamed.status, 200);

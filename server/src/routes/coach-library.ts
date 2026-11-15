@@ -5,7 +5,7 @@ import type { ExerciseDto, FormAssignmentDto, FormTemplateDto } from '../../../s
 import { AUTO_ASSIGN, formSchemaSchema } from '../../../shared/forms.ts';
 import { allItems, uid } from '../../../shared/workout.ts';
 import { db } from '../db/client.ts';
-import { clients, exercises, formAssignments, formTemplates, logSets, programs, users, workouts } from '../db/schema.ts';
+import { clients, exerciseImages, exercises, formAssignments, formTemplates, logSets, programs, users, workouts } from '../db/schema.ts';
 import { requireCoach } from '../lib/auth.ts';
 import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { isUniqueViolation } from '../services/accounts.ts';
@@ -27,11 +27,17 @@ const exerciseBody = z.object({
   cues: z.string().trim().max(600).default(''),
 });
 
+/** Adresse de la photo d'un exercice ; la date dans l'adresse change à chaque nouvelle photo (cache du téléphone). */
+export const imageUrlOf = (e: { id: string; imageAt: Date | null }): string => (e.imageAt ? `/api/exercise-images/${e.id}?v=${e.imageAt.getTime()}` : '');
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 const toExerciseDto = (e: typeof exercises.$inferSelect): ExerciseDto => ({
   id: e.id,
   name: e.name,
   category: e.category,
   videoUrl: e.videoUrl,
+  imageUrl: imageUrlOf(e),
   cues: e.cues,
   archived: e.archivedAt !== null,
 });
@@ -39,7 +45,35 @@ const toExerciseDto = (e: typeof exercises.$inferSelect): ExerciseDto => ({
 const DUPLICATE = 'Un exercice porte déjà ce nom.';
 
 export async function coachLibraryRoutes(app: FastifyInstance): Promise<void> {
+  // Une photo arrive telle quelle (déjà réduite par le téléphone), sans formulaire.
+  app.addContentTypeParser(IMAGE_TYPES, { parseAs: 'buffer', bodyLimit: 3 * 1024 * 1024 }, (_req, body, done) => done(null, body));
+
   /* ───────── Exercices ───────── */
+
+  app.put('/exercises/:id/image', async (req): Promise<ExerciseDto> => {
+    const coach = requireCoach(req);
+    const { id } = idParam.parse(req.params);
+    const mime = (req.headers['content-type'] ?? '').split(';')[0].trim();
+    if (!IMAGE_TYPES.includes(mime) || !Buffer.isBuffer(req.body) || req.body.length === 0) throw badRequest('Envoie une photo (JPEG, PNG ou WebP).');
+    const data = req.body;
+    return db.transaction(async (tx) => {
+      const [row] = await tx.update(exercises).set({ imageAt: new Date() }).where(and(eq(exercises.id, id), eq(exercises.coachId, coach.id))).returning();
+      if (!row) throw notFound('Exercice introuvable.');
+      await tx.insert(exerciseImages).values({ exerciseId: id, mime, data }).onConflictDoUpdate({ target: exerciseImages.exerciseId, set: { mime, data } });
+      return toExerciseDto(row);
+    });
+  });
+
+  app.delete('/exercises/:id/image', async (req): Promise<ExerciseDto> => {
+    const coach = requireCoach(req);
+    const { id } = idParam.parse(req.params);
+    return db.transaction(async (tx) => {
+      const [row] = await tx.update(exercises).set({ imageAt: null }).where(and(eq(exercises.id, id), eq(exercises.coachId, coach.id))).returning();
+      if (!row) throw notFound('Exercice introuvable.');
+      await tx.delete(exerciseImages).where(eq(exerciseImages.exerciseId, id));
+      return toExerciseDto(row);
+    });
+  });
 
   app.get('/exercises', async (req): Promise<ExerciseDto[]> => {
     const coach = requireCoach(req);
