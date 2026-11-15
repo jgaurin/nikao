@@ -1,9 +1,9 @@
 import { asc, eq, sql } from 'drizzle-orm';
 import { addDays, mondayOf, todayIso } from '../../../shared/dates.ts';
 import type { Answers } from '../../../shared/forms.ts';
-import { emptySet, plannedSets, type LogData } from '../../../shared/log.ts';
+import { emptySet, type LogData } from '../../../shared/log.ts';
 import { parseLoadKg, parseRange } from '../../../shared/parse.ts';
-import { BLOCK_KINDS, bumpLoads, emptyContent, newItem, newLine, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { bumpLoads, newBlock, newItem, newLine, newSetRow, plannedRounds, setPlan, type SetRow, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { config } from '../config.ts';
 import { db } from '../db/client.ts';
 import { clients, comments, exercises, formAssignments, formTemplates, oneRms, programWeeks, users, workoutLogs, workouts } from '../db/schema.ts';
@@ -27,10 +27,16 @@ const shoulderWarmup = () => [
   row('1 par bras', '', [line('Internal Shoulder', { reps: '8', load: 'Élastique' })]),
 ];
 const cooldown = () => [row('', '', [line('Tapis', { time: '5 min' })])];
+const set = (tag: SetRow['tag'], cells: Partial<SetRow>): SetRow => newSetRow({ tag, ...cells });
+
+/** Une séance : échauffement, corps de séance, retour au calme, et d'éventuels blocs en plus (finisher…). */
+const session = (parts: { warmup?: WorkoutItem[]; main?: WorkoutItem[]; cooldown?: WorkoutItem[] }, ...extra: WorkoutBlock[]): WorkoutContent => ({
+  blocks: [newBlock('warmup', { items: parts.warmup ?? [] }), newBlock('main', { items: parts.main ?? [] }), ...extra, newBlock('cooldown', { items: parts.cooldown ?? [] })],
+});
 
 function hypertrophySessions(): WorkoutContent[] {
   return [
-    {
+    session({
       warmup: shoulderWarmup(),
       main: [
         row('4', '1 à 3 min', [line('Bench haltère', { reps: '8 à 12', rpe: '7 à 8', load: '30 kg', pctRm: '75%', tempo: '3010' })]),
@@ -39,8 +45,8 @@ function hypertrophySessions(): WorkoutContent[] {
         row('3', '1 à 2 min', [line('Triceps barre EZ', { reps: '8 à 12', rpe: '8' }), line('Curl biceps rotation', { reps: '8 à 12', rpe: '8' })]),
       ],
       cooldown: cooldown(),
-    },
-    {
+    }),
+    session({
       warmup: [
         row('1', '', [line('Vélo', { time: '3 min' })]),
         row('1', '', [line('90 To 90', { reps: '8 par côté' })]),
@@ -48,14 +54,30 @@ function hypertrophySessions(): WorkoutContent[] {
       ],
       main: [
         row('4', '1 à 3 min', [line('Deadlift', { reps: '8', rpe: '7 à 8', load: '90 kg', pctRm: '~70%' })]),
-        row('3', '1 à 3 min', [line('Presse', { reps: '8 à 12', rpe: '8', load: '115 kg', pctRm: '~75%', tempo: '3010' })], { drop: { reps: 'MAX', rpe: '10', load: '90 kg', pctRm: '~65%' } }),
+        row('', '', [
+          line('Presse', {
+            tempo: '3010',
+            rows: [
+              set('ramp', { reps: '12', load: '80 kg', rest: '1 min' }),
+              set('top', { reps: '6 à 8', load: '130 kg', rpe: '9', tempo: '3010', rest: '3 min' }),
+              set('backoff', { reps: '10 à 12', load: '110 kg', rir: '2', tempo: '3010', rest: '2 min' }),
+              set('backoff', { reps: '10 à 12', load: '110 kg', rir: '1 à 2', tempo: '3010', rest: '' }),
+              set('drop', { reps: 'MAX', load: '80 kg', rest: '2 min' }),
+            ],
+          }),
+        ], { fields: ['reps', 'load', 'rpe', 'rir', 'tempo', 'rest'] }),
         row('3', '1 à 2 min', [line('Leg curl assis', { reps: '8 à 12', rpe: '8' })]),
         row('3', '1 à 2 min', [line('Leg extension', { reps: '8 à 12', rpe: '8' })]),
         row('3', '1 à 2 min', [line('Crunch poulie', { reps: '8 à 12', rpe: '8' })]),
       ],
       cooldown: cooldown(),
-    },
-    {
+    }, newBlock('main', {
+      title: 'Finisher',
+      format: 'amrap',
+      duration: '8 min',
+      items: [row('', '', [line('Kettlebell swing', { reps: '15', load: '16 kg' })]), row('', '', [line('Pompes', { reps: '10' })]), row('', '', [line('Squats sautés', { reps: '10' })])],
+    })),
+    session({
       warmup: shoulderWarmup(),
       main: [
         row('3', '2 à 5 min', [line('Tractions négatives lestées lourdes', { reps: '5', rpe: '9' })]),
@@ -64,24 +86,32 @@ function hypertrophySessions(): WorkoutContent[] {
         row('3', '1 à 2 min', [line('Oiseau haltères', { reps: '8 à 12', rpe: '8' }), line('Élévations latérales', { reps: '8 à 12', rpe: '8' })]),
       ],
       cooldown: cooldown(),
-    },
+    }),
   ];
 }
 
 /** Programme inventé pour les captures publiques : montre tempo, biset et série dégressive. */
 function fictionalSessions(): WorkoutContent[] {
   return [
-    {
+    session({
       warmup: [row('1', '', [line('Rameur', { time: '5 min' })]), row('2', '', [line('Face pull', { reps: '15', load: 'Élastique' })])],
       main: [
         row('4', '2 à 3 min', [line('Développé couché', { reps: '6 à 8', rpe: '8', load: '70 kg', pctRm: '~75%', tempo: '3110' })]),
-        row('3', '1 à 2 min', [line('Développé incliné', { reps: '8 à 10', rpe: '8', load: '24 kg' })], { drop: { reps: 'MAX', rpe: '10', load: '18 kg', pctRm: '' } }),
+        row('', '', [
+          line('Développé incliné', {
+            rows: [
+              set(null, { reps: '8 à 10', load: '24 kg', rpe: '8', rest: '2 min' }),
+              set(null, { reps: '8 à 10', load: '24 kg', rpe: '8', rest: '' }),
+              set('drop', { reps: 'MAX', load: '18 kg', rest: '2 min' }),
+            ],
+          }),
+        ], { fields: ['reps', 'load', 'rpe', 'rest'] }),
         row('3', '1 à 3 min', [line('Rowing barre', { reps: '8 à 10', rpe: '8', load: '60 kg' })]),
         row('3', "1'30", [line('Élévations latérales', { reps: '12 à 15', rpe: '8', load: '8 kg' }), line('Curl marteau', { reps: '10 à 12', rpe: '8', load: '12 kg' })]),
       ],
       cooldown: [row('', '', [line('Vélo', { time: '8 min' })])],
-    },
-    {
+    }),
+    session({
       warmup: [row('1', '', [line('Vélo', { time: '5 min' })]), row('1', '', [line('World greatest stretch', { reps: '5 par côté' })])],
       main: [
         row('4', '2 à 3 min', [line('Squat', { reps: '6', rpe: '7 à 8', load: '85 kg', pctRm: '~75%', tempo: '3010' })]),
@@ -90,8 +120,8 @@ function fictionalSessions(): WorkoutContent[] {
         row('3', '1 à 2 min', [line('Gainage', { time: '45"' })]),
       ],
       cooldown: [row('', '', [line('Tapis', { time: '5 min' })])],
-    },
-    {
+    }),
+    session({
       warmup: [row('1', '', [line('Rameur', { time: '5 min' })])],
       main: [
         row('4', '2 à 3 min', [line('Tractions', { reps: '6 à 8', rpe: '8' })]),
@@ -100,12 +130,12 @@ function fictionalSessions(): WorkoutContent[] {
         row('3', '1 à 2 min', [line('Crunch poulie', { reps: '12 à 15', rpe: '8' })]),
       ],
       cooldown: [row('', '', [line('Tapis', { time: '5 min' })])],
-    },
+    }),
   ];
 }
 
 function restartSessions(): WorkoutContent[] {
-  const main = (items: WorkoutItem[]): WorkoutContent => ({ ...emptyContent(), main: items });
+  const main = (items: WorkoutItem[]): WorkoutContent => session({ main: items });
   return [
     main([
       row('3', '1 à 3 min', [line('Bench haltère', { reps: '8 à 12', rpe: '8', load: '24 kg' })]),
@@ -128,22 +158,24 @@ function restartSessions(): WorkoutContent[] {
 /** Un journal plausible : toutes les séries faites, charges prescrites, répétitions qui baissent un peu. */
 function fakeLog(content: WorkoutContent, effort = 0): LogData {
   const data: LogData = { items: {} };
-  for (const kind of BLOCK_KINDS) {
-    for (const item of content[kind]) {
+  for (const block of content.blocks) {
+    for (const item of block.items) {
       const lines: LogData['items'][string]['lines'] = {};
+      const rounds = plannedRounds(block, item) || 4;
       for (const l of item.lines) {
-        const reps = parseRange(l.reps);
-        const rpe = parseRange(l.rpe);
         lines[l.id] = {
-          sets: Array.from({ length: plannedSets(item) }, (_, i) => ({
-            ...emptySet(),
-            done: true,
-            load: parseLoadKg(l.load),
-            reps: reps ? Math.max(reps.min, reps.max - i) : null,
-            rpe: rpe ? Math.min(10, rpe.max + (i >= 2 ? effort : 0)) : null,
-            dropLoad: item.drop ? parseLoadKg(item.drop.load) : null,
-            dropReps: item.drop ? 15 - i * 2 : null,
-          })),
+          sets: Array.from({ length: block.format === 'classic' ? (l.rows?.length ?? rounds) : rounds }, (_, i) => {
+            const plan = setPlan(item, l, i);
+            const reps = parseRange(plan.reps);
+            const rpe = parseRange(plan.rpe);
+            return {
+              ...emptySet(),
+              done: true,
+              load: parseLoadKg(plan.load),
+              reps: reps ? Math.max(reps.min, reps.max - i) : plan.reps.toUpperCase() === 'MAX' ? 12 : null,
+              rpe: rpe ? Math.min(10, rpe.max + (i >= 2 ? effort : 0)) : null,
+            };
+          }),
         };
       }
       data.items[item.id] = { skipped: false, lines };
@@ -318,9 +350,9 @@ export async function createDemoSpace(input: DemoSpaceInput): Promise<{ coachId:
   const five = (name: string, load: string) => row('5', '3 à 5 min', [line(name, { reps: '5', rpe: '8', load })]);
   const forceWeek = (position: number): WorkoutContent[] =>
     [
-      { ...emptyContent(), main: [five('Squat', '100 kg'), five('Développé couché', '80 kg'), five('Rowing barre', '70 kg')] },
-      { ...emptyContent(), main: [five('Deadlift', '130 kg'), five('Développé militaire', '50 kg'), five('Tractions lestées', '10 kg')] },
-      { ...emptyContent(), main: [five('Squat', '102,5 kg'), five('Développé couché', '82,5 kg'), five('Rowing barre', '72,5 kg')] },
+      session({ main: [five('Squat', '100 kg'), five('Développé couché', '80 kg'), five('Rowing barre', '70 kg')] }),
+      session({ main: [five('Deadlift', '130 kg'), five('Développé militaire', '50 kg'), five('Tractions lestées', '10 kg')] }),
+      session({ main: [five('Squat', '102,5 kg'), five('Développé couché', '82,5 kg'), five('Rowing barre', '72,5 kg')] }),
     ].map((c) => bumpLoads(c, (position - 1) * 2.5));
   const force = await fillProgram(coachId, forceId, forceWeek, 3);
   for (const s of force.filter((x) => x.weekPosition <= 2)) {

@@ -33,7 +33,9 @@ test('les données de démonstration se créent une seule fois et donnent un tab
   const home = (await client.get('/api/me/home')).body;
   assert.equal(home.program.weeks.length, 1);
   assert.equal(home.program.weeks[0].workouts.length, 5);
-  assert.equal(home.program.weeks[0].workouts[1].content.main[1].drop.load, '90 kg');
+  const blocks = home.program.weeks[0].workouts[1].content.blocks;
+  assert.deepEqual(blocks[1].items[1].lines[0].rows.map((r: any) => r.tag), ['ramp', 'top', 'backoff', 'backoff', 'drop']);
+  assert.equal(blocks[2].format, 'amrap');
   const stats = (await client.get('/api/me/stats')).body;
   assert.ok(stats.totals.sessions >= 18);
   const deadlift = stats.exercises.find((e: any) => e.name === 'Deadlift');

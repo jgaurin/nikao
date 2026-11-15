@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { estimate1Rm, parseCount, parseRange, type Range } from './parse.ts';
-import { BLOCK_KINDS, isFilledItem, type BlockKind, type WorkoutContent, type WorkoutItem } from './workout.ts';
+import { estimate1Rm, parseRange, type Range } from './parse.ts';
+import { isFilledItem, namedLines, plannedRounds, setPlan, type BlockKind, type WorkoutContent } from './workout.ts';
 
 /**
  * Journal d'une séance : ce que le client a réellement fait, série par série.
@@ -15,6 +15,7 @@ export const setEntrySchema = z.object({
   load: kg,
   reps: count,
   rpe: z.number().min(1).max(10).nullable().default(null),
+  /** Anciennes séances : la dégressive était notée dans la même série (c'est maintenant une série à part). */
   dropLoad: kg,
   dropReps: count,
 });
@@ -48,8 +49,6 @@ export type LogStatus = LogUpsert['status'];
 
 export const emptySet = (): SetEntry => ({ done: false, load: null, reps: null, rpe: null, dropLoad: null, dropReps: null });
 
-export const plannedSets = (item: WorkoutItem): number => parseCount(item.sets);
-
 export type DoneSet = {
   blockKind: BlockKind;
   itemId: string;
@@ -65,30 +64,33 @@ export type DoneSet = {
   rpeTarget: Range | null;
 };
 
-/** Toutes les séries validées d'un journal, à plat (les dégressives comptent comme des séries à part). */
+/** Toutes les séries validées d'un journal, à plat (une dégressive est une série à part, marquée comme telle). */
 export function doneSets(content: WorkoutContent, data: LogData): DoneSet[] {
   const out: DoneSet[] = [];
-  for (const blockKind of BLOCK_KINDS) {
-    for (const item of content[blockKind]) {
+  for (const block of content.blocks) {
+    for (const item of block.items) {
       const log = data.items[item.id];
       if (!log || log.skipped) continue;
       for (const line of item.lines) {
         const sets = log.lines[line.id]?.sets ?? [];
         sets.forEach((s, setIndex) => {
           if (!s.done) return;
-          const base = { blockKind, itemId: item.id, lineId: line.id, exerciseId: line.exerciseId, name: line.name, setIndex };
+          const plan = setPlan(item, line, setIndex);
+          const isDrop = plan.tag === 'drop';
           out.push({
-            ...base,
+            blockKind: block.kind,
+            itemId: item.id,
+            lineId: line.id,
+            exerciseId: line.exerciseId,
+            name: line.name,
+            setIndex,
             loadKg: s.load,
             reps: s.reps,
             rpe: s.rpe,
-            isDrop: false,
-            e1rm: s.load !== null && s.reps !== null ? estimate1Rm(s.load, s.reps) : null,
-            rpeTarget: parseRange(line.rpe),
+            isDrop,
+            e1rm: !isDrop && s.load !== null && s.reps !== null ? estimate1Rm(s.load, s.reps) : null,
+            rpeTarget: isDrop ? null : parseRange(plan.rpe),
           });
-          if (item.drop && s.dropReps !== null && s.dropReps > 0) {
-            out.push({ ...base, loadKg: s.dropLoad, reps: s.dropReps, rpe: null, isDrop: true, e1rm: null, rpeTarget: null });
-          }
         });
       }
     }
@@ -106,15 +108,19 @@ export type LogSummary = {
 };
 
 export function summarizeLog(content: WorkoutContent, data: LogData): LogSummary {
-  let setsPlanned = 0;
-  for (const kind of BLOCK_KINDS) {
-    for (const item of content[kind]) {
-      if (!isFilledItem(item) || data.items[item.id]?.skipped) continue;
-      setsPlanned += plannedSets(item) * item.lines.filter((l) => l.name.trim()).length;
-    }
-  }
   const sets = doneSets(content, data);
   const main = sets.filter((s) => !s.isDrop);
+  let setsPlanned = 0;
+  for (const block of content.blocks) {
+    for (const item of block.items) {
+      if (!isFilledItem(item) || data.items[item.id]?.skipped) continue;
+      for (const line of namedLines(item)) {
+        // Séries détaillées : les vraies séries (pas les dégressives) ; AMRAP : les tours faits.
+        const planned = line.rows && block.format === 'classic' ? line.rows.filter((r) => r.tag !== 'drop').length : plannedRounds(block, item);
+        setsPlanned += planned || main.filter((s) => s.lineId === line.id).length;
+      }
+    }
+  }
   const rpes = main.filter((s) => s.rpe !== null).map((s) => s.rpe as number);
   const deltas = main
     .filter((s) => s.rpe !== null && s.rpeTarget !== null)

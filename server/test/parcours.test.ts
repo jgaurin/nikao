@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import type { FastifyInstance } from 'fastify';
 import { addDays, mondayOf, todayIso } from '../../shared/dates.ts';
 import { emptySet, type LogUpsert } from '../../shared/log.ts';
-import { emptyContent, newItem, newLine, type WorkoutContent } from '../../shared/workout.ts';
+import { newItem, newLine, type WorkoutContent } from '../../shared/workout.ts';
 import { Agent, startTestApp } from './helpers.ts';
 
 /**
@@ -114,8 +114,14 @@ test('chacun chez soi : rôles et propriété des données', async () => {
   S.other = other;
 });
 
-const presse = () =>
-  newItem({ sets: '3', rest: "1-3'", lines: [newLine({ name: 'Presse', reps: '8 à 12', rpe: '8', load: '115 kg', pctRm: '~75%', tempo: '3010' })], drop: { reps: 'MAX', rpe: '10', load: '90 kg', pctRm: '' } });
+/** Les exercices du corps de séance (premier bloc « main »). */
+const mainOf = (content: WorkoutContent) => content.blocks.find((b) => b.kind === 'main')!.items;
+
+/** Ancienne forme (avant les blocs) : une presse avec une série dégressive après chaque série. */
+const presse = () => ({
+  ...newItem({ sets: '3', rest: "1-3'", lines: [newLine({ name: 'Presse', reps: '8 à 12', rpe: '8', load: '115 kg', pctRm: '~75%', tempo: '3010' })] }),
+  drop: { reps: 'MAX', rpe: '10', load: '90 kg', pctRm: '' },
+});
 
 test('programme : création, séance, exercice créé à la volée, envoi, copie avec progression', async () => {
   const monday = mondayOf(todayIso());
@@ -134,14 +140,18 @@ test('programme : création, séance, exercice créé à la volée, envoi, copie
   S.workout1 = w1.workouts[0].id;
   S.workout2 = w1.workouts[1].id;
 
-  const content: WorkoutContent = {
-    ...emptyContent(),
+  // Le coach envoie encore l'ancienne forme (un téléphone pas à jour) : elle est convertie en blocs.
+  const content = {
+    cooldown: [],
     warmup: [newItem({ sets: '1', lines: [newLine({ name: 'Vélo', time: "3'" })] })],
     main: [newItem({ sets: '4', rest: "1-3'", lines: [newLine({ name: 'deadlift', reps: '8', rpe: '7 à 8', load: '90 kg', pctRm: '~70%' })] }), presse(), newItem({ sets: '3', lines: [newLine({ name: 'Zercher squat', reps: '6' }), newLine({ name: '' })] })],
   };
   const saved = await coach.put(`/api/coach/workouts/${S.workout1}`, { title: 'Bas du corps', content });
   assert.equal(saved.status, 200);
-  const lines = saved.body.content.main.flatMap((i: any) => i.lines);
+  assert.deepEqual(saved.body.content.blocks.map((b: any) => b.kind), ['warmup', 'main', 'cooldown']);
+  const lines = mainOf(saved.body.content).flatMap((i: any) => i.lines);
+  assert.deepEqual(lines[1].rows.map((r: any) => r.tag), [null, 'drop', null, 'drop', null, 'drop'], 'la dégressive devient une série détaillée');
+  assert.equal(lines[1].rows[1].load, '90 kg');
   assert.ok(lines[0].exerciseId, 'un exercice existant est retrouvé sans tenir compte des majuscules');
   assert.ok(lines[2].exerciseId, 'un exercice inconnu est créé');
   assert.equal(lines[3].exerciseId, null);
@@ -164,7 +174,7 @@ test('programme : création, séance, exercice créé à la volée, envoi, copie
   assert.equal((await coach.put(`/api/coach/workouts/${w2.workouts[0].id}`, { title: 'Bas du corps', content: S.content })).status, 200);
   program = (await coach.get(`/api/coach/programs/${S.programId}`)).body;
   const copy = program.weeks[1].workouts[0];
-  assert.equal(copy.content.main[0].lines[0].load, '90 kg');
+  assert.equal(mainOf(copy.content)[0].lines[0].load, '90 kg');
   assert.equal(copy.itemCount, 4);
   assert.equal(program.weeks[1].publishedAt, null);
 
@@ -175,8 +185,8 @@ test('programme : création, séance, exercice créé à la volée, envoi, copie
 });
 
 function logOf(content: WorkoutContent, patch: Partial<LogUpsert> = {}): LogUpsert {
-  const [deadlift, press] = content.main;
-  const set = (load: number, reps: number, rpe: number, drop?: number) => ({ ...emptySet(), done: true, load, reps, rpe, dropLoad: drop ? 90 : null, dropReps: drop ?? null });
+  const [deadlift, press] = mainOf(content);
+  const set = (load: number, reps: number, rpe: number | null = null) => ({ ...emptySet(), done: true, load, reps, rpe });
   const start = new Date(Date.now() - 3_600_000);
   return {
     status: 'in_progress',
@@ -189,7 +199,7 @@ function logOf(content: WorkoutContent, patch: Partial<LogUpsert> = {}): LogUpse
     data: {
       items: {
         [deadlift.id]: { skipped: false, lines: { [deadlift.lines[0].id]: { sets: [set(90, 8, 8), set(90, 8, 8), set(90, 8, 9), set(90, 7, 10)] } } },
-        [press.id]: { skipped: false, lines: { [press.lines[0].id]: { sets: [set(115, 12, 8, 15), set(115, 11, 8, 12), { ...emptySet() }] } } },
+        [press.id]: { skipped: false, lines: { [press.lines[0].id]: { sets: [set(115, 12, 8), set(90, 15), set(115, 11, 8), set(90, 12), { ...emptySet() }] } } },
       },
     },
     ...patch,
@@ -281,10 +291,10 @@ test('une séance faite est protégée, et garde sa prescription du jour', async
   assert.equal((await coach.del(`/api/coach/workouts/${S.workout1}`)).status, 409);
   assert.equal((await client.del(`/api/me/workouts/${S.workout1}/log`)).status, 409);
   const changed = structuredClone(S.content) as WorkoutContent;
-  changed.main[0].lines[0].load = '100 kg';
+  mainOf(changed)[0].lines[0].load = '100 kg';
   await coach.put(`/api/coach/workouts/${S.workout1}`, { title: 'Bas du corps', content: changed });
   const detail = (await client.get(`/api/me/logs/${S.logId}`)).body;
-  assert.equal(detail.content.main[0].lines[0].load, '90 kg');
+  assert.equal(mainOf(detail.content)[0].lines[0].load, '90 kg');
 });
 
 test('charges de référence : le test du coach passe avant les estimations', async () => {
@@ -336,7 +346,7 @@ test('renommer un exercice suit partout', async () => {
   const renamed = await coach.patch(`/api/coach/exercises/${S.deadliftId}`, { name: 'Soulevé de terre', videoUrl: 'https://exemple.fr/video' });
   assert.equal(renamed.status, 200);
   const program = (await coach.get(`/api/coach/programs/${S.programId}`)).body;
-  assert.equal(program.weeks[0].workouts[0].content.main[0].lines[0].name, 'Soulevé de terre');
+  assert.equal(mainOf(program.weeks[0].workouts[0].content)[0].lines[0].name, 'Soulevé de terre');
   const stats = (await client.get('/api/me/stats')).body;
   assert.ok(stats.exercises.some((e: any) => e.name === 'Soulevé de terre'));
   assert.equal((await client.get('/api/me/home')).body.exercises[S.deadliftId].videoUrl, 'https://exemple.fr/video');
