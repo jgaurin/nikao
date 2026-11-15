@@ -14,7 +14,7 @@ import { findWorkout, sessionName, useHome } from './data.ts';
 import { SyncBanner } from './Home.tsx';
 import { ExerciseTitle } from '../shared/Video.tsx';
 import { SetTagBadge } from '../shared/SetTag.tsx';
-import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, previousSets } from './WorkoutPreview.tsx';
+import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
 
 /**
  * Une étape de la séance : un exercice d'un bloc classique, ou tout un bloc circuit (AMRAP, EMOM, fractionné…)
@@ -550,7 +550,7 @@ export function WorkoutRun() {
     const entry = setsOf(data, item, lines[0])[i];
     if (!isDone) {
       const lastTime = previousSets(lines[0].exerciseId ? homeData.previous[lines[0].exerciseId] : undefined, unit)?.sets[i];
-      if (lines[0].rows) return setPlanText(plan) || 'à faire';
+      if (lines[0].rows) return setPlanText({ ...plan, load: loadText(plan.load, unit) }) || 'à faire';
       return lastTime ? `dernière fois : ${lastTime}` : 'à faire';
     }
     if (!isCounted(plan) || !entry) return 'fait';
@@ -704,7 +704,7 @@ export function WorkoutRun() {
                     return (
                       <div key={line.id} className="flex flex-col gap-2.5">
                         {lines.length > 1 && <span className="text-sm font-bold">{line.name}</span>}
-                        {line.rows && setPlanText(linePlanI) && <span className="rounded-lg bg-soft px-2.5 py-1.5 text-sm font-semibold">Prévu : {setPlanText(linePlanI)}</span>}
+                        {line.rows && setPlanText(linePlanI) && <span className="rounded-lg bg-soft px-2.5 py-1.5 text-sm font-semibold">Prévu : {setPlanText({ ...linePlanI, load: loadText(linePlanI.load, unit) })}</span>}
                         {before && (
                           <span className="text-[13px] text-mute">
                             La dernière fois : <strong className="font-semibold text-ink-2">{before}</strong>

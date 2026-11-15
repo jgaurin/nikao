@@ -6,7 +6,7 @@ import type { ClientStats, CommentDto, FormAssignmentDto, LogDetail, LogListItem
 import { dateOfInstant, formatRelativeDay, todayIso } from '../../../shared/dates.ts';
 import { missingRequired, type Answer, type Answers } from '../../../shared/forms.ts';
 import { RPE_HINTS } from '../../../shared/log.ts';
-import { estimate1Rm, formatKg, type LoadUnit } from '../../../shared/parse.ts';
+import { estimate1Rm, formatKg, formatNumber, type LoadUnit } from '../../../shared/parse.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
 import { cx, formatDate } from '../lib/format.ts';
@@ -323,6 +323,7 @@ export function Infos() {
   const [load, setLoad] = useState('100');
   const [reps, setReps] = useState('8');
   const estimate = estimate1Rm(Number(load.replace(',', '.')), Number(reps));
+  const unit = useHome().data?.unit ?? 'kg';
   const rpe: [number, string][] = [6, 7, 8, 9, 10].map((n) => [n, RPE_HINTS[n]]);
   return (
     <>
@@ -348,7 +349,7 @@ export function Infos() {
           <SectionTitle>Ton 1RM</SectionTitle>
           <p className="text-ink-2">Le 1RM est la charge maximale que tu peux soulever une seule fois avec une bonne technique. Il sert de référence : une série à 80 % d'un 1RM de 100 kg se fait à 80 kg. Pas besoin de le tester au maximum : il s'estime à partir d'une série.</p>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Charge (kg)">
+            <Field label={`Charge (${unit})`}>
               <Input inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value.replace(/[^\d.,]/g, ''))} />
             </Field>
             <Field label="Répétitions (1 à 12)">
@@ -357,7 +358,7 @@ export function Infos() {
           </div>
           <div className="flex items-baseline justify-between gap-3 rounded-xl bg-soft p-3.5">
             <span className="text-[13px] text-mute">Poids ÷ (1,0278 − 0,0278 × répétitions)</span>
-            <span className="display text-[30px]">{estimate !== null ? formatKg(estimate) : '—'}</span>
+            <span className="display text-[30px]">{estimate !== null ? `${formatNumber(estimate)} ${unit}` : '—'}</span>
           </div>
         </Card>
 

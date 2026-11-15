@@ -1,10 +1,10 @@
 import { Send } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { CommentDto, LogDetail } from '../../../shared/api.ts';
 import { dateOfInstant, formatLongDate } from '../../../shared/dates.ts';
 import { RPE_VERDICT_LABELS, rpeVerdict, type ItemLog, type SetEntry } from '../../../shared/log.ts';
 import { formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
-import { blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from './SetTag.tsx';
 import { cx, formatInstant, formatVolume } from '../lib/format.ts';
 import { Badge, Button, Card, Label, Textarea } from '../ui.tsx';
@@ -174,7 +174,9 @@ function Bubble({ mine, author, at, body }: { mine: boolean; author: string; at:
  * Détail d'une séance faite : ce qui était prévu, ce qui a été fait, puis la conversation.
  * `clientFirstName` est renseigné quand c'est le coach qui regarde.
  */
-export function LogView({ log, clientFirstName, coachFirstName, onSend, hideTitle }: { log: LogDetail; clientFirstName: string | null; coachFirstName?: string; onSend: (body: string) => Promise<unknown>; hideTitle?: boolean }) {
+export function LogView({ log: raw, clientFirstName, coachFirstName, onSend, hideTitle }: { log: LogDetail; clientFirstName: string | null; coachFirstName?: string; onSend: (body: string) => Promise<unknown>; hideTitle?: boolean }) {
+  // Une séance gardée hors-ligne par une ancienne version de l'app peut avoir l'ancienne forme : on la relit.
+  const log = useMemo(() => ({ ...raw, content: workoutContentSchema.parse(raw.content), unit: raw.unit ?? 'kg' }), [raw]);
   const day = dateOfInstant(log.finishedAt ?? log.startedAt);
   const verdict = rpeVerdict(log.rpeDelta);
   return (

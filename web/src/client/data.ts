@@ -1,10 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MyHome, MyWeek, MyWorkout } from '../../../shared/api.ts';
 import { todayIso, weekPositionAt } from '../../../shared/dates.ts';
+import { workoutContentSchema } from '../../../shared/workout.ts';
 import { api } from '../lib/api.ts';
 import { readLocal, type LocalLog } from '../lib/logStore.ts';
 
-export const homeQuery = { queryKey: ['me', 'home'], queryFn: () => api<MyHome>('/me/home'), staleTime: 15_000 } as const;
+/**
+ * L'accueil peut venir du cache hors-ligne du téléphone, enregistré par une version plus ancienne de l'app :
+ * les séances sont relues (et converties si besoin) pour toujours avoir la forme actuelle (blocs, séries détaillées).
+ */
+async function fetchHome(): Promise<MyHome> {
+  const home = await api<MyHome>('/me/home');
+  for (const week of home.program?.weeks ?? []) for (const w of week.workouts) w.content = workoutContentSchema.parse(w.content);
+  home.unit ??= 'kg';
+  return home;
+}
+
+export const homeQuery = { queryKey: ['me', 'home'], queryFn: fetchHome, staleTime: 15_000 } as const;
 
 export const useHome = () => useQuery(homeQuery);
 

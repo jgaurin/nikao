@@ -201,6 +201,8 @@ export type ClientStats = {
   avgRpe: number | null;
   totals: { sessions: number; volumeKg: number };
   weights: { on: string; kg: number }[];
+  /** Unité des charges du client (les poids de corps restent en kg). */
+  unit: LoadUnit;
 };
 
 /* ───────── Formulaires ───────── */
