@@ -108,6 +108,14 @@ Son message (WhatsApp, via Jorian) et ce qui a été fait :
 - Pas fait : la refonte visuelle (« l'interface m'a l'air un peu deg, chaque chose en son temps »).
 - Captures de validation : `apercus/retours-lucas/`. **Validé et mis en ligne le 15/11/2026** (branche fusionnée dans `main`) : 96 séances et 1 journal convertis, images de la banque sur 81 exercices ; sauvegarde d'avant dans `/opt/app-coach/sauvegardes/avant-retours-lucas-2026-11-15.dump`.
 
+## Logo (16/11/2026)
+
+Son logo : « niikao » en lettres carrées + haltère cuivre (#A85634) sur le « i ». Découpé en deux fichiers transparents
+`web/public/brand/niikao-logo.png` (lettres noires, fonds clairs) et `niikao-logo-blanc.png` (lettres blanches, fonds
+sombres), affichés par `BrandLogo` (`web/src/shared/Brand.tsx`) à la place de l'ancien carré orange + titre : page
+d'accueil, connexion / inscription, menu du coach. L'haltère est redessinée seule (cuivre sur encre) pour l'icône de
+l'app et de l'onglet (`web/public/icons/`, `favicon.svg`) : **temporaire**, en attendant une vraie icône.
+
 ## Architecture
 
 - Un seul paquet npm. `shared/` (zod, règles pures, DTO `api.ts`), `server/` (Fastify 5, Drizzle + pg,
@@ -163,6 +171,10 @@ L'app n'a pas de réglage d'adresse : elle prend celle du site (liens, balises, 
 coacher ») : plus aucun compte ni donnée ; sauvegarde d'avant dans `/opt/app-coach/sauvegardes/avant-remise-a-zero-2026-11-14.dump`
 (pg_restore). Le vrai coach crée son espace sur https://niikao.fr/inscription (inscriptions ouvertes), puis invite
 Jorian comme client. La commande `cli.ts comptes-test` existe toujours mais ne doit plus être lancée en ligne sans sa demande.
+**Comptes de test permanents en ligne (16/11/2026, sa demande, à garder)** : `coach.test@niikao.fr` (coach « Coach Test »,
+avec ses clients d'exemple) et `client.test@niikao.fr` (« Client Test », programme en cours). Mots de passe choisis par
+Jorian via des liens à usage unique (`comptes-test.txt` en local, jamais dans git) ; nouveau lien :
+`docker compose exec -T app node server/src/cli.ts lien-mot-de-passe <e-mail>` dans /opt/app-coach.
 Mettre à jour : `docker compose build` en local, `docker save app-coach-app:latest | gzip -1 | ssh root@93.127.202.189 'gunzip | docker load'`,
 recopier le code (sans node_modules ni .env), puis sur le VPS
 `docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --no-build`.
