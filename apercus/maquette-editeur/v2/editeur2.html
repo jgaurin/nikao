@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Maquette éditeur v2</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script>
+tailwind.config = { theme: { extend: { colors: { ink: '#151515', ink2: '#2b2b2b', paper: '#f7f5f1', soft: '#f2efe9', line: '#e6e3dd', line2: '#d6d2ca', mute: '#6b6b6b', brand: '#e63c00', brandsoft: '#fde9e1', branddark: '#b32f00', warm: '#3d6fd6', warmsoft: '#e7eefd', cool: '#8e24c9' }, fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+</script>
+<style>
+  body { background: #d9d6d0; font-family: Inter, sans-serif; color: #151515; }
+  .display { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+  .cell { height: 40px; border: 1px solid #d6d2ca; border-radius: 8px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .cell.e { background: #f7f5f1; border-color: #e6e3dd; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .num { width: 26px; height: 26px; border-radius: 999px; background: #f2efe9; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .sum { color: #5a5a5a; font-size: 14px; }
+</style>
+</head>
+<body class="p-10">
+
+<!-- ═════════════ ORDINATEUR ═════════════ -->
+<div id="pc" class="mx-auto flex w-[1440px] overflow-hidden rounded-xl bg-paper shadow-2xl">
+  <aside class="w-60 shrink-0 bg-ink px-6 py-6 text-white">
+    <div class="display text-[26px]">NIIKAO</div>
+    <nav class="mt-8 flex flex-col gap-3 text-sm text-white/80"><span class="font-semibold text-white">Clients</span><span>Modèles</span><span>Formulaires</span><span>Exercices</span><span>Réglages</span></nav>
+  </aside>
+  <main class="flex-1 px-14 py-8">
+    <div class="flex items-center justify-between rounded-2xl bg-ink px-6 py-4 text-white">
+      <span class="display text-[28px]">Semaine 2 <span class="text-[20px] text-white/40">/ 8</span></span>
+      <span class="rounded-xl bg-brand px-4 py-2.5 font-bold">Envoyer la semaine</span>
+    </div>
+
+    <div class="mt-6 flex items-center gap-2">
+      <span class="rounded-full bg-soft px-4 py-2 font-semibold">Séance 1</span><span class="rounded-full bg-ink px-4 py-2 font-semibold text-white">Séance 2</span><span class="rounded-full bg-soft px-4 py-2 font-semibold">Séance 3</span><span class="px-2 text-xl text-mute">+</span>
+      <span class="ml-auto text-sm font-semibold text-ink2">Importer</span>
+    </div>
+
+    <!-- Section ÉCHAUFFEMENT -->
+    <section class="mt-8">
+      <div class="flex items-baseline gap-3 border-b-2 border-warm pb-2"><span class="display text-[22px]">Échauffement</span><span class="text-sm text-mute">classique</span></div>
+      <div class="divide-y divide-line">
+        <div class="row"><span class="num">1</span><b class="w-56">Rameur</b><span class="sum">5 min · zone 2</span></div>
+        <div class="row"><span class="num">2</span><b class="w-56">Face pull</b><span class="sum">2 × 15 · élastique</span></div>
+      </div>
+      <div class="px-4 pt-1 text-sm font-semibold text-mute">+ Exercice</div>
+    </section>
+
+    <!-- Section CORPS DE SÉANCE -->
+    <section class="mt-10">
+      <div class="flex items-baseline gap-3 border-b-2 border-brand pb-2"><span class="display text-[22px]">Corps de séance</span><span class="text-sm text-mute">classique</span></div>
+
+      <!-- Exercice ouvert -->
+      <div class="my-3 rounded-2xl border-2 border-ink bg-white">
+        <div class="row !pb-2"><span class="num">1</span><b class="text-[18px]">Squat</b><span class="ml-auto text-sm text-mute">Fermer</span></div>
+        <div class="px-16 pb-2">
+          <div class="grid w-fit grid-cols-[110px_76px_96px_64px_64px_84px_92px] gap-x-2 gap-y-2 text-[13px] font-semibold text-mute">
+            <span></span><span>Rép.</span><span>Charge</span><span>RPE</span><span>RIR</span><span>Tempo</span><span>Récup</span>
+            <span class="flex items-center gap-1 font-bold text-warm">1 · Montée</span><span class="cell">5</span><span class="cell">60 kg</span><span class="cell e"></span><span class="cell e"></span><span class="cell e"></span><span class="cell">2 min</span>
+            <span class="flex items-center gap-1 font-bold text-brand">2 · Top set</span><span class="cell">4</span><span class="cell">100 kg</span><span class="cell">9</span><span class="cell e"></span><span class="cell">3010</span><span class="cell">3 min</span>
+            <span class="flex items-center gap-1 font-bold text-ink2">3 · Back off</span><span class="cell">6</span><span class="cell">85 kg</span><span class="cell e"></span><span class="cell">2</span><span class="cell">3010</span><span class="cell">2 min</span>
+            <span class="flex items-center gap-1 font-bold text-ink2">4 · Back off</span><span class="cell">6</span><span class="cell">85 kg</span><span class="cell e"></span><span class="cell">2</span><span class="cell">3010</span><span class="cell">2 min</span>
+          </div>
+          <div class="mt-3 text-sm font-semibold">+ Série</div>
+        </div>
+        <div class="mt-2 flex gap-6 border-t border-line px-16 py-3 text-sm text-mute"><span>Vidéo, image</span><span>Consigne</span><span>Biset</span><span class="ml-auto text-[#b3261e]">Supprimer</span></div>
+      </div>
+
+      <div class="divide-y divide-line">
+        <div class="row"><span class="num">2</span><b class="w-56">Soulevé de terre roumain</b><span class="sum">3 × 8 · 70 kg · RPE 8 · 2 min</span></div>
+        <div class="row"><span class="num">3</span><b class="w-56">Leg curl assis</b><span class="sum">3 × 10 · 40 kg · RPE 8 · 90 s</span></div>
+        <div class="row"><span class="num">4</span><b class="w-56">Hip thrust + Kickback</b><span class="sum">biset · 3 × 10</span></div>
+      </div>
+      <div class="px-4 pt-1 text-sm font-semibold text-mute">+ Exercice</div>
+    </section>
+
+    <!-- Section FINISHER -->
+    <section class="mt-10">
+      <div class="flex items-baseline gap-3 border-b-2 border-brand pb-2"><span class="display text-[22px]">Finisher</span><span class="text-sm text-mute">for time · 3 tours · limite 12 min</span></div>
+      <div class="divide-y divide-line">
+        <div class="row"><span class="num">1</span><b class="w-56">Burpees</b><span class="sum">10</span></div>
+        <div class="row"><span class="num">2</span><b class="w-56">Kettlebell swing</b><span class="sum">15 · 20 kg</span></div>
+        <div class="row"><span class="num">3</span><b class="w-56">Box jump</b><span class="sum">10</span></div>
+      </div>
+      <div class="px-4 pt-1 text-sm font-semibold text-mute">+ Exercice</div>
+    </section>
+
+    <section class="mt-10">
+      <div class="flex items-baseline gap-3 border-b-2 border-cool pb-2"><span class="display text-[22px]">Retour au calme</span><span class="text-sm text-mute">classique</span></div>
+      <div class="row"><span class="num">1</span><b class="w-56">Vélo</b><span class="sum">8 min</span></div>
+    </section>
+
+    <div class="mt-8 text-sm font-semibold text-mute">+ Bloc</div>
+  </main>
+</div>
+
+<!-- ═════════════ TÉLÉPHONE + réglages d'un bloc ═════════════ -->
+<div class="mx-auto mt-16 flex w-[1440px] items-start justify-center gap-14">
+  <div id="tel" class="w-[390px] overflow-hidden rounded-[36px] border-[8px] border-ink bg-paper">
+    <div class="bg-ink px-4 py-3 text-white"><span class="display text-[22px]">Séance 2</span></div>
+    <div class="px-4 py-4">
+      <div class="flex items-baseline gap-2 border-b-2 border-brand pb-1.5"><span class="display text-[20px]">Corps de séance</span><span class="text-[13px] text-mute">classique</span></div>
+      <div class="my-2.5 rounded-2xl border-2 border-ink bg-white">
+        <div class="flex items-center gap-2.5 px-3 pt-3"><span class="num">1</span><b>Squat</b><span class="ml-auto text-[13px] text-mute">Fermer</span></div>
+        <div class="px-3 pb-2 pt-3">
+          <div class="grid grid-cols-[34px_48px_68px_48px_60px] gap-x-1.5 gap-y-1.5 text-[11px] font-semibold text-mute">
+            <span></span><span>Rép.</span><span>Charge</span><span>RIR</span><span>Récup</span>
+            <span class="flex items-center font-bold text-warm">1 ↗</span><span class="cell !h-9 text-[14px]">5</span><span class="cell !h-9 text-[14px]">60 kg</span><span class="cell e !h-9"></span><span class="cell !h-9 text-[14px]">2 min</span>
+            <span class="flex items-center font-bold text-brand">2 ♛</span><span class="cell !h-9 text-[14px]">4</span><span class="cell !h-9 text-[14px]">100 kg</span><span class="cell e !h-9"></span><span class="cell !h-9 text-[14px]">3 min</span>
+            <span class="flex items-center font-bold">3 ↘</span><span class="cell !h-9 text-[14px]">6</span><span class="cell !h-9 text-[14px]">85 kg</span><span class="cell !h-9 text-[14px]">2</span><span class="cell !h-9 text-[14px]">2 min</span>
+            <span class="flex items-center font-bold">4 ↘</span><span class="cell !h-9 text-[14px]">6</span><span class="cell !h-9 text-[14px]">85 kg</span><span class="cell !h-9 text-[14px]">2</span><span class="cell !h-9 text-[14px]">2 min</span>
+          </div>
+          <div class="mt-2.5 text-[13px] font-semibold">+ Série</div>
+        </div>
+        <div class="flex gap-4 border-t border-line px-3 py-2.5 text-[13px] text-mute"><span>Vidéo</span><span>Consigne</span><span>Biset</span><span class="ml-auto text-[#b3261e]">Supprimer</span></div>
+      </div>
+      <div class="divide-y divide-line text-[15px]">
+        <div class="flex items-center gap-2.5 py-3"><span class="num">2</span><div><b>Soulevé de terre roumain</b><div class="sum !text-[13px]">3 × 8 · 70 kg · RPE 8</div></div></div>
+        <div class="flex items-center gap-2.5 py-3"><span class="num">3</span><div><b>Leg curl assis</b><div class="sum !text-[13px]">3 × 10 · 40 kg</div></div></div>
+      </div>
+      <div class="pt-1 text-[13px] font-semibold text-mute">+ Exercice</div>
+
+      <div class="mt-6 flex items-baseline gap-2 border-b-2 border-brand pb-1.5"><span class="display text-[20px]">Finisher</span><span class="text-[13px] text-mute">fractionné · 8 tours</span></div>
+      <div class="divide-y divide-line text-[15px]">
+        <div class="flex items-center gap-2.5 py-3"><span class="num">1</span><div><b>Assault bike</b><div class="sum !text-[13px]">sprint</div></div></div>
+        <div class="flex items-center gap-2.5 py-3"><span class="num">2</span><div><b>Mountain climbers</b></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bloc" class="w-[420px] rounded-3xl bg-paper p-6">
+    <div class="text-sm text-mute">En touchant le titre d'un bloc :</div>
+    <div class="display mt-2 text-[24px]">Finisher</div>
+    <div class="mt-4 text-[13px] font-semibold text-ink2">Format</div>
+    <div class="mt-1.5 flex flex-wrap gap-1.5 text-[13px] font-semibold"><span class="rounded-full border border-line2 bg-white px-3 py-1.5">Classique</span><span class="rounded-full border border-line2 bg-white px-3 py-1.5">Circuit</span><span class="rounded-full border border-line2 bg-white px-3 py-1.5">For time</span><span class="rounded-full border border-line2 bg-white px-3 py-1.5">AMRAP</span><span class="rounded-full border border-line2 bg-white px-3 py-1.5">EMOM</span><span class="rounded-full bg-ink px-3 py-1.5 text-white">Fractionné</span></div>
+    <div class="mt-4 grid grid-cols-2 gap-3 text-[13px] font-semibold text-ink2">
+      <label>Tours<div class="cell mt-1">8</div></label><label>Effort<div class="cell mt-1">30 s</div></label>
+      <label>Récup<div class="cell mt-1">15 s</div></label><label>Entre les tours<div class="cell mt-1">1 min</div></label>
+    </div>
+    <div class="mt-5 flex justify-between text-sm"><span class="text-[#b3261e]">Supprimer le bloc</span><span class="rounded-xl bg-ink px-4 py-2 font-bold text-white">OK</span></div>
+  </div>
+</div>
+</body>
+</html>
