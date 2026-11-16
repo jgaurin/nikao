@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Dumbbell, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { BrandLogo } from '../shared/Brand.tsx';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { AccessInfo } from '../../../shared/api.ts';
@@ -11,11 +12,8 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: Re
   const { state } = useAuth();
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-10">
-      <Link to="/" className="flex items-center gap-3 self-start">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-ink">
-          <Dumbbell className="size-6" aria-hidden="true" />
-        </span>
-        <span className="display text-2xl">{state.appName}</span>
+      <Link to="/" className="self-start" aria-label={`${state.appName}, accueil`}>
+        <BrandLogo name={state.appName} className="h-10" />
       </Link>
       <div className="flex flex-col gap-2">
         <h1 className="display text-[40px]">{title}</h1>

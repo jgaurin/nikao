@@ -1,4 +1,5 @@
-import { ArrowRight, Check, Dumbbell } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import { BrandLogo } from '../shared/Brand.tsx';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../lib/auth.tsx';
@@ -14,11 +15,8 @@ const shot = (name: string) => `/landing/${name}.webp`;
 
 function Logo({ name }: { name: string }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label={`${name}, accueil`}>
-      <span className="flex size-9 items-center justify-center rounded-[10px] bg-brand text-ink">
-        <Dumbbell className="size-5" aria-hidden="true" />
-      </span>
-      <span className="display whitespace-nowrap text-[22px]">{name}</span>
+    <Link to="/" className="flex items-center" aria-label={`${name}, accueil`}>
+      <BrandLogo name={name} className="h-7 sm:h-8" />
     </Link>
   );
 }

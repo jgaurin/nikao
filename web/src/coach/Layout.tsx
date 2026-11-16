@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, Dumbbell, Layers, Library, Settings, Users } from 'lucide-react';
+import { ClipboardList, Layers, Library, Settings, Users } from 'lucide-react';
+import { BrandLogo } from '../shared/Brand.tsx';
 import { NavLink, Outlet } from 'react-router';
 import type { CoachOverview } from '../../../shared/api.ts';
 import { api } from '../lib/api.ts';
@@ -25,14 +26,9 @@ export function CoachLayout() {
   return (
     <div className="min-h-dvh lg:pl-60">
       <aside className="bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-60 lg:flex-col lg:gap-7 lg:px-4 lg:py-6">
-        <div className="flex items-center gap-2.5 px-4 py-3 lg:px-2 lg:py-0">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand text-ink">
-            <Dumbbell className="size-5" aria-hidden="true" />
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="display truncate text-xl">{state.appName}</span>
-            <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
-          </span>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:flex-col lg:items-start lg:gap-2 lg:px-2 lg:py-0">
+          <BrandLogo name={state.appName} onDark className="h-7 lg:h-9" />
+          <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
         </div>
         {/* Ordinateur : menu à gauche. */}
         <nav aria-label="Menu du coach" className="hidden flex-col gap-1 lg:flex">
