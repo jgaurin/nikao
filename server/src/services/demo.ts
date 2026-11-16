@@ -112,7 +112,16 @@ function fictionalSessions(): WorkoutContent[] {
     session({
       warmup: [row('1', '', [line('Rameur', { time: '5 min' })]), row('2', '', [line('Face pull', { reps: '15', load: 'Élastique' })])],
       main: [
-        row('4', '2 à 3 min', [line('Développé couché', { reps: '6 à 8', rpe: '8', load: '70 kg', pctRm: '~75%', tempo: '3110' })]),
+        row('', '', [
+          line('Développé couché', {
+            rows: [
+              set('ramp', { reps: '8', load: '50 kg', rest: '1 min 30' }),
+              set('top', { reps: '5', load: '80 kg', rpe: '9', tempo: '3110', rest: '3 min' }),
+              set('backoff', { reps: '8', load: '70 kg', rir: '2', tempo: '3110', rest: '2 min' }),
+              set('backoff', { reps: '8', load: '70 kg', rir: '1', tempo: '3110', rest: '2 min' }),
+            ],
+          }),
+        ], { fields: ['reps', 'load', 'rpe', 'rir', 'tempo', 'rest'] }),
         row('', '', [
           line('Développé incliné', {
             rows: [
@@ -130,7 +139,16 @@ function fictionalSessions(): WorkoutContent[] {
     session({
       warmup: [row('1', '', [line('Vélo', { time: '5 min' })]), row('1', '', [line('World greatest stretch', { reps: '5 par côté' })])],
       main: [
-        row('4', '2 à 3 min', [line('Squat', { reps: '6', rpe: '7 à 8', load: '85 kg', pctRm: '~75%', tempo: '3010' })]),
+        row('', '', [
+          line('Squat', {
+            rows: [
+              set('ramp', { reps: '5', load: '60 kg', rest: '2 min' }),
+              set('top', { reps: '4', load: '100 kg', rpe: '9', tempo: '3010', rest: '3 min' }),
+              set('backoff', { reps: '6', load: '85 kg', rir: '2', tempo: '3010', rest: '2 min 30' }),
+              set('backoff', { reps: '6', load: '85 kg', rir: '2', tempo: '3010', rest: '2 min 30' }),
+            ],
+          }),
+        ], { fields: ['reps', 'load', 'rpe', 'rir', 'tempo', 'rest'] }),
         row('3', '1 à 3 min', [line('Soulevé de terre roumain', { reps: '8 à 10', rpe: '8', load: '70 kg' })]),
         row('3', '1 à 2 min', [line('Fentes bulgares', { reps: '10 par côté', rpe: '8', load: '14 kg' })]),
         row('3', '1 à 2 min', [line('Gainage', { time: '45"' })]),
@@ -140,13 +158,26 @@ function fictionalSessions(): WorkoutContent[] {
     session({
       warmup: [row('1', '', [line('Rameur', { time: '5 min' })])],
       main: [
+        row('', '', [
+          line('Développé militaire', {
+            rows: [
+              set('ramp', { reps: '8', load: '25 kg', rest: '1 min 30' }),
+              set('top', { reps: '5', load: '42,5 kg', rpe: '9', tempo: '2010', rest: '3 min' }),
+              set('backoff', { reps: '8', load: '35 kg', rir: '2', rest: '2 min' }),
+              set('drop', { reps: 'MAX', load: '25 kg', rest: '2 min' }),
+            ],
+          }),
+        ], { fields: ['reps', 'load', 'rpe', 'rir', 'tempo', 'rest'] }),
         row('4', '2 à 3 min', [line('Tractions', { reps: '6 à 8', rpe: '8' })]),
-        row('3', '1 à 3 min', [line('Développé militaire', { reps: '8 à 10', rpe: '8', load: '35 kg' })]),
         row('3', '1 à 2 min', [line('Hip thrust', { reps: '10 à 12', rpe: '8', load: '80 kg', tempo: '2011' })]),
-        row('3', '1 à 2 min', [line('Crunch poulie', { reps: '12 à 15', rpe: '8' })]),
       ],
       cooldown: [row('', '', [line('Tapis', { time: '5 min' })])],
-    }),
+    }, newBlock('main', {
+      title: 'Finisher',
+      format: 'amrap',
+      duration: '8 min',
+      items: [row('', '', [line('Kettlebell swing', { reps: '15', load: '20 kg' })]), row('', '', [line('Pompes', { reps: '10' })]), row('', '', [line('Crunch poulie', { reps: '12' })])],
+    })),
   ];
 }
 

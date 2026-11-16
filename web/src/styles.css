@@ -3,7 +3,7 @@
 @import "@fontsource/barlow-condensed/latin-700.css";
 @import "@fontsource/barlow-condensed/latin-800.css";
 
-/* Direction artistique : encre + orange, titres condensés, couleurs de blocs reprises des fiches du coach. */
+/* Direction artistique : encre + terracotta (couleur du logo), titres condensés, couleurs de blocs reprises des fiches du coach. */
 @theme {
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -16,9 +16,11 @@
   --color-line-2: #d6d2ca;
   --color-mute: #5a5a5a;
 
-  --color-brand: #ff6a13;
-  --color-brand-dark: #b93f00;
-  --color-brand-soft: #fff1e8;
+  /* Terracotta (16/11/2026, sa demande), de la famille du cuivre de l'haltère du logo ; texte blanc dessus. */
+  --color-brand: #b85c38;
+  --color-on-brand: #ffffff;
+  --color-brand-dark: #8f4426;
+  --color-brand-soft: #f6e6dd;
 
   --color-warmup: #3d6fd6;
   --color-warmup-dark: #1f4fb0;
@@ -118,5 +120,83 @@
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ───────── Page d'accueil : apparitions, carrousel, téléphone qui flotte ───────── */
+@keyframes hero-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hero-visual {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.hero-in {
+  animation: hero-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-visual {
+  animation: hero-visual 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.float {
+  animation: float 5s ease-in-out 1.2s infinite;
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal-in {
+  opacity: 1;
+  transform: none;
+}
+.marquee {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+.marquee-track {
+  animation: marquee 55s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-in,
+  .hero-visual,
+  .float,
+  .marquee-track {
+    animation: none;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .marquee {
+    overflow-x: auto;
   }
 }

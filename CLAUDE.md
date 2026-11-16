@@ -116,6 +116,16 @@ sombres), affichés par `BrandLogo` (`web/src/shared/Brand.tsx`) à la place de 
 d'accueil, connexion / inscription, menu du coach. L'haltère est redessinée seule (cuivre sur encre) pour l'icône de
 l'app et de l'onglet (`web/public/icons/`, `favicon.svg`) : **temporaire**, en attendant une vraie icône.
 
+## Page d'accueil et couleur (16/11/2026)
+
+- **Couleur principale : terracotta** `#b85c38` (`--color-brand`), texte blanc dessus (`--color-on-brand`) ; l'orange est fini.
+- La page d'accueil (`/`) reste visible **connecté** (bouton « Mon espace » → `/espace`, qui mène à son espace).
+  **L'accueil du client est à `/accueil`** (plus à `/`). L'app installée (standalone) va directement à son espace.
+- Accueil refait (ses retours) : titre « Ton prochain programme mérite mieux qu'un PDF » sur tout le premier écran,
+  carrousel qui défile (« Pensé pour le coaching »), sections aérées qui apparaissent au défilement, phrases simples,
+  plus de points à la fin des titres. Captures de `web/public/landing` refaites sur la démo fictive (`landing-shots`).
+- Connexion / inscription : l'icône haltère seule (pas le logo texte), plus de message « Tu es client ? » à l'inscription.
+
 ## Architecture
 
 - Un seul paquet npm. `shared/` (zod, règles pures, DTO `api.ts`), `server/` (Fastify 5, Drizzle + pg,

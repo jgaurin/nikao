@@ -24,7 +24,7 @@ export function History() {
   const logs = useQuery({ queryKey: ['me', 'logs'], queryFn: () => api<LogListItem[]>('/me/logs') });
   return (
     <>
-      <ScreenHeader title="Mes séances" back="/" />
+      <ScreenHeader title="Mes séances" back="/accueil" />
       <main className="flex flex-col gap-3 px-4">
         {logs.isPending ? (
           <Spinner />
@@ -215,7 +215,7 @@ export function FormFill() {
       qc.setQueryData(key, data);
       void qc.invalidateQueries({ queryKey: ['me'] });
       toast('Merci ! Tes réponses sont envoyées.');
-      navigate('/', { replace: true });
+      navigate('/accueil', { replace: true });
     },
   });
 
@@ -226,7 +226,7 @@ export function FormFill() {
   if (form.isError || !form.data || !answers) {
     return (
       <>
-        <ScreenHeader title="Formulaire" back="/" />
+        <ScreenHeader title="Formulaire" back="/accueil" />
         <main className="px-4">
           <ErrorNote error={form.error} retry={() => form.refetch()} />
         </main>
@@ -237,7 +237,7 @@ export function FormFill() {
   if (form.data.status === 'submitted') {
     return (
       <>
-        <ScreenHeader title={form.data.name} subtitle="Tes réponses envoyées" back="/" />
+        <ScreenHeader title={form.data.name} subtitle="Tes réponses envoyées" back="/accueil" />
         <main className="flex flex-col gap-3 px-4">
           <p className="flex items-center gap-2 rounded-xl bg-ok-soft p-3 text-sm font-semibold text-ok">
             <Check className="size-5" strokeWidth={3} aria-hidden="true" />
@@ -291,7 +291,7 @@ export function FormFill() {
 
   return (
     <>
-      <ScreenHeader title={form.data.name} subtitle={saveState === 'error' ? 'Brouillon non enregistré : vérifie ta connexion' : saveState === 'saving' ? 'Enregistrement…' : 'Brouillon enregistré : tu peux finir plus tard'} back="/" />
+      <ScreenHeader title={form.data.name} subtitle={saveState === 'error' ? 'Brouillon non enregistré : vérifie ta connexion' : saveState === 'saving' ? 'Enregistrement…' : 'Brouillon enregistré : tu peux finir plus tard'} back="/accueil" />
       <main className="flex flex-col gap-5 px-4 pb-28">
         {form.data.message && index === 0 && <p className="rounded-xl bg-soft p-3.5 text-ink-2">« {form.data.message} »</p>}
         <div className="flex flex-col gap-2">
@@ -470,7 +470,7 @@ export function Profile() {
 
   return (
     <>
-      <ScreenHeader title="Mon profil" subtitle={home.data ? `Suivi par ${home.data.coachFirstName}` : undefined} back="/" />
+      <ScreenHeader title="Mon profil" subtitle={home.data ? `Suivi par ${home.data.coachFirstName}` : undefined} back="/accueil" />
       <main className="flex flex-col gap-4 px-4">
         <InstallCard />
 

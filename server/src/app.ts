@@ -129,7 +129,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       short_name: config.APP_NAME.slice(0, 12),
       description: 'Ton programme, tes séances et tes progrès, avec ton coach.',
       lang: 'fr',
-      start_url: '/',
+      start_url: '/espace',
       scope: '/',
       display: 'standalone',
       orientation: 'portrait',

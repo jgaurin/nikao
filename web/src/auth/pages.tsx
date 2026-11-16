@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
-import { BrandLogo } from '../shared/Brand.tsx';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { AccessInfo } from '../../../shared/api.ts';
@@ -13,7 +12,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: Re
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-10">
       <Link to="/" className="self-start" aria-label={`${state.appName}, accueil`}>
-        <BrandLogo name={state.appName} className="h-10" />
+        <img src="/icons/favicon.svg" alt={state.appName} width={56} height={56} className="size-14 rounded-2xl" />
       </Link>
       <div className="flex flex-col gap-2">
         <h1 className="display text-[40px]">{title}</h1>
@@ -158,9 +157,6 @@ export function Signup() {
 
   return (
     <AuthShell title="Ton espace coach" subtitle="Gratuit pendant le lancement. Ta bibliothèque d'exercices et tes formulaires de bilan sont prêts dès la création.">
-      <p className="rounded-xl bg-warmup-soft p-3.5 text-sm text-warmup-dark">
-        <strong>Tu es client ?</strong> Ne crée pas de compte ici : ton coach t'envoie un lien pour rejoindre son espace.
-      </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Prénom">
@@ -221,7 +217,7 @@ export function Access() {
     if (user) await logout({ stay: true });
     await api(`/auth/access/${token}`, { body: invite ? { email: address, password, consent } : { password } });
     await refresh();
-    navigate('/', { replace: true });
+    navigate('/espace', { replace: true });
   });
 
   if (info.isPending) {

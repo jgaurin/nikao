@@ -9,7 +9,7 @@ type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-brand text-ink hover:brightness-95 active:brightness-90',
+  primary: 'bg-brand text-on-brand hover:brightness-95 active:brightness-90',
   dark: 'bg-ink text-white hover:bg-ink-2',
   outline: 'border border-line-2 bg-white text-ink hover:bg-soft',
   ghost: 'text-ink hover:bg-soft',

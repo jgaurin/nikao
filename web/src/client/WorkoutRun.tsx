@@ -450,7 +450,7 @@ export function WorkoutRun() {
     return (
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-5">
         <ErrorNote error={home.error ?? new Error('Cette séance est introuvable.')} retry={home.isError ? () => home.refetch() : undefined} />
-        <Button onClick={() => navigate('/')}>Retour à l'accueil</Button>
+        <Button onClick={() => navigate('/accueil')}>Retour à l'accueil</Button>
       </div>
     );
   }
@@ -458,7 +458,7 @@ export function WorkoutRun() {
     return (
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-5">
         {steps.length === 0 ? <p className="text-mute">{home.data.coachFirstName} n'a pas encore rempli cette séance.</p> : <Spinner label="Préparation de la séance…" />}
-        <Button onClick={() => navigate('/')}>Retour à l'accueil</Button>
+        <Button onClick={() => navigate('/accueil')}>Retour à l'accueil</Button>
       </div>
     );
   }
@@ -561,7 +561,7 @@ export function WorkoutRun() {
   return (
     <div className="mx-auto flex h-dvh w-full max-w-xl flex-col bg-paper">
       <header className="flex shrink-0 items-center gap-2.5 bg-ink px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white">
-        <button type="button" onClick={() => navigate('/')} aria-label="Quitter la séance (tout est gardé)" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-2">
+        <button type="button" onClick={() => navigate('/accueil')} aria-label="Quitter la séance (tout est gardé)" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ink-2">
           <X className="size-5" aria-hidden="true" />
         </button>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -647,7 +647,7 @@ export function WorkoutRun() {
                 <Minus className="size-6" aria-hidden="true" />
               </button>
               <span className="display flex-1 text-center text-[56px] leading-none tabular-nums">{progress.done}</span>
-              <button type="button" aria-label="Un tour de plus" onClick={() => validate(progress.done, false)} className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-ink active:brightness-90">
+              <button type="button" aria-label="Un tour de plus" onClick={() => validate(progress.done, false)} className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand active:brightness-90">
                 <Plus className="size-6" aria-hidden="true" />
               </button>
             </div>
@@ -664,14 +664,14 @@ export function WorkoutRun() {
                 const text = roundText(i, isDone);
                 return (
                   <button key={i} type="button" disabled={!isDone && !(step.circuit && isActive)} onClick={() => (isDone ? reopen(i) : validate(i))} aria-label={isDone ? `${word} ${i + 1} : ${text}. Appuie pour corriger` : step.circuit && isActive ? `Valider le tour ${i + 1}` : `${word} ${i + 1} à faire`} className={cx('flex min-h-12 items-center gap-2.5 rounded-2xl border bg-white px-3.5 text-left disabled:opacity-70', step.circuit && isActive ? 'border-2 border-ink' : 'border-line')}>
-                    <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold', isDone ? 'bg-ok-soft text-ok' : step.circuit && isActive ? 'bg-brand text-ink' : 'bg-soft text-ink-2')}>
+                    <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold', isDone ? 'bg-ok-soft text-ok' : step.circuit && isActive ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
                       {isDone ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                     </span>
-                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 font-bold">
+                    <span className="flex shrink-0 flex-col items-start gap-0.5 whitespace-nowrap font-bold">
                       {word} {i + 1}
                       {tag && <SetTagBadge tag={tag} />}
                     </span>
-                    <span className={cx('text-right text-sm font-semibold tabular-nums', isDone ? 'text-ok' : step.circuit && isActive ? 'text-ink' : 'text-mute')}>
+                    <span className={cx('min-w-0 flex-1 text-right text-sm font-semibold tabular-nums', isDone ? 'text-ok' : step.circuit && isActive ? 'text-ink' : 'text-mute')}>
                       {step.circuit && isActive ? 'Valider le tour' : text}
                       {lines.length > 1 && isDone && !step.circuit ? ' …' : ''}
                     </span>
@@ -681,7 +681,7 @@ export function WorkoutRun() {
               return (
                 <div key={i} className="flex flex-col gap-3.5 rounded-2xl border-2 border-ink bg-white p-3.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-extrabold">
+                    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-extrabold text-on-brand">
                       {i + 1}
                     </span>
                     <span className="font-bold">
@@ -726,7 +726,7 @@ export function WorkoutRun() {
 
                   {lines.some((l) => isCounted(setPlan(item, l, i))) && <RpePicker value={rpeOf(i)} onChange={(v) => update((draft) => lines.forEach((line) => void (entryOf(draft, item, line, i).rpe = v)))} />}
 
-                  <button type="button" onClick={() => validate(i)} className="flex min-h-[54px] items-center justify-center gap-2 rounded-xl bg-brand text-base font-extrabold text-ink active:brightness-90">
+                  <button type="button" onClick={() => validate(i)} className="flex min-h-[54px] items-center justify-center gap-2 rounded-xl bg-brand text-base font-extrabold text-on-brand active:brightness-90">
                     <Check className="size-5" strokeWidth={3} aria-hidden="true" />
                     {lines.some((l) => isCounted(setPlan(item, l, i))) ? `Valider la série ${i + 1}` : `Fait`}
                   </button>

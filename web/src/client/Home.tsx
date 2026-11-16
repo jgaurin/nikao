@@ -11,7 +11,7 @@ import { Avatar, Card, EmptyState, ErrorNote, Spinner } from '../ui.tsx';
 import { defaultWeek, sessionName, sessionState, useHome } from './data.ts';
 
 const NAV = [
-  { to: '/', end: true, label: 'Accueil', icon: House },
+  { to: '/accueil', end: true, label: 'Accueil', icon: House },
   { to: '/progres', label: 'Progrès', icon: ChartLine },
   { to: '/infos', label: 'Infos', icon: Info },
 ];
@@ -112,7 +112,7 @@ export function SessionRow({ workout, highlight, after }: { workout: MyWorkout; 
     return (
       <div className="flex flex-col gap-3 rounded-2xl bg-ink p-3.5 text-white">
         <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-extrabold text-ink">
+          <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-extrabold text-on-brand">
             {workout.position}
           </span>
           <span className="flex min-w-0 flex-col">
@@ -124,7 +124,7 @@ export function SessionRow({ workout, highlight, after }: { workout: MyWorkout; 
           </span>
         </div>
         <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Link to={`${to}/go`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-ink">
+          <Link to={`${to}/go`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-on-brand">
             <Play className="size-4 fill-current" aria-hidden="true" />
             {state === 'in_progress' ? 'Reprendre la séance' : 'Commencer la séance'}
           </Link>
@@ -138,7 +138,7 @@ export function SessionRow({ workout, highlight, after }: { workout: MyWorkout; 
 
   return (
     <Link to={to} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-3.5 py-3 transition active:bg-soft">
-      <span aria-hidden="true" className={cx('flex size-9 shrink-0 items-center justify-center rounded-full font-bold', state === 'done' ? 'bg-ok-soft text-ok' : state === 'in_progress' ? 'bg-brand text-ink' : 'bg-soft text-ink-2')}>
+      <span aria-hidden="true" className={cx('flex size-9 shrink-0 items-center justify-center rounded-full font-bold', state === 'done' ? 'bg-ok-soft text-ok' : state === 'in_progress' ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
         {state === 'done' ? <Check className="size-[18px]" strokeWidth={3} /> : workout.position}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -216,17 +216,17 @@ function ProgramBlock({ home }: { home: MyHome }) {
 
   return (
     <>
-      <section aria-label="Ta semaine" className="flex flex-col gap-3 rounded-[20px] bg-brand p-4 text-ink">
+      <section aria-label="Ta semaine" className="flex flex-col gap-3 rounded-[20px] bg-brand p-4 text-on-brand">
         <div className="flex items-end justify-between gap-2">
           <span className="display text-[52px] leading-[0.9]">
             SEM {week.position}
             <span className="ml-1 text-[26px] opacity-60">/ {program.weeksCount}</span>
           </span>
           <div className="flex items-center gap-1">
-            <button type="button" aria-label="Semaine précédente" disabled={index === 0} onClick={() => setWeekId(program.weeks[index - 1].id)} className="flex size-10 items-center justify-center rounded-xl bg-white/35 disabled:opacity-35">
+            <button type="button" aria-label="Semaine précédente" disabled={index === 0} onClick={() => setWeekId(program.weeks[index - 1].id)} className="flex size-10 items-center justify-center rounded-xl bg-black/15 disabled:opacity-35">
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>
-            <button type="button" aria-label="Semaine suivante" disabled={index === program.weeks.length - 1} onClick={() => setWeekId(program.weeks[index + 1].id)} className="flex size-10 items-center justify-center rounded-xl bg-white/35 disabled:opacity-35">
+            <button type="button" aria-label="Semaine suivante" disabled={index === program.weeks.length - 1} onClick={() => setWeekId(program.weeks[index + 1].id)} className="flex size-10 items-center justify-center rounded-xl bg-black/15 disabled:opacity-35">
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
           </div>
@@ -235,7 +235,7 @@ function ProgramBlock({ home }: { home: MyHome }) {
           {program.title} · du {formatDayMonth(week.from)} au {formatDayMonth(week.to)}
         </span>
         <WeekProgress week={week} />
-        {week.note && <p className="rounded-xl bg-white/45 px-3 py-2 text-sm font-medium">{week.note}</p>}
+        {week.note && <p className="rounded-xl bg-black/15 px-3 py-2 text-sm font-medium">{week.note}</p>}
       </section>
 
       <section aria-label="Tes séances" className="flex flex-col gap-2">

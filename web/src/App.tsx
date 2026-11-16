@@ -17,7 +17,7 @@ import { useAuth } from './lib/auth.tsx';
 import { Landing } from './public/Landing.tsx';
 import { Conditions, LegalNotice } from './public/Legal.tsx';
 
-const homeOf = (role: Role): string => (role === 'coach' ? '/coach' : '/');
+const homeOf = (role: Role): string => (role === 'coach' ? '/coach' : '/accueil');
 
 /** Page réservée à un rôle : sinon, direction la connexion ou l'espace de la personne. */
 function Protected({ role, children }: { role: Role; children: ReactNode }) {
@@ -33,16 +33,28 @@ const isInstalledApp = (): boolean =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 /**
- * La racine du site : la page d'accueil publique pour un visiteur, l'espace de chacun une fois connecté.
- * Depuis l'app installée, un visiteur (session expirée) va directement à la connexion.
+ * La racine du site : la page d'accueil publique, pour tout le monde (connecté ou non : un bouton « Mon espace »
+ * y mène à son espace). Depuis l'app installée sur le téléphone, on va directement à son espace (ou à la connexion).
  */
 function RootGate() {
   const { state, user } = useAuth();
-  const { pathname } = useLocation();
-  if (user?.role === 'coach') return <Navigate to="/coach" replace />;
-  if (user) return <ClientLayout />;
-  if (pathname !== '/' || isInstalledApp()) return <Navigate to={state.needsSetup ? '/installation' : '/connexion'} replace />;
+  if (isInstalledApp()) return <Navigate to={user ? homeOf(user.role) : state.needsSetup ? '/installation' : '/connexion'} replace />;
   return <Landing />;
+}
+
+/** L'espace du client (accueil, séances, progrès…) : réservé aux clients connectés. */
+function ClientGate() {
+  const { state, user } = useAuth();
+  const location = useLocation();
+  if (!user) return <Navigate to={state.needsSetup ? '/installation' : '/connexion'} replace state={{ from: location.pathname }} />;
+  if (user.role === 'coach') return <Navigate to="/coach" replace />;
+  return <ClientLayout />;
+}
+
+/** « Mon espace » : l'espace de la personne connectée, sinon la connexion. */
+function SpaceRedirect() {
+  const { user } = useAuth();
+  return <Navigate to={user ? homeOf(user.role) : '/connexion'} replace />;
 }
 
 /** Une nouvelle version de l'app est prête : on propose de recharger, sans jamais interrompre une séance. */
@@ -60,7 +72,7 @@ function UpdateBanner() {
   return (
     <div role="status" className="fixed inset-x-0 top-0 z-50 flex items-center justify-center gap-3 bg-ink px-4 py-2 text-sm font-semibold text-white">
       Une nouvelle version de l'app est prête.
-      <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-brand px-3 py-1.5 font-bold text-ink">
+      <button type="button" onClick={() => window.location.reload()} className="rounded-lg bg-brand px-3 py-1.5 font-bold text-on-brand">
         Recharger
       </button>
     </div>
@@ -129,9 +141,11 @@ export function App() {
             </Protected>
           }
         />
-        <Route path="/" element={<RootGate />}>
-          <Route index element={<Home />} />
-          <Route path="programme" element={<Navigate to="/" replace />} />
+        <Route path="/" element={<RootGate />} />
+        <Route path="/espace" element={<SpaceRedirect />} />
+        <Route element={<ClientGate />}>
+          <Route path="accueil" element={<Home />} />
+          <Route path="programme" element={<Navigate to="/accueil" replace />} />
           <Route path="seance/:workoutId" element={<WorkoutPreview />} />
           <Route path="historique" element={<History />} />
           <Route path="historique/:logId" element={<MyLog />} />

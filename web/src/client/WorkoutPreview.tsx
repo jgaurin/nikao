@@ -263,7 +263,7 @@ export function WorkoutPreview() {
   if (!home.data || !found) {
     return (
       <>
-        <ScreenHeader title="Séance" back="/" />
+        <ScreenHeader title="Séance" back="/accueil" />
         <main className="px-4">{home.isError ? <ErrorNote error={home.error} retry={() => home.refetch()} /> : <EmptyState title="Séance introuvable">Elle a peut-être été retirée de ton programme. Reviens à l'accueil pour voir tes séances.</EmptyState>}</main>
       </>
     );
@@ -279,7 +279,7 @@ export function WorkoutPreview() {
       await api(`/me/workouts/${workout.id}/log`, { method: 'DELETE' });
       removeLocal(workout.id);
       void home.refetch();
-      navigate('/', { replace: true });
+      navigate('/accueil', { replace: true });
     } catch (err) {
       toast(errorMessage(err), 'error');
     }
@@ -288,7 +288,7 @@ export function WorkoutPreview() {
   if (state === 'done') {
     return (
       <>
-        <ScreenHeader title={sessionName(workout)} subtitle={`Semaine ${week.position} · ${formatDayMonth(week.from)} au ${formatDayMonth(week.to)}`} back="/" />
+        <ScreenHeader title={sessionName(workout)} subtitle={`Semaine ${week.position} · ${formatDayMonth(week.from)} au ${formatDayMonth(week.to)}`} back="/accueil" />
         <main className="flex flex-col gap-4 px-4 pb-28">
           <DoneSession workout={workout} local={local} unit={home.data.unit} />
         </main>
@@ -298,7 +298,7 @@ export function WorkoutPreview() {
 
   return (
     <>
-      <ScreenHeader title={sessionName(workout)} subtitle={`Semaine ${week.position} · ${formatDayMonth(week.from)} au ${formatDayMonth(week.to)}`} back="/" />
+      <ScreenHeader title={sessionName(workout)} subtitle={`Semaine ${week.position} · ${formatDayMonth(week.from)} au ${formatDayMonth(week.to)}`} back="/accueil" />
       <main className="flex flex-col gap-4 px-4 pb-28">
         {before && (
           <p className="rounded-xl bg-rest-soft p-3.5 text-sm text-rest-dark">
@@ -358,7 +358,7 @@ export function WorkoutPreview() {
 
       {state !== 'empty' && (
         <div className="fixed inset-x-0 bottom-[76px] z-20 mx-auto max-w-xl border-t border-line bg-paper/95 px-4 py-2 backdrop-blur">
-          <Link to="go" className={cx('flex min-h-[54px] items-center justify-center gap-2 rounded-2xl text-base font-extrabold shadow-lg', before ? 'border border-line-2 bg-white text-ink' : 'bg-brand text-ink')}>
+          <Link to="go" className={cx('flex min-h-[54px] items-center justify-center gap-2 rounded-2xl text-base font-extrabold shadow-lg', before ? 'border border-line-2 bg-white text-ink' : 'bg-brand text-on-brand')}>
             <Play className="size-4 fill-current" aria-hidden="true" />
             {state === 'in_progress' ? 'Reprendre la séance' : before ? 'Commencer quand même' : 'Commencer la séance'}
           </Link>

@@ -513,7 +513,7 @@ export function ProgramEditor() {
                 aria-label={`Semaine ${w.position}, ${status}`}
                 title={`Semaine ${w.position} · ${status}`}
                 onClick={() => setWeekId(w.id)}
-                className={cx('relative flex size-11 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold transition', on ? 'bg-brand text-ink' : 'bg-white/10 text-white hover:bg-white/20')}
+                className={cx('relative flex size-11 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold transition', on ? 'bg-brand text-on-brand' : 'bg-white/10 text-white hover:bg-white/20')}
               >
                 {w.position}
                 {(w.publishedAt || ready) && <span aria-hidden="true" className={cx('absolute bottom-1.5 size-1.5 rounded-full', w.publishedAt ? 'bg-drop' : on ? 'bg-ink' : 'bg-brand')} />}

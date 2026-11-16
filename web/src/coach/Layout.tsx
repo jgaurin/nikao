@@ -44,7 +44,7 @@ export function CoachLayout() {
                   <Icon className={cx('size-[18px]', isActive && 'text-brand')} aria-hidden="true" />
                   {label}
                   {to === '/coach' && todo > 0 && (
-                    <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-ink" aria-label={`${todo} à traiter`}>
+                    <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand" aria-label={`${todo} à traiter`}>
                       {todo}
                     </span>
                   )}
@@ -63,7 +63,7 @@ export function CoachLayout() {
               <Icon className="size-[22px]" aria-hidden="true" />
               {label}
               {to === '/coach' && todo > 0 && (
-                <span className="absolute right-[18%] top-0.5 rounded-full bg-brand px-1.5 text-[11px] font-bold text-ink" aria-label={`${todo} à traiter`}>
+                <span className="absolute right-[18%] top-0.5 rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand" aria-label={`${todo} à traiter`}>
                   {todo}
                 </span>
               )}
