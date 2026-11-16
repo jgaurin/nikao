@@ -486,14 +486,13 @@ type RowProps = {
   onToggle: () => void;
   update: (fn: (item: WorkoutItem) => void) => void;
   remove: () => void;
-  duplicate: () => void;
   move: (delta: number) => void;
   addToSuperset: () => void;
   openMedia: (line: WorkoutLine) => void;
   dragProps: { onGrip: () => void };
 };
 
-function ExerciseRow({ item, block, library, open, first, last, onToggle, update, remove, duplicate, move, addToSuperset, openMedia, dragProps }: RowProps) {
+function ExerciseRow({ item, block, library, open, first, last, onToggle, update, remove, move, addToSuperset, openMedia, dragProps }: RowProps) {
   const [noteOpen, setNoteOpen] = useState(false);
   const known = (line: WorkoutLine) => library.find((e) => (line.exerciseId && e.id === line.exerciseId) || e.name.toLowerCase() === line.name.trim().toLowerCase());
   const lines = item.lines;
@@ -524,6 +523,17 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       for (const l of it.lines) {
         if (k !== 'rest') l[k] = '';
         for (const r of l.rows ?? []) r[k] = '';
+      }
+    });
+
+  const action = 'inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft';
+  /** Une série de plus, sur le modèle de la dernière (après une top set : une back off). */
+  const addSet = () =>
+    update((it) => {
+      for (const l of it.lines) {
+        const list = (l.rows ??= []);
+        const prev = list[list.length - 1];
+        list.push(newSetRow(prev ? { ...prev, id: uid(), tag: prev.tag === 'top' ? 'backoff' : prev.tag } : {}));
       }
     });
 
@@ -601,27 +611,13 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
             />
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            update((it) => {
-              const list = (it.lines[li].rows ??= []);
-              const prev = list[list.length - 1];
-              list.push(newSetRow(prev ? { ...prev, id: uid(), tag: prev.tag === 'top' ? 'backoff' : prev.tag } : {}));
-            })
-          }
-          className="flex h-9 w-fit items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-          Série
-        </button>
       </div>
     );
   };
 
   return (
     <div className="relative rounded-2xl bg-white ring-2 ring-ink">
-      <div className="flex flex-wrap items-center gap-2 px-2.5 pt-2.5 sm:flex-nowrap sm:gap-3 sm:px-3">
+      <div onClick={(e) => e.target === e.currentTarget && onToggle()} title="Replier" className="flex cursor-pointer items-center gap-2 px-2.5 pt-2.5 sm:gap-3 sm:px-3">
         <span onPointerDown={dragProps.onGrip} className="hidden cursor-grab text-line-2 hover:text-mute sm:block" title="Glisser pour déplacer">
           <GripVertical className="size-4" aria-hidden="true" />
         </span>
@@ -637,18 +633,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           maxLength={120}
           className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-[17px] font-bold hover:border-line-2 focus:border-ink focus:outline-none"
         />
-        <div className="flex shrink-0 items-center max-sm:w-full max-sm:justify-end max-sm:border-b max-sm:border-line max-sm:pb-1.5">
-          <IconBtn label="Consigne" onClick={() => setNoteOpen(true)} className={cx((noteOpen || item.note) && 'bg-soft')}>
-            <MessageSquareText className="size-[18px]" aria-hidden="true" />
-          </IconBtn>
-          {lines.length < 4 && !circuit && (
-            <IconBtn label="Biset : enchaîner un exercice" onClick={addToSuperset}>
-              <Link2 className="size-[18px]" aria-hidden="true" />
-            </IconBtn>
-          )}
-          <IconBtn label="Dupliquer" onClick={duplicate} className="max-sm:hidden">
-            <Copy className="size-[18px]" aria-hidden="true" />
-          </IconBtn>
+        <div className="flex shrink-0 items-center">
           <IconBtn label="Monter" onClick={() => move(-1)} className={cx('sm:hidden', first && 'pointer-events-none opacity-25')}>
             <ArrowUp className="size-[18px]" aria-hidden="true" />
           </IconBtn>
@@ -657,9 +642,6 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           </IconBtn>
           <IconBtn label={`Supprimer ${name}`} danger onClick={remove}>
             <Trash2 className="size-[18px]" aria-hidden="true" />
-          </IconBtn>
-          <IconBtn label="Replier" onClick={onToggle}>
-            <ChevronUp className="size-[18px]" aria-hidden="true" />
           </IconBtn>
         </div>
       </div>
@@ -696,6 +678,26 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
               {tableFor(line, li)}
             </div>
           ))}
+        </div>
+        <div className="-ml-2 flex flex-wrap gap-1">
+          {!circuit && (
+            <button type="button" onClick={addSet} className={action}>
+              <Plus className="size-4" aria-hidden="true" />
+              Série
+            </button>
+          )}
+          {!item.note && !noteOpen && (
+            <button type="button" onClick={() => setNoteOpen(true)} className={action}>
+              <Plus className="size-4" aria-hidden="true" />
+              Consigne
+            </button>
+          )}
+          {lines.length < 4 && !circuit && (
+            <button type="button" onClick={addToSuperset} className={action}>
+              <Plus className="size-4" aria-hidden="true" />
+              Enchaîner un exercice (biset)
+            </button>
+          )}
         </div>
         {lines.length > 1 && !circuit && (
           <label className="flex items-center gap-2 text-[13px] font-semibold text-mute">
@@ -832,17 +834,6 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
                     onToggle={() => setOpenId(openId === item.id ? null : item.id)}
                     update={(fn) => mutate((d) => fn(d.blocks[bi].items[i]))}
                     remove={() => mutate((d) => void d.blocks[bi].items.splice(i, 1))}
-                    duplicate={() =>
-                      mutate((d) => {
-                        const copy = structuredClone(d.blocks[bi].items[i]);
-                        copy.id = uid();
-                        for (const l of copy.lines) {
-                          l.id = uid();
-                          for (const r of l.rows ?? []) r.id = uid();
-                        }
-                        d.blocks[bi].items.splice(i + 1, 0, copy);
-                      })
-                    }
                     move={(delta) => moveItem({ bi, i }, { bi, i: delta > 0 ? i + 2 : i - 1 })}
                     addToSuperset={() => setAdding({ bi, superset: item.id })}
                     openMedia={(line) => setMedia({ name: line.name, known: library.find((e) => (line.exerciseId && e.id === line.exerciseId) || e.name.toLowerCase() === line.name.trim().toLowerCase()) })}

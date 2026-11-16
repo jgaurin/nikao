@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CircleAlert, Copy, CopyPlus, Download, Layers, LoaderCircle, Plus, Send, Trash2, Undo2 } from 'lucide-react';
+import { Check, CircleAlert, CopyPlus, FolderInput, Layers, LoaderCircle, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ProgramDto, ProgramSummary, WeekDto, WorkoutDto } from '../../../shared/api.ts';
@@ -464,15 +464,6 @@ export function ProgramEditor() {
     });
   };
 
-  /** Duplique la séance ouverte en une nouvelle séance de la même semaine. */
-  const duplicateWorkout = () =>
-    action.mutate(async () => {
-      const { id } = await api<{ id: string }>(`/coach/weeks/${week.id}/workouts`, { body: {} });
-      await api(`/coach/workouts/${id}`, { method: 'PUT', body: { title: draft?.title ?? workout.title, content: { blocks: content.blocks.map(cloneBlock) } } });
-      setSlot(week.workouts.length + 1);
-      toast('Séance dupliquée.');
-    });
-
   const icon = 'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-ink-2 hover:bg-soft disabled:opacity-30';
   const sessionName = (w: WorkoutDto) => (drafts[w.id]?.title ?? w.title) || `Séance ${w.position}`;
   const back = program.clientId ? `/coach/clients/${program.clientId}` : '/coach/modeles';
@@ -538,7 +529,6 @@ export function ProgramEditor() {
                   )}
                 >
                   {w.position}
-                  {(st === 'sent' || st === 'ready') && <span aria-hidden="true" className={cx('absolute bottom-1 size-1.5 rounded-full', st === 'sent' ? 'bg-warmup' : 'bg-brand')} />}
                 </button>
               );
             })}
@@ -546,12 +536,6 @@ export function ProgramEditor() {
               <Plus className="size-4" aria-hidden="true" />
             </button>
           </nav>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mute">
-            <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-ok" />faite</span>
-            {!isTemplate && <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-warmup" />envoyée</span>}
-            {!isTemplate && <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-brand" />à envoyer</span>}
-            <span className="flex items-center gap-1"><span className="size-2 rounded-full border border-dashed border-mute" />vide</span>
-          </div>
         </div>
 
         <div className="flex flex-col gap-3 border-t border-line p-4">
@@ -573,14 +557,37 @@ export function ProgramEditor() {
             {week.workouts.map((w) => {
               const on = w.id === workout.id;
               const count = drafts[w.id] ? countItems(drafts[w.id].content) : w.itemCount;
+              const circle = (
+                <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-ink text-white' : 'bg-soft text-ink-2')}>
+                  {w.logStatus === 'done' ? <Check className="size-4" strokeWidth={3} /> : w.position}
+                </span>
+              );
+              const detail = <span className="truncate text-[12px] text-mute">{w.logStatus === 'done' ? 'faite' : w.logStatus === 'in_progress' ? 'en cours' : count ? `${count} exercice${count > 1 ? 's' : ''}` : 'vide'}</span>;
+              // La séance ouverte : son nom se modifie ici même.
+              if (on) {
+                return (
+                  <div key={w.id} role="tab" aria-selected className="flex min-w-[170px] shrink-0 items-center gap-2.5 rounded-xl bg-soft px-2.5 py-1.5 ring-1 ring-line-2 lg:min-w-0">
+                    {circle}
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <input
+                        value={draft?.title ?? workout.title}
+                        onChange={(e) => edit(workout, { title: e.target.value })}
+                        placeholder={`Séance ${w.position}`}
+                        aria-label="Nom de la séance"
+                        maxLength={80}
+                        className="-mx-1 w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[14px] font-semibold placeholder:text-ink hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none focus:placeholder:text-mute"
+                      />
+                      {detail}
+                    </span>
+                  </div>
+                );
+              }
               return (
-                <button key={w.id} type="button" role="tab" aria-selected={on} onClick={() => setSlot(w.position)} className={cx('flex min-w-[150px] shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition lg:min-w-0', on ? 'bg-soft ring-1 ring-line-2' : 'hover:bg-paper')}>
-                  <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-ink text-white' : 'bg-soft text-ink-2')}>
-                    {w.logStatus === 'done' ? <Check className="size-4" strokeWidth={3} /> : w.position}
-                  </span>
+                <button key={w.id} type="button" role="tab" aria-selected={false} onClick={() => setSlot(w.position)} className="flex min-w-[150px] shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-paper lg:min-w-0">
+                  {circle}
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-[14px] font-semibold">{sessionName(w)}</span>
-                    <span className="truncate text-[12px] text-mute">{w.logStatus === 'done' ? 'faite' : w.logStatus === 'in_progress' ? 'en cours' : count ? `${count} exercice${count > 1 ? 's' : ''}` : 'vide'}</span>
+                    {detail}
                   </span>
                 </button>
               );
@@ -622,28 +629,14 @@ export function ProgramEditor() {
       {/* ── La séance ── */}
       <section aria-label={sessionName(workout)} className="flex min-w-0 flex-col">
         <header className="flex items-center gap-2 border-b border-line bg-white px-4 py-3 sm:px-8 lg:sticky lg:top-0 lg:z-20">
-          <span className="shrink-0 text-[13px] font-semibold text-mute max-sm:hidden">
-            S{week.position} · Séance {workout.position}
-          </span>
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">Nom de la séance</span>
-            <input
-              value={draft?.title ?? workout.title}
-              onChange={(e) => edit(workout, { title: e.target.value })}
-              placeholder="Nommer la séance"
-              maxLength={80}
-              className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-[18px] font-bold placeholder:font-normal placeholder:text-mute hover:border-line-2 focus:border-ink focus:outline-none"
-            />
-          </label>
           <SaveBadge state={state} onRetry={() => void retry()} />
+          <span className="flex-1" />
           {workout.logStatus === null && (
-            <button type="button" onClick={() => setImporting(true)} aria-label="Importer" title="Importer une séance ou un morceau" className={icon}>
-              <Download className="size-[18px]" aria-hidden="true" />
-            </button>
+            <Button size="sm" onClick={() => setImporting(true)} title="Importer une séance entière ou un morceau">
+              <FolderInput className="size-4" aria-hidden="true" />
+              Importer
+            </Button>
           )}
-          <button type="button" onClick={duplicateWorkout} disabled={action.isPending || week.workouts.length >= 14} aria-label="Dupliquer la séance" title="Dupliquer la séance" className={icon}>
-            <Copy className="size-[18px]" aria-hidden="true" />
-          </button>
           {week.workouts.length > 1 && workout.logStatus === null && (
             <button type="button" onClick={removeWorkout} aria-label={`Supprimer la séance ${workout.position}`} title="Supprimer la séance" className={cx(icon, 'hover:text-danger')}>
               <Trash2 className="size-[18px]" aria-hidden="true" />
