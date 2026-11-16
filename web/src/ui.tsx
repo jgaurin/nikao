@@ -1,5 +1,5 @@
 import { Ellipsis, LoaderCircle, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { cx } from './lib/format.ts';
 
@@ -320,16 +320,32 @@ export type MenuAction = { label: string; icon?: ReactNode; onClick: () => void;
 export function ActionMenu({ label = "Plus d'actions", actions, className, trigger, triggerClass }: { label?: string; actions: MenuAction[]; className?: string; trigger?: ReactNode; triggerClass?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  // La liste est placée par rapport à l'écran : jamais rognée par un tableau qui défile ou une carte, ouverte vers le haut
+  // s'il n'y a pas la place en bas.
+  const [place, setPlace] = useState<CSSProperties>({});
   useEffect(() => {
     if (!open) return;
+    const r = root.current?.getBoundingClientRect();
+    if (r) {
+      const width = Math.min(288, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(trigger ? r.left : r.right - width, window.innerWidth - width - 8));
+      const room = window.innerHeight - r.bottom;
+      setPlace(room < 320 && r.top > room ? { left, width, bottom: window.innerHeight - r.top + 6 } : { left, width, top: r.bottom + 6 });
+    }
     const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const close = (e: Event) => !(e.target instanceof Node && root.current?.contains(e.target)) && setOpen(false);
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', close);
+    window.addEventListener('scroll', close, true);
     return () => {
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', close, true);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const visible = actions.filter((a) => !a.hidden);
   if (!visible.length) return null;
@@ -345,7 +361,7 @@ export function ActionMenu({ label = "Plus d'actions", actions, className, trigg
         </button>
       )}
       {open && (
-        <div role="menu" className={cx('animate-pop absolute top-full z-40 mt-1.5 flex w-72 max-w-[calc(100vw-2rem)] flex-col rounded-xl border border-line-2 bg-white p-1.5 shadow-xl', trigger ? 'left-0' : 'right-0')}>
+        <div role="menu" style={place} className="animate-pop fixed z-50 flex max-h-[60vh] flex-col overflow-y-auto rounded-xl border border-line-2 bg-white p-1.5 shadow-xl">
           {visible.map((a) => (
             <button
               key={a.label}

@@ -22,20 +22,18 @@ export function CoachLayout() {
   const user = useUser();
   const overview = useQuery(overviewQuery);
   const todo = overview.data?.inbox.length ?? 0;
-  // Dans un programme, le menu se réduit à ses icônes : toute la largeur va à la construction des séances.
-  const compact = useMatch('/coach/programmes/:programId') !== null;
+  // Sur ordinateur, le menu tient en icônes (son choix, 16/11) ; dans un programme, toute la largeur va aux séances.
+  const program = useMatch('/coach/programmes/:programId') !== null;
+  const compact = true;
 
   return (
-    <div className={cx('min-h-dvh', compact ? 'lg:pl-16' : 'lg:pl-60')}>
-      <aside className={cx('bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:flex-col lg:py-6', compact ? 'max-lg:hidden lg:w-16 lg:items-center lg:gap-5 lg:px-2' : 'lg:w-60 lg:gap-7 lg:px-4')}>
-        {compact ? (
-          <img src="/icons/favicon.svg" alt={state.appName} className="size-10 rounded-xl" />
-        ) : (
-          <div className="flex items-center justify-between gap-3 px-4 py-3 lg:flex-col lg:items-start lg:gap-2 lg:px-2 lg:py-0">
-            <BrandLogo name={state.appName} onDark />
-            <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
-          </div>
-        )}
+    <div className="min-h-dvh lg:pl-16">
+      <aside className={cx('bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-16 lg:flex-col lg:items-center lg:gap-5 lg:px-2 lg:py-6', program && 'max-lg:hidden')}>
+        <img src="/icons/favicon.svg" alt={state.appName} className="hidden size-10 rounded-xl lg:block" />
+        <div className="flex items-center justify-between gap-3 px-4 py-3 lg:hidden">
+          <BrandLogo name={state.appName} onDark />
+          <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
+        </div>
         {/* Ordinateur : menu à gauche. */}
         <nav aria-label="Menu du coach" className="hidden flex-col gap-1 lg:flex">
           {NAV.map(({ to, end, label, icon: Icon }) => (
@@ -79,7 +77,7 @@ export function CoachLayout() {
         </div>
       </nav>
 
-      <main className={cx('mx-auto flex w-full flex-col gap-6 px-4 pt-6 pb-28 sm:px-8 sm:pt-8 lg:pb-8', !compact && 'max-w-6xl')}>
+      <main className={cx('mx-auto flex w-full flex-col gap-6 px-4 pt-6 pb-28 sm:px-8 sm:pt-8 lg:pb-8', !program && 'max-w-6xl')}>
         <Outlet />
       </main>
     </div>
