@@ -236,7 +236,7 @@ export function Landing() {
             <Feature
               reverse
               label="Le suivi"
-              title="Sache où en est chaque client"
+              title="Savoir où en est ton client"
               text="Chaque séance terminée arrive chez toi, avec ses charges et son ressenti."
               points={['Une alerte quand un client décroche', 'Un message pour réagir à chaque séance', 'Records et progrès calculés tout seuls']}
               visual={<Browser src={shot('coach-suivi')} alt="Le détail d'une séance faite : ce qui était prévu et ce qui a été fait, série par série." />}
