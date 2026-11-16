@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, ChevronRight, CircleAlert, Download, Layers, LoaderCircle, Plus, Send, Trash2, Undo2 } from 'lucide-react';
+import { Check, CircleAlert, Copy, CopyPlus, Download, Layers, LoaderCircle, Plus, Send, Trash2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ProgramDto, ProgramSummary, WeekDto, WorkoutDto } from '../../../shared/api.ts';
@@ -137,14 +137,15 @@ function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }
 
 /* ───────── Importer une séance (d'un programme, d'un modèle ou de la même semaine) ───────── */
 
-type ImportSource = { id: string; title: string; content: WorkoutContent; blockId: string | null };
+type ImportChoice = { title: string; content: WorkoutContent; whole: boolean; picked: Set<string> };
 
-function ImportModal({ open, onClose, current, target, onImport }: { open: boolean; onClose: () => void; current: ProgramDto; target: WorkoutDto & { empty: boolean }; onImport: (source: ImportSource) => void }) {
+function ImportModal({ open, onClose, current, target, onImport }: { open: boolean; onClose: () => void; current: ProgramDto; target: WorkoutDto & { empty: boolean }; onImport: (choice: ImportChoice) => void }) {
   const targets = useQuery({ queryKey: ['coach', 'program-targets'], queryFn: () => api<ProgramSummary[]>('/coach/program-targets'), enabled: open });
   const [programId, setProgramId] = useState('');
   const [weekId, setWeekId] = useState('');
   const [workoutId, setWorkoutId] = useState('');
-  const [blockId, setBlockId] = useState('');
+  const [whole, setWhole] = useState(true);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
   const chosen = programId || current.id;
   const other = useQuery({ queryKey: programKey(chosen), queryFn: () => api<ProgramDto>(`/coach/programs/${chosen}`), enabled: open && chosen !== current.id });
   const program = chosen === current.id ? current : other.data;
@@ -153,20 +154,36 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
   const sessions = (week?.workouts ?? []).filter((x) => x.itemCount > 0 && x.id !== target.id);
   const source = sessions.find((x) => x.id === workoutId) ?? sessions[0];
   const blocks = source ? filledBlocks(source.content) : [];
-  const block = blocks.find((b) => b.id === blockId) ?? null;
   const locked = target.logStatus !== null;
-  const exercises = (b: WorkoutBlock) => b.items.filter(isFilledItem).length;
 
   useEffect(() => {
     if (open) {
       setProgramId('');
       setWeekId('');
       setWorkoutId('');
-      setBlockId('');
+      setWhole(true);
+      setPicked(new Set());
     }
   }, [open]);
+  useEffect(() => setPicked(new Set()), [source?.id]);
 
+  const toggle = (ids: string[], on: boolean) =>
+    setPicked((old) => {
+      const next = new Set(old);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  const count = picked.size;
   const label = (w: WorkoutDto) => `Séance ${w.position}${w.title ? ` · ${w.title}` : ''}`;
+  const choice = (on: boolean, title: string, detail: string, click: () => void) => (
+    <button type="button" aria-pressed={on} onClick={click} className={cx('flex flex-col items-center gap-0.5 rounded-xl border bg-white px-3 py-3 text-center', on ? 'border-2 border-ink' : 'border-line-2 hover:bg-soft')}>
+      <strong className="text-[15px]">{title}</strong>
+      <span className="text-xs text-mute">{detail}</span>
+    </button>
+  );
   return (
     <Modal
       open={open}
@@ -177,17 +194,21 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
           <Button onClick={onClose}>Annuler</Button>
           <Button
             variant="primary"
-            disabled={!source || locked}
+            disabled={!source || locked || (!whole && !count)}
             onClick={() => {
-              onImport({ id: source!.id, title: source!.title, content: source!.content, blockId: block?.id ?? null });
+              onImport({ title: source!.title, content: source!.content, whole, picked });
               onClose();
             }}
           >
-            Importer
+            {whole ? 'Importer la séance' : `Ajouter ${count} exercice${count > 1 ? 's' : ''}`}
           </Button>
         </>
       }
     >
+      <div className="grid grid-cols-2 gap-2">
+        {choice(whole, 'Toute la séance', 'remplace la séance', () => setWhole(true))}
+        {choice(!whole, 'Un morceau', "s'ajoute à la séance", () => setWhole(false))}
+      </div>
       <Field label="Depuis">
         <Select
           value={chosen}
@@ -195,7 +216,6 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
             setProgramId(e.target.value);
             setWeekId('');
             setWorkoutId('');
-            setBlockId('');
           }}
         >
           <option value={current.id}>Ce programme</option>
@@ -220,7 +240,6 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
               onChange={(e) => {
                 setWeekId(e.target.value);
                 setWorkoutId('');
-                setBlockId('');
               }}
             >
               {weeks.map((w) => (
@@ -231,13 +250,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
             </Select>
           </Field>
           <Field label="Séance">
-            <Select
-              value={source?.id ?? ''}
-              onChange={(e) => {
-                setWorkoutId(e.target.value);
-                setBlockId('');
-              }}
-            >
+            <Select value={source?.id ?? ''} onChange={(e) => setWorkoutId(e.target.value)}>
               {sessions.map((w) => (
                 <option key={w.id} value={w.id}>
                   {label(w)}
@@ -247,27 +260,55 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
           </Field>
         </div>
       )}
-      {source && blocks.length > 0 && (
-        <Field label="Quoi">
-          <Select value={block?.id ?? ''} onChange={(e) => setBlockId(e.target.value)}>
-            <option value="">Toute la séance</option>
-            {blocks.map((b) => (
-              <option key={b.id} value={b.id}>
-                Le bloc « {blockTitle(b)} »{b.format !== 'classic' ? ` · ${FORMAT_LABELS[b.format]}` : ''} · {exercises(b)} exercice{exercises(b) > 1 ? 's' : ''}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      {!whole && source && (
+        <div className="flex max-h-[40vh] flex-col gap-1 overflow-y-auto rounded-xl border border-line bg-white p-3">
+          {blocks.map((b) => {
+            const ids = b.items.filter(isFilledItem).map((i) => i.id);
+            const all = ids.every((id) => picked.has(id));
+            return (
+              <div key={b.id} className="flex flex-col gap-0.5">
+                <label className="flex min-h-9 items-center gap-2.5 font-bold">
+                  <input type="checkbox" checked={all} onChange={(e) => toggle(ids, e.target.checked)} className="size-[18px] accent-[var(--color-ink)]" />
+                  {blockTitle(b)}
+                  {b.format !== 'classic' && <span className="text-[13px] font-medium text-mute">{FORMAT_LABELS[b.format]}</span>}
+                </label>
+                {b.items.filter(isFilledItem).map((item) => (
+                  <label key={item.id} className="ml-7 flex min-h-9 items-center gap-2.5 text-[15px]">
+                    <input type="checkbox" checked={picked.has(item.id)} onChange={(e) => toggle([item.id], e.target.checked)} className="size-[18px] accent-[var(--color-ink)]" />
+                    {item.lines.map((l) => l.name).filter(Boolean).join(' + ')}
+                  </label>
+                ))}
+              </div>
+            );
+          })}
+        </div>
       )}
       {locked ? (
         <p className="rounded-xl bg-danger-soft p-3.5 text-[15px] text-danger">Le client a déjà commencé cette séance : on ne la modifie plus.</p>
-      ) : block ? (
-        <p className="rounded-xl bg-soft p-3.5 text-[15px] text-ink-2">Le bloc est ajouté à la séance {target.position}, sans toucher à ce qu'elle contient déjà.</p>
       ) : (
-        !target.empty && source && <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
+        whole && !target.empty && source && <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
       )}
     </Modal>
   );
+}
+
+/** Ajoute à une séance les exercices cochés d'une autre : un bloc entier est copié tel quel, sinon les exercices
+ *  rejoignent le premier bloc du même type (créé au besoin, avec le même format). Nouveaux identifiants partout. */
+function importPart(target: WorkoutContent, source: WorkoutContent, picked: Set<string>): WorkoutContent {
+  const next = structuredClone(target);
+  for (const block of source.blocks) {
+    const items = block.items.filter((i) => picked.has(i.id));
+    if (!items.length) continue;
+    const copy = cloneBlock({ ...block, items });
+    if (items.length === block.items.filter(isFilledItem).length) {
+      insertBlock(next, copy);
+      continue;
+    }
+    const host = next.blocks.find((b) => b.kind === block.kind && b.format === block.format);
+    if (host) host.items.push(...copy.items);
+    else insertBlock(next, copy);
+  }
+  return next;
 }
 
 /* ───────── L'éditeur ───────── */
@@ -390,198 +431,235 @@ export function ProgramEditor() {
     });
   };
 
-  const darkIcon = 'flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20 disabled:opacity-30 disabled:pointer-events-none';
   const unpublishedReady = program.weeks.filter((w) => !w.publishedAt && w.workouts.some(filled)).length;
+  const weekState = (w: WeekDto): 'done' | 'sent' | 'ready' | 'empty' => {
+    const ready = w.workouts.filter(filled);
+    if (!ready.length) return 'empty';
+    if (ready.every((x) => x.logStatus === 'done')) return 'done';
+    return w.publishedAt ? 'sent' : 'ready';
+  };
+  const STATE_LABEL = { done: 'faite', sent: 'envoyée', ready: 'à envoyer', empty: 'vide' } as const;
+
+  /** Copie les séances de cette semaine dans la suivante (créée au besoin), pour la faire évoluer ensuite. */
+  const copyToNext = async () => {
+    const nextWeek = program.weeks.find((w) => w.position === week.position + 1);
+    if (nextWeek?.workouts.some((w) => w.logStatus)) return toast(`${clientFirstName} a déjà commencé la semaine ${nextWeek.position} : elle n'est pas remplacée.`, 'error');
+    if (nextWeek?.workouts.some(filled) && !(await confirm({ title: `Remplacer la semaine ${nextWeek.position} ?`, body: 'Ses séances sont remplacées par celles de cette semaine.', confirmLabel: 'Remplacer' }))) return;
+    action.mutate(async () => {
+      const targetId = nextWeek?.id ?? (await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id;
+      let fresh = await api<ProgramDto>(`/coach/programs/${program.id}`);
+      for (const src of week.workouts) {
+        let dest = fresh.weeks.find((w) => w.id === targetId)?.workouts.find((w) => w.position === src.position);
+        if (!dest) {
+          await api(`/coach/weeks/${targetId}/workouts`, { body: {} });
+          fresh = await api<ProgramDto>(`/coach/programs/${program.id}`);
+          dest = fresh.weeks.find((w) => w.id === targetId)?.workouts.find((w) => w.position === src.position);
+        }
+        if (!dest) continue;
+        const from = drafts[src.id]?.content ?? src.content;
+        await api(`/coach/workouts/${dest.id}`, { method: 'PUT', body: { title: drafts[src.id]?.title ?? src.title, content: { blocks: from.blocks.map(cloneBlock) } } });
+      }
+      setWeekId(targetId);
+      toast(`Semaine ${week.position} copiée dans la semaine ${week.position + 1}.`);
+    });
+  };
+
+  /** Duplique la séance ouverte en une nouvelle séance de la même semaine. */
+  const duplicateWorkout = () =>
+    action.mutate(async () => {
+      const { id } = await api<{ id: string }>(`/coach/weeks/${week.id}/workouts`, { body: {} });
+      await api(`/coach/workouts/${id}`, { method: 'PUT', body: { title: draft?.title ?? workout.title, content: { blocks: content.blocks.map(cloneBlock) } } });
+      setSlot(week.workouts.length + 1);
+      toast('Séance dupliquée.');
+    });
+
+  const icon = 'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-ink-2 hover:bg-soft disabled:opacity-30';
+  const sessionName = (w: WorkoutDto) => (drafts[w.id]?.title ?? w.title) || `Séance ${w.position}`;
+  const back = program.clientId ? `/coach/clients/${program.clientId}` : '/coach/modeles';
 
   return (
-    <>
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap gap-2 text-sm text-mute">
-        {program.clientId ? (
-          <>
-            <Link to="/coach" className="font-medium text-brand-dark hover:underline">
-              Clients
-            </Link>
-            <span aria-hidden="true">/</span>
-            <Link to={`/coach/clients/${program.clientId}`} className="font-medium text-brand-dark hover:underline">
-              {program.clientName}
-            </Link>
-          </>
-        ) : (
-          <Link to="/coach/modeles" className="font-medium text-brand-dark hover:underline">
-            Modèles
+    <div className="-mx-4 -mt-6 flex flex-col sm:-mx-8 sm:-mt-8 lg:-mb-8 lg:grid lg:min-h-dvh lg:grid-cols-[288px_minmax(0,1fr)]">
+      {/* ── Le programme : semaines, séances de la semaine, envoi ── */}
+      <aside aria-label="Programme" className="flex flex-col border-b border-line bg-white lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0">
+        <div className="flex items-start gap-2.5 border-b border-line p-4">
+          <Link to={back} aria-label="Retour" className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
+            {program.clientName ? program.clientName.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() : <Layers className="size-4" aria-hidden="true" />}
           </Link>
-        )}
-      </nav>
-
-      {/* ── En-tête : le programme, son état, ses actions ── */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <label className="min-w-0">
-            <span className="sr-only">Nom du programme</span>
-            <input
-              value={title ?? program.title}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={saveTitle}
-              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-              maxLength={120}
-              className="display -ml-1 w-full max-w-2xl rounded-lg border border-transparent bg-transparent px-1 text-[32px] hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none sm:text-[44px]"
-            />
-          </label>
-          <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-ink-2">
-            <Badge tone={isTemplate ? 'info' : program.status === 'archived' ? 'warn' : 'ok'}>{isTemplate ? 'Modèle' : program.status === 'archived' ? 'Ancien programme' : 'En cours'}</Badge>
-            <span>
-              {program.clientName ?? 'Modèle réutilisable'} · {program.weeks.length} semaine{program.weeks.length > 1 ? 's' : ''}
-              {program.startDate ? ` · début le ${formatDayMonth(program.startDate)}` : ''}
-            </span>
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5 pt-2">
-          <SaveBadge state={state} onRetry={() => void retry()} />
-          {!isTemplate && unpublishedReady >= 2 && (
-            <Button onClick={publishAll} busy={action.isPending}>
-              <Send className="size-4" aria-hidden="true" />
-              Envoyer les {unpublishedReady} semaines prêtes
-            </Button>
-          )}
-          {!isTemplate && (
-            <Button onClick={() => setTemplateName(program.title)}>
-              <Layers className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">Enregistrer comme modèle</span>
-            </Button>
-          )}
-          {!isTemplate && (
-            <Button variant="danger" onClick={removeProgram} aria-label="Supprimer ce programme" title="Supprimer ce programme">
-              <Trash2 className="size-4" aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </header>
-
-      {/* ── La semaine : la choisir, l'envoyer, la supprimer, en ajouter une ── */}
-      <section aria-label="Semaines" className="flex flex-col gap-4 rounded-2xl bg-ink p-4 text-white sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <button type="button" aria-label="Semaine précédente" disabled={week.position === 1} onClick={() => setWeekId(program.weeks[week.position - 2].id)} className={darkIcon}>
-              <ChevronLeft className="size-5" aria-hidden="true" />
-            </button>
-            <div className="flex min-w-0 flex-col gap-0.5 px-1">
-              <h2 className="display text-[28px] leading-none sm:text-[32px]">
-                Semaine {week.position}
-                <span className="ml-1.5 text-[20px] text-white/45">/ {program.weeks.length}</span>
-              </h2>
-              <span className="text-sm text-white/70">
-                {dates ? `du ${formatDayMonth(dates.from)} au ${formatDayMonth(dates.to)} · ` : ''}
-                {isTemplate ? 'modèle' : week.publishedAt ? `envoyée à ${clientFirstName}` : weekEmpty ? 'vide' : `prête, ${clientFirstName} ne la voit pas encore`}
-              </span>
-            </div>
-            <button type="button" aria-label="Semaine suivante" disabled={week.position === program.weeks.length} onClick={() => setWeekId(program.weeks[week.position].id)} className={darkIcon}>
-              <ChevronRight className="size-5" aria-hidden="true" />
-            </button>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Link to={back} className="truncate text-[13px] text-mute hover:text-ink">
+              {program.clientName ?? 'Modèle'}
+            </Link>
+            <label className="min-w-0">
+              <span className="sr-only">Nom du programme</span>
+              <input
+                value={title ?? program.title}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={saveTitle}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                maxLength={120}
+                className="display -ml-1 w-full rounded-md border border-transparent bg-transparent px-1 text-[22px] hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
+              />
+            </label>
           </div>
-          <div className="flex items-center gap-2">
-            {!isTemplate && week.publishedAt && (
-              <Button onClick={() => publish(false)} busy={action.isPending}>
-                <Undo2 className="size-4" aria-hidden="true" />
-                Retirer
-              </Button>
+          <div className="flex shrink-0 flex-col">
+            {!isTemplate && (
+              <button type="button" onClick={() => setTemplateName(program.title)} aria-label="Enregistrer comme modèle" title="Enregistrer comme modèle" className={icon}>
+                <Layers className="size-[18px]" aria-hidden="true" />
+              </button>
             )}
-            {!isTemplate && !week.publishedAt && !weekEmpty && (
-              <Button variant="primary" onClick={() => publish(true)} busy={action.isPending}>
-                <Send className="size-4" aria-hidden="true" />
-                Envoyer la semaine
-              </Button>
-            )}
-            {program.weeks.length > 1 && (
-              <button type="button" onClick={removeWeek} aria-label={`Supprimer la semaine ${week.position}`} title="Supprimer la semaine" className={cx(darkIcon, 'hover:text-[#ff8a8a]')}>
+            {!isTemplate && (
+              <button type="button" onClick={removeProgram} aria-label="Supprimer ce programme" title="Supprimer ce programme" className={cx(icon, 'hover:text-danger')}>
                 <Trash2 className="size-[18px]" aria-hidden="true" />
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-        <nav aria-label="Choisir la semaine" className="-mx-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
-          {program.weeks.map((w) => {
-            const on = w.id === week.id;
-            const ready = w.workouts.some(filled);
-            const status = w.publishedAt ? 'envoyée' : ready ? 'prête' : 'vide';
-            return (
-              <button
-                key={w.id}
-                type="button"
-                aria-pressed={on}
-                aria-label={`Semaine ${w.position}, ${status}`}
-                title={`Semaine ${w.position} · ${status}`}
-                onClick={() => setWeekId(w.id)}
-                className={cx('relative flex size-11 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold transition', on ? 'bg-brand text-on-brand' : 'bg-white/10 text-white hover:bg-white/20')}
-              >
-                {w.position}
-                {(w.publishedAt || ready) && <span aria-hidden="true" className={cx('absolute bottom-1.5 size-1.5 rounded-full', w.publishedAt ? 'bg-drop' : on ? 'bg-ink' : 'bg-brand')} />}
-              </button>
-            );
-          })}
-        </nav>
-          <button type="button" aria-label="Ajouter une semaine" title="Ajouter une semaine" disabled={action.isPending} onClick={() => action.mutate(async () => setWeekId((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id))} className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/35 text-white/80 hover:border-white hover:text-white disabled:opacity-50">
-            <Plus className="size-5" aria-hidden="true" />
-          </button>
+        <div className="flex flex-col gap-2.5 p-4">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-bold uppercase tracking-wide text-mute">Semaines</span>
+            {program.startDate && program.weeks.length > 0 && <span className="text-[12px] text-mute">{formatDayMonth(program.startDate)} → {formatDayMonth(weekDates(program.startDate, program.weeks.length).to)}</span>}
+          </div>
+          <nav aria-label="Choisir la semaine" className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
+            {program.weeks.map((w) => {
+              const on = w.id === week.id;
+              const st = weekState(w);
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`Semaine ${w.position}, ${STATE_LABEL[st]}`}
+                  title={`Semaine ${w.position} · ${STATE_LABEL[st]}`}
+                  onClick={() => setWeekId(w.id)}
+                  className={cx(
+                    'relative flex h-10 items-center justify-center rounded-[10px] text-[14px] font-bold transition',
+                    on ? 'bg-ink text-white' : st === 'done' ? 'bg-ok-soft text-ok' : st === 'empty' ? 'border border-dashed border-line-2 text-mute' : 'bg-soft hover:bg-line',
+                  )}
+                >
+                  {w.position}
+                  {(st === 'sent' || st === 'ready') && <span aria-hidden="true" className={cx('absolute bottom-1 size-1.5 rounded-full', st === 'sent' ? 'bg-warmup' : 'bg-brand')} />}
+                </button>
+              );
+            })}
+            <button type="button" aria-label="Ajouter une semaine" title="Ajouter une semaine" disabled={action.isPending} onClick={() => action.mutate(async () => setWeekId((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id))} className="flex h-10 items-center justify-center rounded-[10px] border border-dashed border-line-2 text-mute hover:border-ink hover:text-ink disabled:opacity-50">
+              <Plus className="size-4" aria-hidden="true" />
+            </button>
+          </nav>
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-mute">
+            <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-ok" />faite</span>
+            {!isTemplate && <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-warmup" />envoyée</span>}
+            {!isTemplate && <span className="flex items-center gap-1"><span className="size-2 rounded-full bg-brand" />à envoyer</span>}
+            <span className="flex items-center gap-1"><span className="size-2 rounded-full border border-dashed border-mute" />vide</span>
+          </div>
         </div>
-      </section>
 
-      {/* ── Les séances de cette semaine ── */}
-      <section aria-label={`Séances de la semaine ${week.position}`} className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-4 sm:p-6">
-        <div className="flex flex-col gap-2.5">
-          <span className="text-[13px] font-bold uppercase tracking-wide text-mute">Séances de la semaine {week.position}</span>
-          <div role="tablist" aria-label="Séances" className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 [scrollbar-width:none] sm:flex-wrap">
+        <div className="flex flex-col gap-3 border-t border-line p-4">
+          <div className="flex items-center gap-2">
+            <h2 className="display text-[24px]">Semaine {week.position}</h2>
+            {dates && <span className="text-[12px] text-mute">{formatDayMonth(dates.from)} → {formatDayMonth(dates.to)}</span>}
+            <div className="ml-auto flex">
+              <button type="button" onClick={() => void copyToNext()} aria-label={`Copier vers la semaine ${week.position + 1}`} title={`Copier vers la semaine ${week.position + 1}`} disabled={weekEmpty || action.isPending} className={icon}>
+                <CopyPlus className="size-[18px]" aria-hidden="true" />
+              </button>
+              {program.weeks.length > 1 && (
+                <button type="button" onClick={removeWeek} aria-label={`Supprimer la semaine ${week.position}`} title="Supprimer la semaine" className={cx(icon, 'hover:text-danger')}>
+                  <Trash2 className="size-[18px]" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </div>
+          <div role="tablist" aria-label="Séances" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] lg:flex-col">
             {week.workouts.map((w) => {
               const on = w.id === workout.id;
+              const count = drafts[w.id] ? countItems(drafts[w.id].content) : w.itemCount;
               return (
-                <button key={w.id} type="button" role="tab" aria-selected={on} onClick={() => setSlot(w.position)} className={cx('flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold transition', on ? 'bg-ink text-white' : 'bg-soft text-ink-2 hover:bg-line')}>
-                  Séance {w.position}
-                  {w.logStatus === 'done' && <Check className="size-4" strokeWidth={3} aria-label="faite par le client" />}
+                <button key={w.id} type="button" role="tab" aria-selected={on} onClick={() => setSlot(w.position)} className={cx('flex min-w-[150px] shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition lg:min-w-0', on ? 'bg-soft ring-1 ring-line-2' : 'hover:bg-paper')}>
+                  <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-ink text-white' : 'bg-soft text-ink-2')}>
+                    {w.logStatus === 'done' ? <Check className="size-4" strokeWidth={3} /> : w.position}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-[14px] font-semibold">{sessionName(w)}</span>
+                    <span className="truncate text-[12px] text-mute">{w.logStatus === 'done' ? 'faite' : w.logStatus === 'in_progress' ? 'en cours' : count ? `${count} exercice${count > 1 ? 's' : ''}` : 'vide'}</span>
+                  </span>
                 </button>
               );
             })}
             {week.workouts.length < 14 && (
-              <button type="button" aria-label="Ajouter une séance" title="Ajouter une séance" onClick={() => action.mutate(async () => void (await api(`/coach/weeks/${week.id}/workouts`, { body: {} }), setSlot(week.workouts.length + 1)))} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-dashed border-line-2 text-ink-2 hover:border-ink hover:text-ink">
-                <Plus className="size-5" aria-hidden="true" />
+              <button type="button" onClick={() => action.mutate(async () => void (await api(`/coach/weeks/${week.id}/workouts`, { body: {} }), setSlot(week.workouts.length + 1)))} className="flex shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-mute hover:bg-paper hover:text-ink">
+                <span className="flex size-7 items-center justify-center rounded-full border border-dashed border-line-2">
+                  <Plus className="size-4" aria-hidden="true" />
+                </span>
+                <span className="max-lg:sr-only">Ajouter une séance</span>
               </button>
             )}
           </div>
+          {!isTemplate &&
+            (week.publishedAt ? (
+              <div className="flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2">
+                <Send className="size-4 text-ok" aria-hidden="true" />
+                <span className="flex-1 text-[13px] font-bold text-ok">Envoyée à {clientFirstName}</span>
+                <button type="button" onClick={() => publish(false)} title={`Retirer : ${clientFirstName} ne la verra plus`} aria-label="Retirer la semaine" className="flex size-8 items-center justify-center rounded-lg text-ok hover:bg-white/60">
+                  <Undo2 className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              !weekEmpty && (
+                <Button variant="primary" onClick={() => publish(true)} busy={action.isPending}>
+                  <Send className="size-4" aria-hidden="true" />
+                  Envoyer à {clientFirstName}
+                </Button>
+              )
+            ))}
+          {!isTemplate && unpublishedReady >= 2 && (
+            <button type="button" onClick={publishAll} className="self-start text-[13px] font-semibold text-brand-dark hover:underline">
+              Envoyer les {unpublishedReady} semaines prêtes
+            </button>
+          )}
         </div>
+      </aside>
 
-        <div className="flex items-center gap-2 border-t border-line pt-5">
-          <span className="display shrink-0 text-[26px]">Séance {workout.position}</span>
+      {/* ── La séance ── */}
+      <section aria-label={sessionName(workout)} className="flex min-w-0 flex-col">
+        <header className="flex items-center gap-2 border-b border-line bg-white px-4 py-3 sm:px-8 lg:sticky lg:top-0 lg:z-20">
+          <span className="shrink-0 text-[13px] font-semibold text-mute max-sm:hidden">
+            S{week.position} · Séance {workout.position}
+          </span>
           <label className="min-w-0 flex-1">
-            <span className="sr-only">Nom de la séance (facultatif)</span>
+            <span className="sr-only">Nom de la séance</span>
             <input
               value={draft?.title ?? workout.title}
               onChange={(e) => edit(workout, { title: e.target.value })}
-              placeholder="+ ajouter un nom"
+              placeholder="Nommer la séance"
               maxLength={80}
-              className="w-full max-w-md rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-[17px] font-semibold placeholder:font-normal placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
+              className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-[18px] font-bold placeholder:font-normal placeholder:text-mute hover:border-line-2 focus:border-ink focus:outline-none"
             />
           </label>
+          <SaveBadge state={state} onRetry={() => void retry()} />
           {workout.logStatus === null && (
-            <Button size="sm" onClick={() => setImporting(true)} className="shrink-0">
-              <Download className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">Importer</span>
-            </Button>
+            <button type="button" onClick={() => setImporting(true)} aria-label="Importer" title="Importer une séance ou un morceau" className={icon}>
+              <Download className="size-[18px]" aria-hidden="true" />
+            </button>
           )}
+          <button type="button" onClick={duplicateWorkout} disabled={action.isPending || week.workouts.length >= 14} aria-label="Dupliquer la séance" title="Dupliquer la séance" className={icon}>
+            <Copy className="size-[18px]" aria-hidden="true" />
+          </button>
           {week.workouts.length > 1 && workout.logStatus === null && (
-            <Button size="sm" variant="danger" onClick={removeWorkout} className="shrink-0" aria-label={`Supprimer la séance ${workout.position}`} title="Supprimer la séance">
-              <Trash2 className="size-4" aria-hidden="true" />
-            </Button>
+            <button type="button" onClick={removeWorkout} aria-label={`Supprimer la séance ${workout.position}`} title="Supprimer la séance" className={cx(icon, 'hover:text-danger')}>
+              <Trash2 className="size-[18px]" aria-hidden="true" />
+            </button>
           )}
+        </header>
+
+        <div className="mx-auto flex w-full max-w-[960px] flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 lg:pb-12">
+          {workout.logStatus && (
+            <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">
+              {workout.logStatus === 'done' ? `${clientFirstName} a déjà fait cette séance. Tu peux la modifier, mais ce qu'il a fait reste noté avec la prescription de ce jour-là.` : `${clientFirstName} a commencé cette séance : évite de la bouleverser maintenant.`}
+            </p>
+          )}
+          {draft?.error && <ErrorNote error={new Error(draft.error)} retry={() => void retry()} />}
+          <WorkoutGrid key={workout.id} content={content} onChange={(next) => edit(workout, { content: next })} library={library.data ?? []} unit={program.clientUnit} />
         </div>
-
-        {workout.logStatus && (
-          <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">
-            {workout.logStatus === 'done' ? `${clientFirstName} a déjà fait cette séance. Tu peux la modifier, mais ce qu'il a fait reste noté avec la prescription de ce jour-là.` : `${clientFirstName} a commencé cette séance : évite de la bouleverser maintenant.`}
-          </p>
-        )}
-        {draft?.error && <ErrorNote error={new Error(draft.error)} retry={() => void retry()} />}
-
-        <WorkoutGrid key={workout.id} content={content} onChange={(next) => edit(workout, { content: next })} library={library.data ?? []} unit={program.clientUnit} />
       </section>
 
       <ImportModal
@@ -589,19 +667,13 @@ export function ProgramEditor() {
         onClose={() => setImporting(false)}
         current={program}
         target={{ ...workout, empty: !filled(workout) }}
-        onImport={(source) => {
-          const from = drafts[source.id]?.content ?? source.content;
-          const picked = source.blockId ? from.blocks.find((b) => b.id === source.blockId) : undefined;
-          if (picked) {
-            const next = structuredClone(content);
-            insertBlock(next, cloneBlock(picked));
-            edit(workout, { content: next });
-            toast(`Bloc « ${blockTitle(picked)} » ajouté à la séance ${workout.position}.`);
+        onImport={(choice) => {
+          if (!choice.whole) {
+            edit(workout, { content: importPart(content, choice.content, choice.picked) });
+            toast(`${choice.picked.size} exercice${choice.picked.size > 1 ? 's' : ''} ajouté${choice.picked.size > 1 ? 's' : ''} à la séance ${workout.position}.`);
             return;
           }
-          const copy = structuredClone(from);
-          copy.blocks = copy.blocks.map(cloneBlock);
-          edit(workout, { title: (draft?.title ?? workout.title) || (drafts[source.id]?.title ?? source.title), content: copy });
+          edit(workout, { title: (draft?.title ?? workout.title) || choice.title, content: { blocks: choice.content.blocks.map(cloneBlock) } });
           toast(`Séance importée dans la séance ${workout.position}.`);
         }}
       />
@@ -622,6 +694,6 @@ export function ProgramEditor() {
           <Input value={templateName ?? ''} onChange={(e) => setTemplateName(e.target.value)} maxLength={120} autoFocus />
         </Field>
       </Modal>
-    </>
+    </div>
   );
 }

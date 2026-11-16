@@ -20,12 +20,13 @@ export const BLOCK_LABELS: Record<BlockKind, string> = {
   cooldown: 'Retour au calme',
 };
 
-export const BLOCK_FORMATS = ['classic', 'circuit', 'amrap', 'emom', 'intervals'] as const;
+export const BLOCK_FORMATS = ['classic', 'circuit', 'fortime', 'amrap', 'emom', 'intervals'] as const;
 export type BlockFormat = (typeof BLOCK_FORMATS)[number];
 
 export const FORMAT_LABELS: Record<BlockFormat, string> = {
   classic: 'Classique',
   circuit: 'Circuit',
+  fortime: 'For time',
   amrap: 'AMRAP',
   emom: 'EMOM',
   intervals: 'Fractionné',
@@ -35,9 +36,10 @@ export const FORMAT_LABELS: Record<BlockFormat, string> = {
 export const FORMAT_HINTS: Record<BlockFormat, string> = {
   classic: 'Exercice par exercice, avec ses séries et sa récup.',
   circuit: 'On enchaîne les exercices du bloc, puis on recommence pour le tour suivant.',
+  fortime: 'Tous les tours, le plus vite possible : le chrono tourne jusqu’à la fin.',
   amrap: 'Le plus de tours possible dans le temps donné.',
   emom: 'Au début de chaque minute, on fait les exercices, puis on récupère le reste de la minute.',
-  intervals: 'Alternance d’effort et de récup, tour après tour.',
+  intervals: 'Effort puis récup sur chaque exercice, et une pause entre les tours.',
 };
 
 const cell = (max = 40) => z.string().trim().max(max).default('');
@@ -118,7 +120,7 @@ export const blockSchema = z.object({
   format: z.enum(BLOCK_FORMATS).default('classic'),
   /** Circuit et fractionné : nombre de tours. */
   rounds: cell(20),
-  /** AMRAP et EMOM : durée totale (« 12 min »). */
+  /** AMRAP et EMOM : durée totale (« 12 min ») ; for time : temps limite. */
   duration: cell(20),
   /** EMOM : toutes les combien (« 1 min » par défaut). */
   every: cell(20),
@@ -126,6 +128,8 @@ export const blockSchema = z.object({
   work: cell(20),
   /** Circuit : récup entre les tours ; fractionné : récup entre les efforts. */
   rest: cell(20),
+  /** Fractionné : récup entre les tours. */
+  restRounds: cell(20),
   items: z.array(itemSchema).max(40).default([]),
 });
 
@@ -242,6 +246,7 @@ export const newBlock = (kind: BlockKind, patch: Partial<WorkoutBlock> = {}): Wo
   every: '',
   work: '',
   rest: '',
+  restRounds: '',
   items: [],
   ...patch,
 });
@@ -316,6 +321,28 @@ export function insertBlock(content: WorkoutContent, block: WorkoutBlock): void 
   content.blocks.splice(at, 0, block);
 }
 
+/**
+ * Pour l'éditeur : dans un bloc classique, chaque série est écrite en entier (une ligne par série).
+ * Les séances écrites avant (« 3 séries » + valeurs communes) sont dépliées en séries identiques.
+ */
+export function withRows(content: WorkoutContent): WorkoutContent {
+  const next = structuredClone(content);
+  for (const block of next.blocks) {
+    if (block.format !== 'classic') continue;
+    for (const item of block.items) {
+      const single = item.lines.length === 1;
+      for (const line of item.lines) {
+        if (line.rows) continue;
+        const count = Math.max(1, parseCount(item.sets));
+        line.rows = Array.from({ length: count }, () =>
+          newSetRow({ reps: line.reps, time: line.time, distance: line.distance, load: line.load, intensity: line.intensity, rpe: line.rpe, rir: line.rir ?? '', pctRm: line.pctRm, tempo: line.tempo, rest: single ? item.rest : '' }),
+        );
+      }
+    }
+  }
+  return next;
+}
+
 /* ───────── Lire ───────── */
 
 export const allItems = (content: WorkoutContent): WorkoutItem[] => content.blocks.flatMap((b) => b.items);
@@ -359,7 +386,7 @@ function emomRounds(block: WorkoutBlock): number {
  * Nombre de tours prévus d'un bloc circuit (0 si on ne le sait pas d'avance : AMRAP, ou rien d'écrit).
  */
 export function blockRounds(block: WorkoutBlock): number {
-  if (block.format === 'circuit' || block.format === 'intervals') return block.rounds.trim() ? parseCount(block.rounds) : 0;
+  if (block.format === 'circuit' || block.format === 'intervals' || block.format === 'fortime') return block.rounds.trim() ? parseCount(block.rounds) : 0;
   if (block.format === 'emom') return emomRounds(block);
   return 0;
 }
@@ -458,11 +485,13 @@ export function formatText(block: WorkoutBlock): string {
       return '';
     case 'circuit':
       return [block.rounds && `${block.rounds} tour${parseCount(block.rounds) > 1 ? 's' : ''}`, block.rest && `${d(block.rest)} de récup entre les tours`].filter(Boolean).join(' · ');
+    case 'fortime':
+      return [block.rounds && `${block.rounds} tour${parseCount(block.rounds) > 1 ? 's' : ''}`, 'le plus vite possible', block.duration && `max ${d(block.duration)}`].filter(Boolean).join(' · ');
     case 'amrap':
       return block.duration ? `le plus de tours possible en ${d(block.duration)}` : 'le plus de tours possible';
     case 'emom':
       return [(parseDuration(block.every || '1 min')?.max ?? 60) === 60 ? 'chaque minute' : `toutes les ${d(block.every)}`, block.duration && `pendant ${d(block.duration)}`].filter(Boolean).join(' ');
     case 'intervals':
-      return [block.rounds && `${block.rounds} tour${parseCount(block.rounds) > 1 ? 's' : ''}`, block.work && `${d(block.work)} d'effort`, block.rest && `${d(block.rest)} de récup`].filter(Boolean).join(' · ');
+      return [block.rounds && `${block.rounds} tour${parseCount(block.rounds) > 1 ? 's' : ''}`, block.work && `${d(block.work)} d'effort`, block.rest && `${d(block.rest)} de récup`, block.restRounds && `${d(block.restRounds)} entre les tours`].filter(Boolean).join(' · ');
   }
 }

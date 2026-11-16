@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import type { CommentDto, LogDetail } from '../../../shared/api.ts';
 import { dateOfInstant, formatLongDate } from '../../../shared/dates.ts';
 import { RPE_VERDICT_LABELS, rpeVerdict, type ItemLog, type SetEntry } from '../../../shared/log.ts';
-import { formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
+import { formatClock, formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
 import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from './SetTag.tsx';
 import { cx, formatInstant, formatVolume } from '../lib/format.ts';
@@ -209,6 +209,7 @@ export function LogView({ log: raw, clientFirstName, coachFirstName, onSend, hid
           <h3 className="flex items-center gap-2 py-1 text-xs font-bold uppercase tracking-wide text-mute">
             <span className={cx('size-2.5 shrink-0 rounded-full', BLOCK_DOT[block.kind])} aria-hidden="true" />
             {blockHeading(block)}
+            {log.data.times?.[block.id] !== undefined && <span className="ml-auto normal-case tracking-normal text-ink">Temps : {formatClock(log.data.times[block.id])}</span>}
           </h3>
           <div className="divide-y divide-line">
             {block.items.flatMap((item) => namedLines(item).map((line) => <LineResult key={line.id} item={item} line={line} log={log.data.items[item.id]} unit={log.unit} />))}

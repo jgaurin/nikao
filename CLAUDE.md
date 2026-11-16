@@ -126,6 +126,22 @@ l'app et de l'onglet (`web/public/icons/`, `favicon.svg`) : **temporaire**, en a
   plus de points à la fin des titres. Captures de `web/public/landing` refaites sur la démo fictive (`landing-shots`).
 - Connexion / inscription : l'icône haltère seule (pas le logo texte), plus de message « Tu es client ? » à l'inscription.
 
+## Page programme v4 (16/11/2026, maquette validée par Jorian)
+
+Refaite de zéro (« simple, efficace, des icônes plutôt que du texte ») : `apercus/maquette-editeur/v4` = la maquette,
+`apercus/editeur-v4` = le rendu. Menu du coach réduit à ses icônes sur cette page. **À gauche** : le programme
+(semaines en grille de carrés colorés : faite / envoyée / à envoyer / vide, « + » ; la semaine choisie avec ses séances
+par nom, copier vers la semaine suivante, supprimer, « Envoyer à … » / « Envoyée » + retirer). **Au centre** : la séance
+(nom, importer, dupliquer, supprimer), les blocs en sections (titre → réglages : nom, format, paramètres, déplacer,
+supprimer). **Chaque exercice = une ligne** (poignée pour glisser, vignette → vidéo / image, nom, résumé) ; un clic le
+déplie : consigne, biset, dupliquer, supprimer, et **toutes les séries écrites une par une** (tableau, « + Série »,
+« + » colonne ; le numéro de série donne son rôle). Les anciennes séances sont dépliées en séries à l'affichage
+(`withRows`). « Ajouter un exercice » (en bas de chaque bloc) ouvre une fenêtre : ta liste puis la banque d'images
+(free-exercise-db, gardée : la banque Gym visual proposée n'est pas libre de droits), plusieurs à la fois, « Créer ».
+Importer : **toute la séance** (remplace) ou **un morceau** (exercices ou blocs cochés, ajoutés). Formats : + **For time**
+(tours, temps limite ; le client a un chrono qui s'arrête au dernier tour, temps gardé dans `log.data.times`) ;
+**fractionné** : effort / récup sur chaque exercice + **récup entre les tours** (`restRounds`).
+
 ## Architecture
 
 - Un seul paquet npm. `shared/` (zod, règles pures, DTO `api.ts`), `server/` (Fastify 5, Drizzle + pg,

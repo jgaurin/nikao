@@ -5,7 +5,7 @@ import { isVisible, missingRequired, type FormSchema } from './forms.ts';
 import { bankIdFor, exerciseImages, searchBank, type BankEntry } from './bank.ts';
 import { doneSets, summarizeLog, type LogData } from './log.ts';
 import { estimate1Rm, formatClock, prettyDuration, formatKg, formatLoad, formatMinutes, fromUnit, normalizeLoad, parseCount, parseDuration, parseLoad, parseLoadKg, parsePct, parseRange, parseTempo, roundLoad, toUnit } from './parse.ts';
-import { bumpLoads, contentSummary, emptyContent, formatText, lineSetCount, newBlock, newItem, newLine, newSetRow, plannedRounds, prescriptionText, setPlan, upgradeLogData, workoutContentSchema, type WorkoutContent } from './workout.ts';
+import { bumpLoads, contentSummary, emptyContent, formatText, lineSetCount, newBlock, newItem, newLine, newSetRow, plannedRounds, prescriptionText, setPlan, upgradeLogData, withRows, workoutContentSchema, type WorkoutContent } from './workout.ts';
 
 test('séries', () => {
   assert.equal(parseCount('3'), 3);
@@ -178,6 +178,10 @@ test('blocs circuits : tours prévus', () => {
   assert.equal(plannedRounds(emom, item), 5);
   assert.equal(plannedRounds(intervals, item), 8);
   assert.equal(formatText(intervals), "8 tours · 30 s d'effort · 15 s de récup");
+  const fortime = newBlock('main', { format: 'fortime', rounds: '3', duration: '12 min' });
+  assert.equal(plannedRounds(fortime, item), 3);
+  assert.equal(formatText(fortime), '3 tours · le plus vite possible · max 12 min');
+  assert.equal(formatText(newBlock('main', { format: 'intervals', rounds: '4', work: '30 s', rest: '15 s', restRounds: '1 min' })), "4 tours · 30 s d'effort · 15 s de récup · 1 min entre les tours");
 });
 
 test('anciennes séances : trois blocs fixes et dégressive deviennent blocs et séries détaillées', () => {
@@ -255,4 +259,14 @@ test("banque d'images : noms connus et recherche en français", () => {
   assert.deepEqual(searchBank(index, 'développé couché haltères').map((e) => e.id), ['Dumbbell_Bench_Press']);
   assert.deepEqual(searchBank(index, 'marteau').map((e) => e.id), ['Hammer_Curls']);
   assert.deepEqual(searchBank(index, 'SQUAT barre').map((e) => e.id), ['Barbell_Squat']);
+});
+
+test('éditeur : chaque série écrite en entier', () => {
+  const content = emptyContent();
+  const item = newItem({ sets: '3', rest: '2 min', lines: [newLine({ name: 'Squat', reps: '8', load: '100 kg' })] });
+  mainItems(content).push(item);
+  const rows = mainItems(withRows(content))[0].lines[0].rows!;
+  assert.equal(rows.length, 3);
+  assert.deepEqual([rows[2].reps, rows[2].load, rows[2].rest], ['8', '100 kg', '2 min']);
+  assert.equal(mainItems(content)[0].lines[0].rows, null, 'la séance d’origine ne change pas');
 });

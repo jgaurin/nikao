@@ -333,65 +333,104 @@ function useStopwatch() {
   };
 }
 
+type Segment = { start: number; end: number; kind: 'work' | 'rest'; round: number; label: string; lastOfRound: boolean };
+
+/** Fractionné : pour chaque tour, effort puis récup sur chaque exercice, et la récup entre les tours à la fin du tour. */
+function intervalSegments(block: WorkoutBlock, names: string[]): Segment[] {
+  const work = parseDuration(block.work)?.max ?? 0;
+  const rest = parseDuration(block.rest)?.max ?? 0;
+  const between = parseDuration(block.restRounds)?.max ?? rest;
+  const rounds = blockRounds(block);
+  const list = names.length ? names : [''];
+  const out: Segment[] = [];
+  let t = 0;
+  if (work <= 0) return out;
+  for (let r = 0; r < rounds; r++) {
+    list.forEach((name, j) => {
+      const last = j === list.length - 1;
+      out.push({ start: t, end: t + work, kind: 'work', round: r, label: name, lastOfRound: last });
+      t += work;
+      const pause = last ? (r === rounds - 1 ? 0 : between) : rest;
+      if (pause > 0) {
+        out.push({ start: t, end: t + pause, kind: 'rest', round: r, label: last ? 'Récup entre les tours' : 'Récup', lastOfRound: false });
+        t += pause;
+      }
+    });
+  }
+  return out;
+}
+
 /**
- * AMRAP : compte à rebours. EMOM : une nouvelle minute (ou intervalle) bipe et le tour d'avant se coche.
- * Fractionné : effort puis récup, tour après tour, avec un bip à chaque changement.
+ * Le chrono d'un bloc circuit. AMRAP : compte à rebours. EMOM : chaque intervalle bipe, le tour d'avant se coche.
+ * Fractionné : effort / récup exercice par exercice, pause entre les tours, tours cochés tout seuls.
+ * For time : le chrono monte jusqu'au dernier tour (ou au temps limite) et le temps est gardé.
  */
-function BlockTimer({ block, onRound }: { block: WorkoutBlock; onRound: (index: number) => void }) {
+function BlockTimer({ block, names, done, recorded, onRound, onRecord }: { block: WorkoutBlock; names: string[]; done: boolean; recorded: number | undefined; onRound: (index: number) => void; onRecord: (seconds: number) => void }) {
   const watch = useStopwatch();
   const total = parseDuration(block.duration)?.max ?? 0;
   const every = parseDuration(block.every || '1 min')?.max ?? 60;
-  const work = parseDuration(block.work)?.max ?? 0;
-  const rest = parseDuration(block.rest)?.max ?? 0;
   const rounds = blockRounds(block);
-  const cycle = block.format === 'intervals' ? work + rest : every;
-  const length = block.format === 'amrap' ? total : block.format === 'emom' ? (rounds ? rounds * every : total) : rounds * cycle;
-  const t = Math.min(watch.elapsed, length || Infinity);
+  const segments = useMemo(() => (block.format === 'intervals' ? intervalSegments(block, names) : []), [block, names.join('|')]);
+  const length = block.format === 'amrap' ? total : block.format === 'emom' ? (rounds ? rounds * every : total) : block.format === 'intervals' ? (segments.at(-1)?.end ?? 0) : total;
+  const t = length ? Math.min(watch.elapsed, length) : watch.elapsed;
   const finished = length > 0 && watch.elapsed >= length;
 
-  // Bips et tours cochés : une fois par changement de phase.
+  // Une phase = un intervalle (EMOM), un segment (fractionné) ; un bip et un vibreur à chaque changement.
+  const phase = block.format === 'emom' ? Math.floor(t / every) + (finished ? 1 : 0) : block.format === 'intervals' ? (finished ? segments.length : segments.findIndex((sg) => t < sg.end)) : finished ? 1 : 0;
   const [mark, setMark] = useState(-1);
-  const phaseIndex = block.format === 'amrap' ? (finished ? 1 : 0) : cycle > 0 ? Math.floor(t / cycle) * 2 + (block.format === 'intervals' && t % cycle >= work ? 1 : 0) + (finished ? 1 : 0) : 0;
   useEffect(() => {
     if (!watch.started) return setMark(-1);
-    if (phaseIndex === mark) return;
+    if (phase === mark) return;
     const previous = mark;
-    setMark(phaseIndex);
+    setMark(phase);
     if (previous === -1) return;
     if (finished) {
       beep(1040, 500, 0.35);
       vibrate([200, 100, 200]);
       watch.pause();
-    } else beep(phaseIndex % 2 === 0 ? 1040 : 620, 220, 0.35);
+      if (block.format === 'fortime') onRecord(Math.round(length));
+    } else beep(block.format === 'intervals' && segments[phase]?.kind === 'rest' ? 620 : 1040, 220, 0.35);
     vibrate(150);
-    // Fin d'un tour : EMOM à chaque nouvel intervalle, fractionné à la fin de l'effort.
-    if (block.format === 'emom' && phaseIndex > previous) onRound(Math.floor(previous / 2));
-    if (block.format === 'intervals' && previous % 2 === 0) onRound(Math.floor(previous / 2));
+    if (block.format === 'emom' && phase > previous) onRound(previous);
+    if (block.format === 'intervals' && segments[previous]?.lastOfRound) onRound(segments[previous].round);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phaseIndex, watch.started]);
+  }, [phase, watch.started]);
 
-  if (block.format === 'circuit' || length <= 0) return null;
+  // For time : le dernier tour coché arrête le chrono et garde le temps.
+  useEffect(() => {
+    if (block.format !== 'fortime' || !done || !watch.running) return;
+    watch.pause();
+    beep(1040, 500, 0.35);
+    onRecord(Math.round(watch.elapsed));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+
+  if (block.format === 'circuit' || (block.format !== 'fortime' && length <= 0)) return null;
   let big = formatClock(block.format === 'amrap' ? length - t : t);
-  let label = 'Temps restant';
+  let label = block.format === 'fortime' ? (total ? `Chrono · max ${formatClock(total)}` : 'Chrono') : 'Temps restant';
+  let rest = false;
   if (block.format === 'emom') {
     const n = Math.min(Math.floor(t / every) + 1, Math.max(1, Math.round(length / every)));
     big = formatClock(every - (t % every));
     label = `${every === 60 ? 'Minute' : 'Intervalle'} ${n} sur ${Math.round(length / every)}`;
   }
-  let effort = true;
   if (block.format === 'intervals') {
-    const n = Math.min(Math.floor(t / cycle) + 1, rounds);
-    effort = t % cycle < work;
-    big = formatClock(effort ? work - (t % cycle) : cycle - (t % cycle));
-    label = `${effort ? 'Effort' : 'Récup'} · tour ${n} sur ${rounds}`;
+    const sg = segments[Math.max(0, phase)] ?? segments.at(-1);
+    if (sg) {
+      rest = sg.kind === 'rest';
+      big = formatClock(sg.end - t);
+      label = `${rest ? sg.label : sg.label || 'Effort'} · tour ${sg.round + 1} sur ${rounds}`;
+    }
   }
   if (finished) label = 'Terminé !';
+  const stopped = block.format === 'fortime' && recorded !== undefined && !watch.running;
+  const start = block.format === 'amrap' ? length : block.format === 'emom' ? every : block.format === 'intervals' ? (segments[0]?.end ?? 0) : 0;
   return (
-    <section aria-label="Chrono du bloc" className={cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-white', finished ? 'bg-ok' : block.format === 'intervals' && watch.started && !effort ? 'bg-ok' : 'bg-ink')}>
+    <section aria-label="Chrono du bloc" className={cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-white', finished || stopped ? 'bg-ok' : rest && watch.started ? 'bg-ok' : 'bg-ink')}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[13px] font-bold uppercase tracking-wide text-white/75">{watch.started ? label : `Chrono · ${formatClock(length)}`}</span>
+        <span className="truncate text-[13px] font-bold uppercase tracking-wide text-white/75">{stopped ? 'Ton temps' : watch.started ? label : length ? `Chrono · ${formatClock(length)}` : 'Chrono'}</span>
         <span role="timer" className="display text-[48px] leading-none tabular-nums">
-          {watch.started ? big : formatClock(block.format === 'amrap' ? length : block.format === 'emom' ? every : work)}
+          {stopped ? formatClock(recorded) : watch.started ? big : formatClock(start)}
         </span>
       </div>
       {watch.started && !watch.running && (
@@ -399,10 +438,15 @@ function BlockTimer({ block, onRound }: { block: WorkoutBlock; onRound: (index: 
           <RotateCcw className="size-5" aria-hidden="true" />
         </button>
       )}
-      {!finished && (
+      {!finished && !stopped && (
         <button type="button" onClick={watch.running ? watch.pause : watch.start} className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-white px-4 text-base font-extrabold text-ink">
           {watch.running ? <Pause className="size-5" aria-hidden="true" /> : <Play className="size-5 fill-current" aria-hidden="true" />}
           {watch.running ? 'Pause' : watch.started ? 'Reprendre' : 'Lancer'}
+        </button>
+      )}
+      {block.format === 'fortime' && watch.started && !stopped && (
+        <button type="button" onClick={() => (watch.pause(), onRecord(Math.round(watch.elapsed)))} className="inline-flex min-h-12 shrink-0 items-center rounded-xl bg-brand px-3 text-base font-extrabold text-on-brand">
+          Fini
         </button>
       )}
     </section>
@@ -592,7 +636,15 @@ export function WorkoutRun() {
           <section aria-label="Bloc en cours" className="flex flex-col gap-3">
             <h1 className="display text-[32px] leading-none">{blockTitle(step.block)}</h1>
             <FormatBanner block={step.block} />
-            <BlockTimer key={step.block.id} block={step.block} onRound={(i) => !roundDone(data, step, i) && validate(i, false)} />
+            <BlockTimer
+              key={step.block.id}
+              block={step.block}
+              names={step.items.flatMap((it) => namedLines(it).map((l) => l.name))}
+              done={rounds > 0 && Array.from({ length: rounds }, (_, i) => i).every((i) => roundDone(data, step, i))}
+              recorded={data.times?.[step.block.id]}
+              onRound={(i) => !roundDone(data, step, i) && validate(i, false)}
+              onRecord={(seconds) => update((draft) => void ((draft.times ??= {})[step.block.id] = seconds))}
+            />
             <ol className="flex flex-col gap-2">
               {step.items.map((it, n) =>
                 namedLines(it).map((line, li) => (

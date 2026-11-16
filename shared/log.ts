@@ -27,6 +27,8 @@ export const itemLogSchema = z.object({
 
 export const logDataSchema = z.object({
   items: z.record(z.string().max(40), itemLogSchema).default({}),
+  /** For time : le temps réalisé (en secondes), par bloc. */
+  times: z.record(z.string().max(40), z.number().int().min(0).max(86_400)).optional(),
 });
 
 export const logUpsertSchema = z.object({
