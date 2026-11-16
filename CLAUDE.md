@@ -110,7 +110,7 @@ Son message (WhatsApp, via Jorian) et ce qui a été fait :
 
 ## Logo (16/11/2026)
 
-Son logo : « niikao » en lettres carrées + haltère cuivre (#A85634) sur le « i ». Découpé en deux fichiers transparents
+Son logo (nouvelle version du 16/11) : « NIIKAO » en lettres carrées + haltère cuivre (#BA683C) au-dessus des deux « i ». Découpé en deux fichiers transparents
 `web/public/brand/niikao-logo.png` (lettres noires, fonds clairs) et `niikao-logo-blanc.png` (lettres blanches, fonds
 sombres), affichés par `BrandLogo` (`web/src/shared/Brand.tsx`) à la place de l'ancien carré orange + titre : page
 d'accueil, connexion / inscription, menu du coach. L'haltère est redessinée seule (cuivre sur encre) pour l'icône de
