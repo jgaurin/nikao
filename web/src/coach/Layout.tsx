@@ -27,7 +27,7 @@ export function CoachLayout() {
     <div className="min-h-dvh lg:pl-60">
       <aside className="bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-60 lg:flex-col lg:gap-7 lg:px-4 lg:py-6">
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:flex-col lg:items-start lg:gap-2 lg:px-2 lg:py-0">
-          <BrandLogo name={state.appName} onDark className="h-7 lg:h-9" />
+          <BrandLogo name={state.appName} onDark />
           <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
         </div>
         {/* Ordinateur : menu à gauche. */}

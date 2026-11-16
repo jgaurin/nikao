@@ -16,11 +16,11 @@
   --color-line-2: #d6d2ca;
   --color-mute: #5a5a5a;
 
-  /* Terracotta (16/11/2026, sa demande), de la famille du cuivre de l'haltère du logo ; texte blanc dessus. */
-  --color-brand: #b85c38;
+  /* #E63C00 (16/11/2026, sa couleur) ; texte blanc dessus, version foncée pour le texte sur fond clair. */
+  --color-brand: #e63c00;
   --color-on-brand: #ffffff;
-  --color-brand-dark: #8f4426;
-  --color-brand-soft: #f6e6dd;
+  --color-brand-dark: #b32f00;
+  --color-brand-soft: #fde9e1;
 
   --color-warmup: #3d6fd6;
   --color-warmup-dark: #1f4fb0;

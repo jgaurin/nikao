@@ -17,7 +17,7 @@ const shot = (name: string) => `/landing/${name}.webp`;
 function Logo({ name }: { name: string }) {
   return (
     <Link to="/" className="flex items-center" aria-label={`${name}, accueil`}>
-      <BrandLogo name={name} className="h-7 sm:h-8" />
+      <BrandLogo name={name} />
     </Link>
   );
 }
@@ -194,8 +194,10 @@ export function Landing() {
                 <Dumbbell className="size-4 text-brand" aria-hidden="true" />
                 L'app des coachs sportifs
               </span>
-              <h1 className="hero-in display text-[50px] leading-[1.02] [animation-delay:80ms] sm:text-[80px] lg:text-[88px]">
-                Ton prochain programme mérite <span className="text-brand">mieux qu'un PDF</span>
+              <h1 className="hero-in display text-[46px] leading-[1.02] [animation-delay:80ms] sm:text-[72px] lg:text-[78px]">
+                <span className="block whitespace-nowrap">Tes programmes</span>
+                <span className="block whitespace-nowrap">Leurs séances</span>
+                <span className="block whitespace-nowrap text-brand">Un seul endroit</span>
               </h1>
               <div className="hero-in flex flex-wrap gap-3 [animation-delay:160ms]">
                 <Link to={primary.to} className={buttonClass('primary', 'lg', 'gap-2')}>
@@ -348,7 +350,7 @@ export function Landing() {
         {/* ───────── Appel final ───────── */}
         <section className="bg-brand text-on-brand">
           <Reveal className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 px-5 py-24 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className={cx(h2, 'max-w-2xl')}>Tes programmes, leurs séances, un seul endroit</h2>
+            <h2 className={cx(h2, 'max-w-2xl')}>Ton prochain programme mérite mieux qu'un PDF</h2>
             <Link to={primary.to} className={buttonClass('dark', 'lg', 'shrink-0 gap-2')}>
               {primary.label}
               <ArrowRight className="size-5" aria-hidden="true" />

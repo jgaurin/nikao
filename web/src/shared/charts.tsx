@@ -15,7 +15,7 @@ const INK = '#151515';
 const MUTE = '#5a5a5a';
 const GRID = '#ebe8e2';
 /** Orange assez soutenu pour un contraste d'au moins 3:1 sur fond blanc. */
-const SERIES = '#b85c38';
+const SERIES = '#e63c00';
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
