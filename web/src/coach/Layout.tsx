@@ -27,8 +27,9 @@ export function CoachLayout() {
   const program = useMatch('/coach/programmes/:programId') !== null;
 
   return (
-    <div className="min-h-dvh lg:pl-16 lg:transition-[padding] lg:duration-300 lg:ease-[cubic-bezier(.2,.8,.2,1)] lg:has-[aside:hover]:pl-60">
+    <div className="min-h-dvh lg:pl-16 lg:transition-[padding] lg:duration-300 lg:ease-[cubic-bezier(.2,.8,.2,1)] lg:has-[#menu-coach:hover]:pl-60">
       <aside
+        id="menu-coach"
         className={cx(
           'group/nav bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-16 lg:flex-col lg:gap-5 lg:overflow-hidden lg:px-2.5 lg:py-6',
           'lg:transition-[width] lg:duration-300 lg:ease-[cubic-bezier(.2,.8,.2,1)] lg:hover:w-60',
