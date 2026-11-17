@@ -702,18 +702,19 @@ export function ProgramEditor() {
 
       {/* ── La séance ── */}
       <section aria-label={sessionName(workout)} className="flex min-w-0 flex-col">
-        <header className="flex items-center gap-2 border-b border-line bg-white px-4 py-3 sm:px-8 lg:sticky lg:top-0 lg:z-20">
-          <SaveBadge state={state} onRetry={() => void retry()} />
-          <span className="flex-1" />
-          {workout.logStatus === null && (
-            <Button size="sm" onClick={() => setImporting(true)} title="Importer une séance entière ou un morceau">
-              <FolderInput className="size-4" aria-hidden="true" />
-              Importer
-            </Button>
-          )}
-        </header>
+
 
         <div className="mx-auto flex w-full max-w-[960px] flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 lg:pb-12">
+          {/* Pas de bande en haut : juste le bouton Importer (et l'enregistrement en cours, s'il y en a un). */}
+          <div className="-mb-1 flex min-h-9 items-center justify-end gap-2">
+            <SaveBadge state={state} onRetry={() => void retry()} />
+            {workout.logStatus === null && (
+              <Button size="sm" onClick={() => setImporting(true)} title="Importer une séance entière ou un morceau">
+                <FolderInput className="size-4" aria-hidden="true" />
+                Importer
+              </Button>
+            )}
+          </div>
           {workout.logStatus && (
             <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">
               {workout.logStatus === 'done' ? `${clientFirstName} a déjà fait cette séance. Tu peux la modifier, mais ce qu'il a fait reste noté avec la prescription de ce jour-là.` : `${clientFirstName} a commencé cette séance : évite de la bouleverser maintenant.`}

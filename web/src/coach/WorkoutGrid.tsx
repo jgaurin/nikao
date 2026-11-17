@@ -493,7 +493,6 @@ type RowProps = {
 };
 
 function ExerciseRow({ item, block, library, open, first, last, onToggle, update, remove, move, addToSuperset, openMedia, dragProps }: RowProps) {
-  const [noteOpen, setNoteOpen] = useState(false);
   const known = (line: WorkoutLine) => library.find((e) => (line.exerciseId && e.id === line.exerciseId) || e.name.toLowerCase() === line.name.trim().toLowerCase());
   const lines = item.lines;
   const main = lines[0];
@@ -622,6 +621,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           <GripVertical className="size-4" aria-hidden="true" />
         </span>
         {thumb(main)}
+        <div className="flex min-w-0 flex-1 flex-col">
         <input
           value={main.name}
           onChange={(e) => {
@@ -631,8 +631,17 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           aria-label="Nom de l'exercice"
           placeholder="Nom de l'exercice"
           maxLength={120}
-          className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-[17px] font-bold hover:border-line-2 focus:border-ink focus:outline-none"
+          className="min-w-0 rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-[17px] font-bold hover:border-line-2 focus:border-ink focus:outline-none"
         />
+          <input
+            value={item.note}
+            onChange={(e) => update((it) => void (it.note = e.target.value))}
+            aria-label="Consigne pour le client"
+            placeholder="Consigne : coudes serrés, amplitude complète…"
+            maxLength={400}
+            className="min-w-0 rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-[14px] text-ink-2 placeholder:text-mute/70 hover:border-line-2 focus:border-ink focus:outline-none"
+          />
+        </div>
         <div className="flex shrink-0 items-center">
           <IconBtn label="Monter" onClick={() => move(-1)} className={cx('sm:hidden', first && 'pointer-events-none opacity-25')}>
             <ArrowUp className="size-[18px]" aria-hidden="true" />
@@ -647,13 +656,6 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       </div>
 
       <div className="flex flex-col gap-3 px-2.5 pb-3 pt-2 sm:pl-[88px] sm:pr-3">
-        {(noteOpen || item.note) && (
-          <label className="flex items-center gap-2 rounded-lg bg-soft px-2.5">
-            <MessageSquareText className="size-4 shrink-0 text-mute" aria-hidden="true" />
-            <span className="sr-only">Consigne pour le client</span>
-            <input autoFocus={noteOpen && !item.note} value={item.note} onChange={(e) => update((it) => void (it.note = e.target.value))} onBlur={() => !item.note && setNoteOpen(false)} placeholder="Consigne pour le client : coudes serrés, amplitude complète…" maxLength={400} className="min-h-10 flex-1 bg-transparent text-[14px] focus:outline-none" />
-          </label>
-        )}
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
           {lines.map((line, li) => (
             <div key={line.id} className={cx('flex flex-col gap-2', li > 0 && 'mt-3 border-t border-line pt-3')}>
@@ -684,12 +686,6 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
             <button type="button" onClick={addSet} className={action}>
               <Plus className="size-4" aria-hidden="true" />
               Série
-            </button>
-          )}
-          {!item.note && !noteOpen && (
-            <button type="button" onClick={() => setNoteOpen(true)} className={action}>
-              <Plus className="size-4" aria-hidden="true" />
-              Consigne
             </button>
           )}
           {lines.length < 4 && !circuit && (

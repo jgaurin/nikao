@@ -22,34 +22,45 @@ export function CoachLayout() {
   const user = useUser();
   const overview = useQuery(overviewQuery);
   const todo = overview.data?.inbox.length ?? 0;
-  // Sur ordinateur, le menu tient en icônes (son choix, 16/11) ; dans un programme, toute la largeur va aux séances.
+  // Sur ordinateur, le menu tient en icônes et se déplie au survol, par-dessus la page (son choix, 17/11).
+  // Dans un programme, toute la largeur va aux séances.
   const program = useMatch('/coach/programmes/:programId') !== null;
-  const compact = true;
 
   return (
     <div className="min-h-dvh lg:pl-16">
-      <aside className={cx('bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-16 lg:flex-col lg:items-center lg:gap-5 lg:px-2 lg:py-6', program && 'max-lg:hidden')}>
-        <img src="/icons/favicon.svg" alt={state.appName} className="hidden size-10 rounded-xl lg:block" />
+      <aside
+        className={cx(
+          'group/nav bg-ink text-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-16 lg:flex-col lg:gap-5 lg:overflow-hidden lg:px-2.5 lg:py-6',
+          'lg:transition-[width,box-shadow] lg:duration-300 lg:ease-[cubic-bezier(.2,.8,.2,1)] lg:hover:w-60 lg:hover:shadow-[8px_0_32px_rgba(0,0,0,.28)]',
+          program && 'max-lg:hidden',
+        )}
+      >
+        {/* Replié : l'icône ; déplié : le logo en entier. */}
+        <div className="relative hidden h-11 lg:block">
+          <img src="/icons/favicon.svg" alt="" className="absolute left-0.5 top-0.5 size-10 rounded-xl transition duration-200 group-hover/nav:scale-75 group-hover/nav:opacity-0" />
+          <BrandLogo name={state.appName} onDark className="absolute left-2 top-1/2 h-[34px] -translate-y-1/2 translate-x-2 opacity-0 transition duration-300 group-hover/nav:translate-x-0 group-hover/nav:opacity-100 group-hover/nav:delay-100" />
+        </div>
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:hidden">
           <BrandLogo name={state.appName} onDark />
           <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
         </div>
         {/* Ordinateur : menu à gauche. */}
         <nav aria-label="Menu du coach" className="hidden flex-col gap-1 lg:flex">
-          {NAV.map(({ to, end, label, icon: Icon }) => (
+          {NAV.map(({ to, end, label, icon: Icon }, i) => (
             <NavLink
               key={to}
               to={to}
               end={end}
-              title={compact ? label : undefined}
-              className={({ isActive }) => cx('relative flex min-h-11 items-center gap-2.5 rounded-[10px] text-sm font-medium transition', compact ? 'w-11 justify-center' : 'px-3', isActive ? 'bg-ink-2 font-semibold text-white' : 'text-white/80 hover:bg-white/10')}
+              className={({ isActive }) => cx('relative flex min-h-11 items-center gap-3 rounded-[10px] px-[13px] text-sm font-medium transition-colors', isActive ? 'bg-ink-2 font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white')}
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cx('size-[18px]', isActive && 'text-brand')} aria-hidden="true" />
-                  <span className={cx(compact && 'sr-only')}>{label}</span>
+                  <Icon className={cx('size-[18px] shrink-0', isActive && 'text-brand')} aria-hidden="true" />
+                  <span style={{ transitionDelay: `${60 + i * 30}ms` }} className="-translate-x-2 whitespace-nowrap opacity-0 transition duration-200 group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
+                    {label}
+                  </span>
                   {to === '/coach' && todo > 0 && (
-                    <span className={cx('rounded-full bg-brand text-xs font-bold text-on-brand', compact ? 'absolute -right-1 -top-1 px-1.5' : 'ml-auto px-2 py-0.5')} aria-label={`${todo} à traiter`}>
+                    <span className="absolute left-[26px] top-0.5 rounded-full bg-brand px-1.5 text-xs font-bold text-on-brand transition-all duration-300 group-hover/nav:left-[calc(100%-34px)] group-hover/nav:top-3" aria-label={`${todo} à traiter`}>
                       {todo}
                     </span>
                   )}
