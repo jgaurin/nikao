@@ -79,10 +79,15 @@ const ACCENT: Record<BlockKind, string> = { warmup: 'bg-warmup', main: 'bg-brand
 
 const lineHas = (line: WorkoutLine, k: SetKey): boolean => (k !== 'rest' && (line[k] ?? '') !== '') || (line.rows ?? []).some((r) => (r[k] ?? '') !== '');
 
-/** Les colonnes d'un exercice : celles choisies par le coach, plus celles déjà remplies. Pour un biset, la récup est commune. */
-function columnsOf(item: WorkoutItem, block: WorkoutBlock): SetKey[] {
-  const chosen = (item.fields?.filter((k): k is SetKey => k !== 'sets') ?? (isCircuit(block) ? CIRCUIT_KEYS : DEFAULT_KEYS)[block.kind]).slice();
-  const keys = ROW_KEYS.filter((k) => chosen.includes(k) || item.lines.some((l) => lineHas(l, k)));
+/**
+ * Les colonnes d'un exercice : celles choisies par le coach, plus celles déjà remplies. Pour un biset, la récup est
+ * commune, et chaque exercice du biset a ses propres colonnes (`line`).
+ */
+function columnsOf(item: WorkoutItem, block: WorkoutBlock, line?: WorkoutLine): SetKey[] {
+  const own = line && item.lines.length > 1 ? line.fields : null;
+  const chosen = ((own ?? item.fields)?.filter((k): k is SetKey => k !== 'sets') ?? (isCircuit(block) ? CIRCUIT_KEYS : DEFAULT_KEYS)[block.kind]).slice();
+  const lines = line && item.lines.length > 1 ? [line] : item.lines;
+  const keys = ROW_KEYS.filter((k) => chosen.includes(k) || lines.some((l) => lineHas(l, k)));
   return item.lines.length > 1 || isCircuit(block) ? keys.filter((k) => k !== 'rest') : keys;
 }
 
@@ -496,8 +501,6 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
   const known = (line: WorkoutLine) => library.find((e) => (line.exerciseId && e.id === line.exerciseId) || e.name.toLowerCase() === line.name.trim().toLowerCase());
   const lines = item.lines;
   const main = lines[0];
-  const keys = columnsOf(item, block);
-  const addable = ROW_KEYS.filter((k) => !keys.includes(k) && !((lines.length > 1 || isCircuit(block)) && k === 'rest'));
   const circuit = isCircuit(block);
   const name = lines.map((l) => l.name).filter(Boolean).join(' + ') || 'Exercice';
 
@@ -515,11 +518,20 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       </button>
     );
   };
-  const addColumn = (k: SetKey) => update((it) => void (it.fields = [...keys, k].filter((x, i, a) => a.indexOf(x) === i)));
-  const removeColumn = (k: SetKey) =>
+  const biset = lines.length > 1;
+  // Biset : chaque exercice a ses colonnes et ses séries ; seul, l'exercice garde les siennes au niveau de l'exercice.
+  const addColumn = (li: number, keys: SetKey[], k: SetKey) =>
     update((it) => {
-      it.fields = keys.filter((x) => x !== k);
-      for (const l of it.lines) {
+      const next = [...keys, k].filter((x, i, a) => a.indexOf(x) === i);
+      if (biset) it.lines[li].fields = next;
+      else it.fields = next;
+    });
+  const removeColumn = (li: number, keys: SetKey[], k: SetKey) =>
+    update((it) => {
+      const next = keys.filter((x) => x !== k);
+      if (biset) it.lines[li].fields = next;
+      else it.fields = next;
+      for (const l of biset ? [it.lines[li]] : it.lines) {
         if (k !== 'rest') l[k] = '';
         for (const r of l.rows ?? []) r[k] = '';
       }
@@ -527,9 +539,9 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
 
   const action = 'inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft';
   /** Une série de plus, sur le modèle de la dernière (après une top set : une back off). */
-  const addSet = () =>
+  const addSet = (only?: number) =>
     update((it) => {
-      for (const l of it.lines) {
+      for (const l of only === undefined ? it.lines : [it.lines[only]]) {
         const list = (l.rows ??= []);
         const prev = list[list.length - 1];
         list.push(newSetRow(prev ? { ...prev, id: uid(), tag: prev.tag === 'top' ? 'backoff' : prev.tag } : {}));
@@ -560,6 +572,8 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
   }
 
   const tableFor = (line: WorkoutLine, li: number) => {
+    const keys = columnsOf(item, block, line);
+    const addable = ROW_KEYS.filter((k) => !keys.includes(k) && !((biset || circuit) && k === 'rest'));
     const rows = line.rows ?? [newSetRow()];
     const grid = { gridTemplateColumns: `${circuit ? '' : '52px '}${keys.map((k) => FIELDS[k].width.replace('w-[', '').replace(']', '').replace('w-', '')).map((w) => (/^\d+$/.test(w) ? `${Number(w) * 4}px` : w)).join(' ')} 32px` };
     const header = (
@@ -569,14 +583,14 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           <span key={k} title={FIELD_HELP[k]} className="group/col flex items-center gap-0.5 text-[12px] font-semibold text-mute">
             {FIELDS[k].label}
             {keys.length > 1 && (
-              <button type="button" onClick={() => removeColumn(k)} aria-label={`Retirer la colonne ${FIELDS[k].label}`} className="rounded p-0.5 text-mute/70 opacity-0 hover:text-danger group-hover/col:opacity-100 focus:opacity-100">
+              <button type="button" onClick={() => removeColumn(li, keys, k)} aria-label={`Retirer la colonne ${FIELDS[k].label}`} className="rounded p-0.5 text-mute/70 opacity-0 hover:text-danger group-hover/col:opacity-100 focus:opacity-100">
                 <X className="size-3" aria-hidden="true" />
               </button>
             )}
           </span>
         ))}
         {addable.length > 0 ? (
-          <ActionMenu label="Ajouter une colonne" triggerClass="flex size-8 items-center justify-center rounded-lg text-mute hover:bg-soft hover:text-ink" trigger={<Plus className="size-4" aria-label="Ajouter une colonne" />} actions={addable.map((k) => ({ label: FIELD_HELP[k] ?? FIELDS[k].label, onClick: () => addColumn(k) }))} />
+          <ActionMenu label="Ajouter une colonne" triggerClass="flex size-8 items-center justify-center rounded-lg text-mute hover:bg-soft hover:text-ink" trigger={<Plus className="size-4" aria-label="Ajouter une colonne" />} actions={addable.map((k) => ({ label: FIELD_HELP[k] ?? FIELDS[k].label, onClick: () => addColumn(li, keys, k) }))} />
         ) : (
           <span />
         )}
@@ -610,6 +624,12 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
             />
           ))}
         </div>
+        {biset && (
+          <button type="button" onClick={() => addSet(li)} className={cx(action, '-ml-2 self-start')}>
+            <Plus className="size-4" aria-hidden="true" />
+            Série
+          </button>
+        )}
       </div>
     );
   };
@@ -663,14 +683,19 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                 <div className="flex items-center gap-2">
                   {li > 0 && thumb(line, 'size-8')}
                   {li === 0 ? (
-                    <span className="flex items-center gap-1 text-[13px] font-bold text-warmup-dark">
-                      <Link2 className="size-4" aria-hidden="true" />
-                      Biset : enchaîne sans repos
-                    </span>
+                    <>
+                      <span className="flex items-center gap-1 text-[13px] font-bold text-warmup-dark">
+                        <Link2 className="size-4" aria-hidden="true" />
+                        Biset : enchaîne sans repos
+                      </span>
+                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, 0))} className="ml-auto">
+                        <X className="size-4" aria-hidden="true" />
+                      </IconBtn>
+                    </>
                   ) : (
                     <>
                       <input value={line.name} onChange={(e) => update((it) => void Object.assign(it.lines[li], { name: e.target.value, exerciseId: library.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase())?.id ?? null }))} aria-label={`Exercice ${li + 1} du biset`} className="min-w-0 rounded-lg border border-transparent px-1.5 py-1 text-[15px] font-bold hover:border-line-2 focus:border-ink focus:outline-none" />
-                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => void it.lines.splice(li, 1))}>
+                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, li))}>
                         <X className="size-4" aria-hidden="true" />
                       </IconBtn>
                     </>
@@ -682,8 +707,8 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           ))}
         </div>
         <div className="-ml-2 flex flex-wrap gap-1">
-          {!circuit && (
-            <button type="button" onClick={addSet} className={action}>
+          {!circuit && !biset && (
+            <button type="button" onClick={() => addSet()} className={action}>
               <Plus className="size-4" aria-hidden="true" />
               Série
             </button>
@@ -728,6 +753,15 @@ function RowCells({ row, n, keys, name, canRemove, onRow, onRemove }: { row: Set
 /* ───────── La séance ───────── */
 
 /** Un exercice tout neuf, prêt à remplir : 3 séries dans un bloc classique, une ligne de valeurs dans un circuit. */
+/** Retire un exercice d'un biset ; s'il n'en reste qu'un, ses colonnes redeviennent celles de l'exercice. */
+function unlink(item: WorkoutItem, li: number) {
+  item.lines.splice(li, 1);
+  if (item.lines.length === 1 && item.lines[0].fields) {
+    item.fields = item.lines[0].fields;
+    item.lines[0].fields = null;
+  }
+}
+
 function freshItem(pick: { name: string; exerciseId: string | null; category: string }, block: WorkoutBlock): WorkoutItem {
   const cardio = pick.category === 'Cardio';
   const item = newItem({ lines: [newLine({ name: pick.name, exerciseId: pick.exerciseId })], fields: cardio && !isCircuit(block) ? [...CARDIO_KEYS] : null });

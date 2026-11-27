@@ -100,6 +100,8 @@ export const lineSchema = z.object({
   intensity: cell(),
   /** Séries détaillées une par une ; null = toutes les séries identiques (valeurs ci-dessus). */
   rows: z.array(setRowSchema).min(1).max(20).nullable().default(null),
+  /** Biset : colonnes propres à cet exercice ; null = celles de l'exercice (item). */
+  fields: z.array(z.enum(FIELD_KEYS)).max(FIELD_KEYS.length).nullable().default(null),
 });
 
 export const itemSchema = z.object({
@@ -268,6 +270,7 @@ export const newLine = (patch: Partial<WorkoutLine> = {}): WorkoutLine => ({
   distance: '',
   intensity: '',
   rows: null,
+  fields: null,
   ...patch,
 });
 

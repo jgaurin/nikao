@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
 import { RPE_HINTS, doneSets, emptySet, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatClock, formatLoad, formatMinutes, formatNumber, fromUnit, parseDuration, parseLoadKg, parseRange, parseTempo, roundLoad, toUnit, type LoadUnit, type Range } from '../../../shared/parse.ts';
-import { SET_TAG_HINTS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { SET_TAG_HINTS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, lineSetCount, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatVolume } from '../lib/format.ts';
 import { mergeServer, readLocal, setStoreUser, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
@@ -42,7 +42,10 @@ function roundsOf(data: LogData, step: Step): number {
   return Math.max(planned, ...logged);
 }
 
-const roundDone = (data: LogData, step: Step, i: number): boolean => step.items.every((item) => namedLines(item).every((l) => setsOf(data, item, l)[i]?.done));
+/** Biset : chaque exercice a son nombre de séries ; à la série i, seuls ceux qui en ont encore une sont concernés. */
+const inRound = (step: Step, item: WorkoutItem, line: WorkoutLine, i: number): boolean => step.circuit || i >= plannedRounds(step.block, item) || i < lineSetCount(item, line);
+
+const roundDone = (data: LogData, step: Step, i: number): boolean => step.items.every((item) => namedLines(item).every((l) => !inRound(step, item, l, i) || setsOf(data, item, l)[i]?.done));
 
 function stepProgress(data: LogData, step: Step): { done: number; total: number; skipped: boolean } {
   const total = roundsOf(data, step);
@@ -545,7 +548,8 @@ export function WorkoutRun() {
     while (sets.length <= i) sets.push(emptySet());
     return sets[i];
   };
-  const eachLine = (fn: (it: WorkoutItem, line: WorkoutLine) => void) => step.items.forEach((it) => namedLines(it).forEach((line) => fn(it, line)));
+  const eachLine = (fn: (it: WorkoutItem, line: WorkoutLine) => void, round?: number) => step.items.forEach((it) => namedLines(it).forEach((line) => (round === undefined || inRound(step, it, line, round)) && fn(it, line)));
+  const linesAt = (i: number) => lines.filter((l) => inRound(step, item, l, i));
 
   const setField = (line: WorkoutLine, i: number, patch: Partial<SetEntry>) => update((draft) => void Object.assign(entryOf(draft, item, line, i), patch));
 
@@ -556,7 +560,7 @@ export function WorkoutRun() {
     update((draft) => {
       eachLine((it, line) => {
         if (!setsOf(draft, it, line)[i]?.done) Object.assign(entryOf(draft, it, line, i), doneEntry(homeData, draft, it, line, i));
-      });
+      }, i);
       for (const it of step.items) draft.items[it.id].skipped = false;
     });
     const range = parseDuration(step.circuit ? (step.block.format === 'circuit' ? step.block.rest : '') : restAfter(item, i));
@@ -564,7 +568,7 @@ export function WorkoutRun() {
     if (withRest && range && !(lastRound && current === steps.length - 1)) setRest({ startedAt: Date.now(), range });
   };
 
-  const reopen = (i: number) => update((draft) => eachLine((it, line) => void (entryOf(draft, it, line, i).done = false)));
+  const reopen = (i: number) => update((draft) => eachLine((it, line) => void (entryOf(draft, it, line, i).done = false), i));
   const addRound = () => update((draft) => eachLine((it, line) => void entryOf(draft, it, line, rounds)));
   const removeRound = () => update((draft) => eachLine((it, line) => void draft.items[it.id]?.lines[line.id]?.sets.pop()));
   const toggleSkip = () =>
@@ -583,7 +587,7 @@ export function WorkoutRun() {
   const progress = stepProgress(data, step);
   const stepComplete = progress.skipped || progress.done >= progress.total;
   const isLast = current === steps.length - 1;
-  const rpeOf = (i: number) => setsOf(data, item, lines[0])[i]?.rpe ?? null;
+  const rpeOf = (i: number) => setsOf(data, item, linesAt(i)[0] ?? lines[0])[i]?.rpe ?? null;
   const planned = step.circuit ? blockRounds(step.block) : plannedRounds(step.block, item);
   const word = step.circuit ? 'Tour' : 'Série';
   const shownLoad = (kg: number | null) => (kg === null ? null : toUnit(kg, unit));
@@ -591,11 +595,12 @@ export function WorkoutRun() {
   /** Une ligne repliée (série faite ou à venir) : « 100 kg × 3 · RPE 9 », ou ce qui est prévu. */
   const roundText = (i: number, isDone: boolean): string => {
     if (step.circuit) return isDone ? 'fait' : 'à faire';
-    const plan = setPlan(item, lines[0], i);
-    const entry = setsOf(data, item, lines[0])[i];
+    const first = linesAt(i)[0] ?? lines[0];
+    const plan = setPlan(item, first, i);
+    const entry = setsOf(data, item, first)[i];
     if (!isDone) {
-      const lastTime = previousSets(lines[0].exerciseId ? homeData.previous[lines[0].exerciseId] : undefined, unit)?.sets[i];
-      if (lines[0].rows) return setPlanText({ ...plan, load: loadText(plan.load, unit) }) || 'à faire';
+      const lastTime = previousSets(first.exerciseId ? homeData.previous[first.exerciseId] : undefined, unit)?.sets[i];
+      if (first.rows) return setPlanText({ ...plan, load: loadText(plan.load, unit) }) || 'à faire';
       return lastTime ? `dernière fois : ${lastTime}` : 'à faire';
     }
     if (!isCounted(plan) || !entry) return 'fait';
@@ -710,8 +715,9 @@ export function WorkoutRun() {
             {Array.from({ length: rounds }, (_, i) => {
               const isDone = roundDone(data, step, i);
               const isActive = i === activeRound;
-              const plan = setPlan(item, lines[0], i);
-              const tag = !step.circuit && lines[0].rows ? plan.tag : null;
+              const first = linesAt(i)[0] ?? lines[0];
+              const plan = setPlan(item, first, i);
+              const tag = !step.circuit && first.rows ? plan.tag : null;
               if (!isActive || step.circuit) {
                 const text = roundText(i, isDone);
                 return (
@@ -749,7 +755,7 @@ export function WorkoutRun() {
                   </div>
                   {tag && <span className="-mt-2 text-[13px] text-ink-2">{SET_TAG_HINTS[tag]}</span>}
 
-                  {lines.map((line) => {
+                  {linesAt(i).map((line) => {
                     const linePlanI = setPlan(item, line, i);
                     const shown = shownValues(homeData, data, item, line, i);
                     const timed = timedSeconds(linePlanI);
@@ -776,11 +782,11 @@ export function WorkoutRun() {
                     );
                   })}
 
-                  {lines.some((l) => isCounted(setPlan(item, l, i))) && <RpePicker value={rpeOf(i)} onChange={(v) => update((draft) => lines.forEach((line) => void (entryOf(draft, item, line, i).rpe = v)))} />}
+                  {linesAt(i).some((l) => isCounted(setPlan(item, l, i))) && <RpePicker value={rpeOf(i)} onChange={(v) => update((draft) => linesAt(i).forEach((line) => void (entryOf(draft, item, line, i).rpe = v)))} />}
 
                   <button type="button" onClick={() => validate(i)} className="flex min-h-[54px] items-center justify-center gap-2 rounded-xl bg-brand text-base font-extrabold text-on-brand active:brightness-90">
                     <Check className="size-5" strokeWidth={3} aria-hidden="true" />
-                    {lines.some((l) => isCounted(setPlan(item, l, i))) ? `Valider la série ${i + 1}` : `Fait`}
+                    {linesAt(i).some((l) => isCounted(setPlan(item, l, i))) ? `Valider la série ${i + 1}` : `Fait`}
                   </button>
                 </div>
               );
