@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarCog, CalendarDays, Check, Play, Timer } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarCog, CalendarDays, Check, ChevronDown, Play, Timer } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { MyHome } from '../../../shared/api.ts';
+import type { MyHome, MyWorkout } from '../../../shared/api.ts';
 import { addDays, formatLongDate, isoWeekday, nextMonday, todayIso, weekdayName, type IsoDate } from '../../../shared/dates.ts';
-import { formatMinutes } from '../../../shared/parse.ts';
+import { formatMinutes, prettyDuration } from '../../../shared/parse.ts';
 import { defaultDays, estimateSeconds, scheduleSchema } from '../../../shared/schedule.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
@@ -12,7 +12,10 @@ import { useStoreVersion } from '../lib/logStore.ts';
 import { Button, EmptyState, ErrorNote, Field, Input, Spinner, useFeedback } from '../ui.tsx';
 import { nextSession, planOf, sessionName, useHome, type PlannedSession } from './data.ts';
 import { ScreenHeader } from './Home.tsx';
-import { SessionBody } from './WorkoutPreview.tsx';
+import { BLOCK_STYLE, loadText } from './WorkoutPreview.tsx';
+import { ExerciseThumbButton } from './ExerciseSheet.tsx';
+import { SetTagBadge } from '../shared/SetTag.tsx';
+import { FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, lineSetCount, namedLines, setPlan, setPlanText, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 
 const shortDate = (iso: IsoDate) => `${weekdayName(iso).slice(0, 3)}. ${Number(iso.slice(8))}/${iso.slice(5, 7)}`;
 
@@ -123,8 +126,8 @@ export function ProgramPage() {
               {shown.state !== 'done' && <Play className="size-3.5 fill-current" aria-hidden="true" />}
             </Link>
           </div>
-          <h2 className="display text-[26px]">{sessionName(shown.workout)}</h2>
-          <SessionBody workout={shown.workout} home={home.data} />
+          {shown.workout.title && <h2 className="display text-[24px]">{shown.workout.title}</h2>}
+          <ProgramSession workout={shown.workout} home={home.data} />
         </main>
       )}
     </>
@@ -266,6 +269,96 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
           +
         </button>
       </div>
+    </div>
+  );
+}
+
+/* ───────── Une séance, en version courte : une ligne par exercice, le détail au toucher ───────── */
+
+const uniq = (values: string[]) => [...new Set(values.map((v) => v.trim()).filter(Boolean))];
+
+/** « 4 séries · 5 à 8 rép. · récup 2 à 3 min » */
+function exerciseSummary(item: WorkoutItem, line: WorkoutLine, block: WorkoutBlock): string {
+  if (isCircuit(block)) return setPlanText({ ...line, rpe: line.rpe, rir: '', pctRm: '', tempo: '', intensity: '', distance: line.distance, load: line.load, reps: line.reps, time: line.time });
+  const count = lineSetCount(item, line);
+  const plans = Array.from({ length: count }, (_, i) => setPlan(item, line, i));
+  const reps = uniq(plans.map((p) => p.reps || prettyDuration(p.time)));
+  const rest = uniq(plans.map((p) => prettyDuration(p.rest)))[0];
+  return [`${count} série${count > 1 ? 's' : ''}`, reps.length === 1 ? `${reps[0]}${/^[\d\sàa–-]+$/.test(reps[0]) ? ' rép.' : ''}` : reps.length > 1 ? 'séries détaillées' : '', rest && `récup ${rest}`].filter(Boolean).join(' · ');
+}
+
+function SetsTable({ item, line, unit }: { item: WorkoutItem; line: WorkoutLine; unit: MyHome['unit'] }) {
+  const count = lineSetCount(item, line);
+  const plans = Array.from({ length: count }, (_, i) => setPlan(item, line, i));
+  const hasLoad = plans.some((p) => p.load || p.pctRm);
+  const hasRpe = plans.some((p) => p.rpe || p.rir);
+  const cols = `56px 1fr${hasLoad ? ' 1fr' : ''}${hasRpe ? ' 1fr' : ''}`;
+  const head = 'text-[11px] font-bold uppercase tracking-wide text-mute';
+  return (
+    <div className="grid items-center gap-x-2 gap-y-2 text-[15px] tabular-nums" style={{ gridTemplateColumns: cols }}>
+      <span className={head}>Série</span>
+      <span className={head}>Rép.</span>
+      {hasLoad && <span className={head}>Charge</span>}
+      {hasRpe && <span className={head}>Effort</span>}
+      {plans.map((p, i) => (
+        <Fragment key={i}>
+          <span>{p.tag ? <SetTagBadge tag={p.tag} className="!px-1.5" /> : <span className="flex size-7 items-center justify-center rounded-full bg-soft text-[13px] font-bold">{i + 1}</span>}</span>
+          <span className={cx(p.tag === 'top' && 'font-bold')}>{p.reps || prettyDuration(p.time) || '—'}</span>
+          {hasLoad && <span className={cx(p.tag === 'top' && 'font-bold')}>{p.load ? loadText(p.load, unit) : p.pctRm ? `${p.pctRm.replace(/\s*%$/, '')} %` : '—'}</span>}
+          {hasRpe && <span className={cx(p.tag === 'top' && 'font-bold')}>{p.rpe ? `RPE ${p.rpe}` : p.rir ? `RIR ${p.rir}` : '—'}</span>}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export function ProgramSession({ workout, home }: { workout: MyWorkout; home: MyHome }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-4">
+      {filledBlocks(workout.content).map((block) => {
+        const items = block.items.filter(isFilledItem);
+        return (
+          <section key={block.id} aria-label={blockTitle(block)} className="flex flex-col gap-2">
+            <h3 className={cx('flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wide', BLOCK_STYLE[block.kind].text)}>
+              <span className={cx('size-2.5 rounded-full', BLOCK_STYLE[block.kind].dot)} aria-hidden="true" />
+              {blockTitle(block)}
+              {isCircuit(block) && <span className="font-semibold normal-case tracking-normal text-mute">· {FORMAT_LABELS[block.format]}{formatText(block) ? ` ${formatText(block)}` : ''}</span>}
+            </h3>
+            <div className="flex flex-col divide-y divide-line overflow-hidden rounded-[18px] border border-line bg-white">
+              {items.flatMap((item) =>
+                namedLines(item).map((line, li) => {
+                  const expandable = !isCircuit(block);
+                  const isOpen = open === line.id;
+                  return (
+                    <div key={line.id} className="flex flex-col">
+                      <div className="flex items-center gap-3 px-3 py-2.5">
+                        <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-12" />
+                        <button type="button" disabled={!expandable} aria-expanded={expandable ? isOpen : undefined} onClick={() => setOpen(isOpen ? null : line.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                          <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="truncate text-[16px] font-bold">
+                              {item.lines.length > 1 && <span className="mr-1 text-warmup-dark">{li === 0 ? 'Biset ·' : '+'}</span>}
+                              {line.name}
+                            </span>
+                            <span className="truncate text-[13px] text-mute">{exerciseSummary(item, line, block)}</span>
+                          </span>
+                          {expandable && <ChevronDown className={cx('size-5 shrink-0 text-mute transition', isOpen && 'rotate-180')} aria-hidden="true" />}
+                        </button>
+                      </div>
+                      {isOpen && (
+                        <div className="flex flex-col gap-2.5 px-3 pb-3.5">
+                          <SetsTable item={item} line={line} unit={home.unit} />
+                          {item.note && li === 0 && <p className="rounded-xl bg-rest-soft px-3 py-2 text-[14px] text-rest-dark">{item.note}</p>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }),
+              )}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

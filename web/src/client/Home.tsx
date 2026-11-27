@@ -325,7 +325,7 @@ function MoveModal({ session, today, onClose }: { session: PlannedSession | null
       title={`Décaler la séance ${session.workout.position}`}
       footer={
         <Button variant="primary" className="w-full" busy={busy} disabled={!day || day === session.date} onClick={() => void move()}>
-          {day ? `Déplacer ${weekdayName(day)} ${Number(day.slice(8))}` : 'Choisis un jour'}
+          {day ? `Déplacer à ${weekdayName(day)} ${Number(day.slice(8))}` : 'Choisis un jour'}
         </Button>
       }
     >
@@ -410,10 +410,11 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
 
 export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['unit'] }) {
   return (
-    <div className={cx('flex flex-col gap-1 rounded-[18px] p-3.5 text-white', record.isNew ? 'bg-brand' : 'bg-ink')}>
+    <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
       <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/75">
-        {record.isNew ? <Sparkles className="size-4 shrink-0" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-rest" aria-hidden="true" />}
-        <span className="truncate">{record.isNew ? `Nouveau · ${record.name}` : record.name}</span>
+        {record.isNew ? <Sparkles className="size-4 shrink-0 text-rest" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-rest" aria-hidden="true" />}
+        <span className="truncate">{record.name}</span>
+        {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-on-brand">Nouveau</span>}
       </span>
       <span className="display text-[36px]">
         {record.kind === 'estimated' ? '≈ ' : ''}

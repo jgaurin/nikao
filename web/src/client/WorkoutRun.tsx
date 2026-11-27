@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
 import { RPE_HINTS, doneSets, emptySet, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatClock, formatLoad, formatMinutes, formatNumber, fromUnit, parseDuration, parseLoadKg, parseRange, parseTempo, roundLoad, toUnit, type LoadUnit, type Range } from '../../../shared/parse.ts';
-import { BLOCK_KINDS, BLOCK_LABELS, SET_TAG_HINTS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, lineSetCount, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { BLOCK_KINDS, BLOCK_LABELS, SET_TAG_HINTS, SET_TAG_LABELS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, lineSetCount, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatVolume } from '../lib/format.ts';
 import { mergeServer, readLocal, setStoreUser, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
@@ -22,6 +22,14 @@ import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, loadText, pr
  * dont les exercices s'enchaînent tour après tour.
  */
 type Step = { block: WorkoutBlock; items: WorkoutItem[]; circuit: boolean; id: string };
+
+/** L'explication du type de série, dans la couleur de son étiquette. */
+const TAG_BOX: Record<NonNullable<SetPlan['tag']>, string> = {
+  ramp: 'bg-warmup-soft text-warmup-dark',
+  top: 'bg-brand-soft text-brand-dark',
+  backoff: 'bg-soft text-ink-2',
+  drop: 'bg-drop-soft text-ok',
+};
 
 const stepsOf = (content: WorkoutContent): Step[] =>
   filledBlocks(content).flatMap((block): Step[] => {
@@ -691,7 +699,14 @@ export function WorkoutRun() {
                       <Info className="size-3.5" aria-hidden="true" />
                     </span>
                   </ExerciseThumbButton>
-                  <h1 className="display min-w-0 flex-1 text-[32px] leading-none">{line.name}</h1>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <h1 className="display text-[32px] leading-none">{line.name}</h1>
+                    {line === lines[0] && (
+                      <span className="text-[13px] text-mute">
+                        Exercice {current + 1} sur {steps.length} · touche la photo pour la fiche
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
                 {!line.rows && <Chips item={item} line={line} home={homeData} block={step.block} />}
@@ -771,7 +786,11 @@ export function WorkoutRun() {
                       </button>
                     )}
                   </div>
-                  {tag && <span className="-mt-2 text-[13px] text-ink-2">{SET_TAG_HINTS[tag]}</span>}
+                  {tag && (
+                    <p className={cx('-mt-1 rounded-xl px-3 py-2 text-[13px]', TAG_BOX[tag])}>
+                      <strong>{SET_TAG_LABELS[tag]}</strong> : {SET_TAG_HINTS[tag].charAt(0).toLowerCase() + SET_TAG_HINTS[tag].slice(1)}
+                    </p>
+                  )}
 
                   {linesAt(i).map((line) => {
                     const linePlanI = setPlan(item, line, i);
