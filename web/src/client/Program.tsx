@@ -72,7 +72,7 @@ export function ProgramPage() {
           </Link>
         </div>
         <span className="text-[13px] text-white/80">
-          Semaine {next?.week.position ?? week.position} sur {program.weeksCount} · {done} séance{done > 1 ? 's' : ''} faite{done > 1 ? 's' : ''} sur {plan.length}
+          {done}/{plan.length} séances faites
         </span>
         <div className="h-1.5 rounded-full bg-white/15" aria-hidden="true">
           <div className="h-full rounded-full bg-brand" style={{ width: `${plan.length ? Math.round((done / plan.length) * 100) : 0}%` }} />
@@ -85,35 +85,27 @@ export function ProgramPage() {
           <button type="button" aria-label="Semaine précédente" disabled={weekIndex === 0} onClick={() => goWeek(weekIndex - 1)} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-soft disabled:opacity-30">
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
-          <div className="flex min-w-0 flex-1 flex-col items-center">
-            <span className="display flex items-center gap-1.5 text-[22px]">
-              Semaine {week.position}
-              {weekDone && <Check className="size-5 text-ok" strokeWidth={3} aria-label="faite" />}
-            </span>
-            <span className="text-[12px] text-mute">
-              du {formatDayMonth(week.from)} au {formatDayMonth(week.to)}
-            </span>
-          </div>
+          <span className="display flex min-w-0 flex-1 items-center justify-center gap-1.5 text-[24px]">
+            Semaine {week.position}
+            {weekDone && <Check className="size-5 text-ok" strokeWidth={3} aria-label="faite" />}
+          </span>
           <button type="button" aria-label="Semaine suivante" disabled={weekIndex === program.weeks.length - 1} onClick={() => goWeek(weekIndex + 1)} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-soft disabled:opacity-30">
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>
         </div>
-        {weekIndex === program.weeks.length - 1 && program.weeks.length < program.weeksCount && <p className="text-center text-[12px] text-mute">La semaine {week.position + 1} arrive dès que {home.data.coachFirstName} te l'envoie.</p>}
 
         {inWeek.length === 0 ? (
           <p className="text-[14px] text-mute">{home.data.coachFirstName} prépare les séances de cette semaine.</p>
         ) : (
-          <nav aria-label="Séances de la semaine" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(inWeek.length, 4)}, minmax(0, 1fr))` }}>
+          <nav aria-label="Séances de la semaine" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(inWeek.length, 7)}, minmax(0, 1fr))` }}>
             {inWeek.map((p) => {
               const on = p.workout.id === shown?.workout.id;
-              const sub = p.state === 'done' ? 'faite' : p.state === 'in_progress' ? 'en cours' : p.date ? shortDate(p.date).split(' ').slice(0, 2).join(' ') : '';
+              const label = `Séance ${p.workout.position}${p.state === 'done' ? ', faite' : p.state === 'in_progress' ? ', en cours' : ''}`;
               return (
-                <button key={p.workout.id} type="button" aria-pressed={on} onClick={() => setPicked(p.workout.id)} className={cx('flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl px-1', on ? 'bg-brand text-on-brand' : 'bg-white ring-1 ring-line')}>
-                  <span className="text-[14px] font-extrabold">Séance {p.workout.position}</span>
-                  <span className={cx('flex items-center gap-0.5 text-[12px] font-semibold', on ? 'text-white/85' : p.state === 'done' ? 'text-ok' : 'text-mute')}>
-                    {p.state === 'done' && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
-                    {sub}
-                  </span>
+                <button key={p.workout.id} type="button" aria-pressed={on} aria-label={label} title={label} onClick={() => setPicked(p.workout.id)} className={cx('relative flex h-12 items-center justify-center rounded-xl text-[18px] font-extrabold', on ? 'bg-brand text-on-brand' : p.state === 'done' ? 'bg-ok-soft text-ok' : 'bg-white ring-1 ring-line')}>
+                  {p.workout.position}
+                  {p.state === 'done' && <Check className="absolute right-1.5 top-1.5 size-3.5" strokeWidth={3} aria-hidden="true" />}
+                  {p.state === 'in_progress' && <span className={cx('absolute right-2 top-2 size-2 rounded-full', on ? 'bg-white' : 'bg-brand')} aria-hidden="true" />}
                 </button>
               );
             })}
