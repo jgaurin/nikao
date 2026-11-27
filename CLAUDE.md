@@ -264,3 +264,5 @@ tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légen
 - **Biset** : chaque exercice a ses colonnes (`line.fields`) et ses séries ; côté client une série ne concerne que les
   exercices qui en ont encore.
 - Non fait, **à décider avec Lucas** : la banque de programmes vendus par abonnement (paiement Stripe à brancher).
+
+**Règle (sa demande, 28/11/2026)** : pas de texte en trop, surtout dans les sélecteurs (semaine, séance) : des numéros, des icônes (coche, point « en cours »), pas de phrases ni de dates répétées.
