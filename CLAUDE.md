@@ -241,3 +241,26 @@ tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légen
   Pour les refaire : `docker compose down -v`, puis `DEMO_FICTIONAL=true docker compose up -d --build`, puis le
   script de captures (voir l'historique), puis remettre la démo normale.
 - Le nom de la plateforme est **Niikao** (Agone le 14/11/2026, renommée Niikao le 14/11/2026, domaine prévu niikao.fr) : un seul réglage `APP_NAME` (le serveur l'insère aussi dans les balises de la page).
+
+## App client v2 (27/11/2026, retours de Niboak — maquette `apercus/maquette-client/v1/`)
+
+- **4 onglets** : Accueil, Programme, Progrès, Apprendre (l'ancienne page Infos est devenue les leçons ; `/infos` redirige).
+- **Planning** (`shared/schedule.ts`, colonne `programs.schedule`) : jours fixes ou « à la suite » (N séances, M jours de
+  repos), séances déplacées (`moves`). Sans planning : jours par défaut selon le nombre de séances (3 → lun, mer, ven).
+  Le client choisit sa date de début et son mode sur `/planning` ; « Décaler » une séance depuis l'accueil
+  (`PUT /me/workouts/:id/date`, avec décalage des suivantes). Durée estimée d'une séance : `estimateSeconds`.
+- **Accueil** : semaine en calendrier, carte de la prochaine séance (durée, bouton décaler), miniatures des exercices,
+  « cette semaine » (séances, tonnes, semaines d'affilée), records (réel = 1 rép. la plus lourde, sinon 1RM estimé),
+  bandeau d'installation (« Plus tard » le cache, l'option reste dans le profil).
+- **Fiche exercice** (`client/ExerciseSheet.tsx`) : volet du bas ouvert par toute miniature (photos, vidéo, muscle et
+  matériel de la banque, consignes du coach une par ligne, consigne de la séance).
+- **Séance** : onglets par type de bloc + exercices du bloc en miniatures ; la fin ouvre l'écran « Bravo » (stats,
+  records, ressenti, message au coach) puis revient à l'accueil.
+- **Progrès** : Records, Historique (séances faites, flèches de progrès par exercice), Défis, Photos (bibliothèque datée,
+  photos réduites à 1600 px, vidéos ≤ 60 Mo en base `client_media`, servies par morceaux ; partage au coach visible
+  dans sa fiche client → Progrès), Courbes (l'ancienne vue).
+- **Coach → Apprendre** (`coach/Learn.tsx`) : leçons (6 de départ créées une seule fois, `settings.lessonsSeeded`),
+  modifiables, ordonnables, avec une question facultative ; défis (dates, nb de participants).
+- **Biset** : chaque exercice a ses colonnes (`line.fields`) et ses séries ; côté client une série ne concerne que les
+  exercices qui en ont encore.
+- Non fait, **à décider avec Lucas** : la banque de programmes vendus par abonnement (paiement Stripe à brancher).

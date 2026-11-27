@@ -63,8 +63,8 @@ export class Agent {
   del = (url: string) => this.call('DELETE', url);
 
   /** Envoi brut (une photo) : renvoie le statut, le type et les octets reçus. */
-  async raw(method: 'GET' | 'PUT', url: string, payload?: Buffer, contentType?: string): Promise<{ status: number; type: string; bytes: Buffer }> {
-    const res = await this.app.inject({ method, url, payload, headers: { ...(this.cookie && { cookie: this.cookie }), ...(contentType && { 'content-type': contentType }) } });
-    return { status: res.statusCode, type: String(res.headers['content-type'] ?? ''), bytes: res.rawPayload };
+  async raw(method: 'GET' | 'PUT' | 'POST', url: string, payload?: Buffer, contentType?: string, extra: Record<string, string> = {}): Promise<{ status: number; type: string; bytes: Buffer; headers: Record<string, unknown> }> {
+    const res = await this.app.inject({ method, url, payload, headers: { ...(this.cookie && { cookie: this.cookie }), ...(contentType && { 'content-type': contentType }), ...extra } });
+    return { status: res.statusCode, type: String(res.headers['content-type'] ?? ''), bytes: res.rawPayload, headers: res.headers };
   }
 }

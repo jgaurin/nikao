@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { Answers, AutoAssign, FormSchema } from '../../../shared/forms.ts';
 import type { LogData } from '../../../shared/log.ts';
+import type { Schedule } from '../../../shared/schedule.ts';
 import type { WorkoutContent } from '../../../shared/workout.ts';
 
 /**
@@ -18,6 +19,8 @@ export type CoachSettings = {
   inactiveAfterDays?: number;
   /** Client : unité de ses charges (kg par défaut). */
   unit?: 'kg' | 'lb';
+  /** Coach : ses leçons de départ ont déjà été créées (il a pu en supprimer). */
+  lessonsSeeded?: boolean;
 };
 
 export const users = pgTable(
@@ -126,6 +129,8 @@ export const programs = pgTable(
     title: text().notNull(),
     status: text({ enum: ['active', 'archived', 'template'] }).notNull(),
     startDate: date({ mode: 'string' }),
+    /** Planning choisi par le client (jours fixes ou à la suite, séances déplacées) ; null = jours par défaut. */
+    schedule: jsonb().$type<Schedule>(),
     createdAt: createdAt(),
     updatedAt: instant().notNull().defaultNow(),
   },
@@ -321,4 +326,112 @@ export const formAssignments = pgTable(
     index('form_assignments_client_idx').on(t.clientId, t.status),
     uniqueIndex('form_assignments_period_uq').on(t.templateId, t.clientId, t.periodKey),
   ],
+);
+
+/* ───────── Apprendre : les mini-leçons du coach ───────── */
+
+export type LessonBody = { steps: string[]; quiz: { question: string; options: string[]; answer: number; explain: string } | null };
+
+export const lessons = pgTable(
+  'lessons',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    coachId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    position: integer().notNull().default(0),
+    title: text().notNull(),
+    /** Pictogramme et couleur de la carte (clés connues de l'interface). */
+    icon: text().notNull().default('book'),
+    color: text().notNull().default('brand'),
+    minutes: integer().notNull().default(2),
+    body: jsonb().$type<LessonBody>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: instant().notNull().defaultNow(),
+  },
+  (t) => [index('lessons_coach_idx').on(t.coachId, t.position)],
+);
+
+export const lessonReads = pgTable(
+  'lesson_reads',
+  {
+    lessonId: uuid()
+      .notNull()
+      .references(() => lessons.id, { onDelete: 'cascade' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    readAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.lessonId, t.clientId] })],
+);
+
+/* ───────── Défis du mois (mois sans sucre, 10 000 pas…) ───────── */
+
+export const challenges = pgTable(
+  'challenges',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    coachId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    description: text().notNull().default(''),
+    icon: text().notNull().default('target'),
+    startsOn: date({ mode: 'string' }).notNull(),
+    endsOn: date({ mode: 'string' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('challenges_coach_idx').on(t.coachId, t.startsOn)],
+);
+
+export const challengeMembers = pgTable(
+  'challenge_members',
+  {
+    challengeId: uuid()
+      .notNull()
+      .references(() => challenges.id, { onDelete: 'cascade' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    joinedAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.challengeId, t.clientId] })],
+);
+
+/** Un jour tenu d'un défi. */
+export const challengeDays = pgTable(
+  'challenge_days',
+  {
+    challengeId: uuid()
+      .notNull()
+      .references(() => challenges.id, { onDelete: 'cascade' }),
+    clientId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    on: date({ mode: 'string' }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.challengeId, t.clientId, t.on] })],
+);
+
+/* ───────── Photos et vidéos datées du client (avant / après, technique pour le coach) ───────── */
+
+export const clientMedia = pgTable(
+  'client_media',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    clientId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text({ enum: ['photo', 'video'] }).notNull(),
+    takenOn: date({ mode: 'string' }).notNull(),
+    caption: text().notNull().default(''),
+    /** Visible par le coach. */
+    shared: boolean().notNull().default(false),
+    mime: text().notNull(),
+    size: integer().notNull(),
+    data: bytea().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('client_media_client_idx').on(t.clientId, t.takenOn)],
 );

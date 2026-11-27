@@ -45,7 +45,7 @@ export function ExerciseTitle({ name, videoUrl, images = [], children }: { name:
   );
 }
 
-function Player({ id, start, vertical, url, name }: { id: string; start: number; vertical: boolean; url: string; name: string }) {
+export function Player({ id, start, vertical, url, name }: { id: string; start: number; vertical: boolean; url: string; name: string }) {
   const params = new URLSearchParams({ autoplay: '1', rel: '0', playsinline: '1', modestbranding: '1' });
   if (start) params.set('start', String(start));
   return (

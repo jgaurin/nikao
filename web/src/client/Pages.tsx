@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronRight, Download, LogOut, Smartphone, Trash2 } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Sparkles, Trash2, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { ClientStats, CommentDto, FormAssignmentDto, LogDetail, LogListItem } from '../../../shared/api.ts';
-import { dateOfInstant, formatRelativeDay, todayIso } from '../../../shared/dates.ts';
+import type { ClientStats, CommentDto, FormAssignmentDto, HistoryItem, LogDetail, LogListItem, RecordDto } from '../../../shared/api.ts';
+import { dateOfInstant, formatDayMonth, formatLongDate, formatRelativeDay, todayIso } from '../../../shared/dates.ts';
 import { missingRequired, type Answer, type Answers } from '../../../shared/forms.ts';
 import { RPE_HINTS } from '../../../shared/log.ts';
-import { estimate1Rm, formatKg, formatNumber, type LoadUnit } from '../../../shared/parse.ts';
+import { estimate1Rm, formatKg, formatLoad, formatMinutes, formatNumber, toUnit, type LoadUnit } from '../../../shared/parse.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
 import { cx, formatDate } from '../lib/format.ts';
@@ -16,6 +16,7 @@ import { LogView } from '../shared/LogView.tsx';
 import { StatsView } from '../shared/StatsView.tsx';
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
 import { homeQuery, useHome } from './data.ts';
+import { Challenges, MediaLibrary } from './Extras.tsx';
 import { ScreenHeader } from './Home.tsx';
 
 /* ───────── Historique ───────── */
@@ -144,16 +145,141 @@ function WeightForm({ weights }: { weights: ClientStats['weights'] }) {
   );
 }
 
+type ProgressTab = 'records' | 'history' | 'challenges' | 'media' | 'curves';
+
+const TREND: Record<HistoryItem['exercises'][number]['trend'], { icon: typeof ArrowUpRight; cls: string; label: string }> = {
+  up: { icon: ArrowUpRight, cls: 'text-ok', label: 'en progrès' },
+  same: { icon: Equal, cls: 'text-mute', label: 'comme la dernière fois' },
+  down: { icon: ArrowDownRight, cls: 'text-brand-dark', label: 'en dessous de la dernière fois' },
+  new: { icon: Sparkles, cls: 'text-warmup-dark', label: 'première fois' },
+};
+
+function delta(e: HistoryItem['exercises'][number], unit: LoadUnit): string {
+  if (e.trend === 'new' || e.trend === 'same') return '';
+  if (e.deltaKg) return ` (${e.deltaKg > 0 ? '+' : '−'}${formatNumber(Math.abs(toUnit(e.deltaKg, unit)))})`;
+  if (e.deltaReps) return ` (${e.deltaReps > 0 ? '+' : '−'}${Math.abs(e.deltaReps)} rép.)`;
+  return '';
+}
+
+function Records({ unit }: { unit: LoadUnit }) {
+  const records = useQuery({ queryKey: ['me', 'records'], queryFn: () => api<RecordDto[]>('/me/records') });
+  if (records.isPending) return <Spinner />;
+  if (records.isError) return <ErrorNote error={records.error} retry={() => records.refetch()} />;
+  if (!records.data.length) return <EmptyState title="Pas encore de record">Tes records apparaîtront ici dès tes premières séries avec une charge.</EmptyState>;
+  return (
+    <>
+      <Card className="flex flex-col divide-y divide-line overflow-hidden">
+        {records.data.map((r) => (
+          <div key={r.key} className="flex items-center gap-3 p-3.5">
+            <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', r.kind === 'real' ? 'bg-rest text-rest-dark' : 'bg-soft text-mute')}>{r.kind === 'real' ? <Trophy className="size-5" aria-hidden="true" /> : <Calculator className="size-5" aria-hidden="true" />}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <strong className="truncate">
+                {r.name}
+                {r.isNew && <span className="ml-1.5 rounded bg-brand px-1.5 py-0.5 align-middle text-[11px] font-extrabold text-on-brand">nouveau</span>}
+              </strong>
+              <span className="text-[12px] text-mute">{r.kind === 'real' ? `réel · 1 rép. le ${formatDayMonth(r.on)}` : `estimé · d'après ${formatLoad(r.loadKg, unit)} × ${r.reps}`}</span>
+            </span>
+            <span className="display shrink-0 text-[24px]">
+              {r.kind === 'estimated' ? '≈ ' : ''}
+              {formatLoad(r.valueKg, unit)}
+            </span>
+          </div>
+        ))}
+      </Card>
+      <p className="px-1 text-[13px] text-mute">Réel : la charge la plus lourde que tu as soulevée une fois. Estimé : ton max calculé à partir d'une série de 2 à 12 répétitions.</p>
+    </>
+  );
+}
+
+function HistoryList({ unit }: { unit: LoadUnit }) {
+  const history = useQuery({ queryKey: ['me', 'history'], queryFn: () => api<HistoryItem[]>('/me/history') });
+  const [open, setOpen] = useState<string | null>(null);
+  if (history.isPending) return <Spinner />;
+  if (history.isError) return <ErrorNote error={history.error} retry={() => history.refetch()} />;
+  if (!history.data.length) return <EmptyState title="Aucune séance faite">Tes séances terminées apparaîtront ici, avec ce qui a progressé.</EmptyState>;
+  return (
+    <section aria-label="Séances faites" className="flex flex-col gap-2">
+      {history.data.map((h, n) => {
+        const ups = h.exercises.filter((e) => e.trend === 'up').length;
+        const expanded = open === h.logId || (open === null && n === 0);
+        return (
+          <Card key={h.logId} className="flex flex-col gap-2 p-3.5">
+            <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : h.logId)} className="flex items-center justify-between gap-2 text-left">
+              <span className="flex min-w-0 flex-col">
+                <strong className="truncate">{h.title}</strong>
+                <span className="text-[13px] text-mute first-letter:uppercase">
+                  {formatLongDate(h.on)}
+                  {h.durationS ? ` · ${formatMinutes(h.durationS)}` : ''}
+                </span>
+              </span>
+              {ups > 0 ? (
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-[12px] font-bold text-ok">
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                  {ups} progrès
+                </span>
+              ) : (
+                <ChevronDown className={cx('size-5 shrink-0 text-mute transition', expanded && 'rotate-180')} aria-hidden="true" />
+              )}
+            </button>
+            {expanded && (
+              <ul className="flex flex-col gap-1.5 border-t border-line pt-2">
+                {h.exercises.map((e, i) => {
+                  const t = TREND[e.trend];
+                  const Icon = t.icon;
+                  return (
+                    <li key={i} className="flex items-center justify-between gap-2 text-[14px]">
+                      <span className="min-w-0 truncate">{e.name}</span>
+                      <span className={cx('flex shrink-0 items-center gap-1 font-semibold tabular-nums', t.cls, e.trend !== 'same' && 'font-bold')} title={t.label}>
+                        <Icon className="size-4" aria-label={t.label} />
+                        {e.loadKg !== null ? `${formatLoad(e.loadKg, unit)} × ${e.reps}` : `${e.reps} rép.`}
+                        <span className="font-semibold">{delta(e, unit)}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+                <li>
+                  <Link to={`/historique/${h.logId}`} className="inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-brand-dark">
+                    Détail et messages
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                  </Link>
+                </li>
+              </ul>
+            )}
+          </Card>
+        );
+      })}
+    </section>
+  );
+}
+
 export function ProgressPage() {
-  const stats = useQuery({ queryKey: ['me', 'stats'], queryFn: () => api<ClientStats>('/me/stats') });
+  const home = useHome();
+  const unit = home.data?.unit ?? 'kg';
+  const [tab, setTab] = useState<ProgressTab>('records');
+  const stats = useQuery({ queryKey: ['me', 'stats'], queryFn: () => api<ClientStats>('/me/stats'), enabled: tab === 'curves' });
+  const tabs: { value: ProgressTab; label: string }[] = [
+    { value: 'records', label: 'Records' },
+    { value: 'history', label: 'Historique' },
+    { value: 'challenges', label: 'Défis' },
+    { value: 'media', label: 'Photos' },
+    { value: 'curves', label: 'Courbes' },
+  ];
   return (
     <>
       <ScreenHeader title="Tes progrès" />
       <main className="flex flex-col gap-4 px-4">
-        {stats.isPending ? <Spinner /> : stats.isError ? <ErrorNote error={stats.error} retry={() => stats.refetch()} /> : <StatsView stats={stats.data} you weightSlot={<WeightForm weights={stats.data.weights} />} />}
-        <Link to="/historique" className="self-start py-2 text-sm font-semibold text-brand-dark">
-          Voir toutes mes séances faites
-        </Link>
+        <div role="tablist" aria-label="Progrès" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+          {tabs.map((t) => (
+            <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)} className={cx('min-h-10 shrink-0 rounded-full px-4 text-[14px] font-bold', tab === t.value ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        {tab === 'records' && <Records unit={unit} />}
+        {tab === 'history' && <HistoryList unit={unit} />}
+        {tab === 'challenges' && <Challenges />}
+        {tab === 'media' && <MediaLibrary />}
+        {tab === 'curves' && (stats.isPending ? <Spinner /> : stats.isError ? <ErrorNote error={stats.error} retry={() => stats.refetch()} /> : <StatsView stats={stats.data} you weightSlot={<WeightForm weights={stats.data.weights} />} />)}
       </main>
     </>
   );
@@ -317,82 +443,6 @@ export function FormFill() {
   );
 }
 
-/* ───────── Infos : les repères du coach ───────── */
-
-export function Infos() {
-  const [load, setLoad] = useState('100');
-  const [reps, setReps] = useState('8');
-  const estimate = estimate1Rm(Number(load.replace(',', '.')), Number(reps));
-  const unit = useHome().data?.unit ?? 'kg';
-  const rpe: [number, string][] = [6, 7, 8, 9, 10].map((n) => [n, RPE_HINTS[n]]);
-  return (
-    <>
-      <ScreenHeader title="Infos" subtitle="Les repères de ton coach" />
-      <main className="flex flex-col gap-4 px-4">
-        <Card className="flex flex-col gap-3 p-4">
-          <SectionTitle>Le RPE</SectionTitle>
-          <p className="text-ink-2">Le RPE est un chiffre de 1 à 10 qui indique la difficulté visée pour tes séries. Il te permet d'adapter ta charge à ta forme du jour.</p>
-          <ul className="flex flex-col divide-y divide-line">
-            {rpe.map(([n, text]) => (
-              <li key={n} className="flex items-center gap-3 py-2">
-                <span className="display flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink text-xl text-white">{n}</span>
-                <span className="font-medium">{text}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="rounded-xl bg-soft p-3 text-sm text-ink-2">
-            <strong>Exemple :</strong> 3 × 10 à RPE 7 → choisis une charge qui te permet de faire 10 répétitions proprement, en sentant que tu aurais pu en faire environ 3 de plus. Le RPE est une cible, pas un objectif à dépasser : si ta série ressemble à un RPE 9, baisse un peu la charge ; si elle est trop facile, monte-la.
-          </p>
-        </Card>
-
-        <Card className="flex flex-col gap-3 p-4">
-          <SectionTitle>Ton 1RM</SectionTitle>
-          <p className="text-ink-2">Le 1RM est la charge maximale que tu peux soulever une seule fois avec une bonne technique. Il sert de référence : une série à 80 % d'un 1RM de 100 kg se fait à 80 kg. Pas besoin de le tester au maximum : il s'estime à partir d'une série.</p>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={`Charge (${unit})`}>
-              <Input inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value.replace(/[^\d.,]/g, ''))} />
-            </Field>
-            <Field label="Répétitions (1 à 12)">
-              <Input type="number" inputMode="numeric" min={1} max={12} value={reps} onChange={(e) => setReps(e.target.value)} />
-            </Field>
-          </div>
-          <div className="flex items-baseline justify-between gap-3 rounded-xl bg-soft p-3.5">
-            <span className="text-[13px] text-mute">Poids ÷ (1,0278 − 0,0278 × répétitions)</span>
-            <span className="display text-[30px]">{estimate !== null ? `${formatNumber(estimate)} ${unit}` : '—'}</span>
-          </div>
-        </Card>
-
-        <Card className="flex flex-col gap-3 p-4">
-          <SectionTitle>Lire ta séance</SectionTitle>
-          <ul className="flex flex-col gap-2.5 text-ink-2">
-            <li>
-              <strong>Tempo 3010</strong> : 3 s pour descendre, 0 s de pause, 1 s pour remonter, 0 s de pause. X = le plus vite possible.
-            </li>
-            <li>
-              <strong>Série dégressive</strong> : juste après ta série, tu baisses la charge et tu enchaînes sans repos.
-            </li>
-            <li>
-              <strong>Top set et back off</strong> : la top set est ta série la plus lourde ; les back off suivent, plus légères.
-            </li>
-            <li>
-              <strong>Biset</strong> : deux exercices à la suite, puis la récupération.
-            </li>
-            <li>
-              <strong>RIR 2</strong> : il doit te rester 2 répétitions « en réserve » à la fin de la série.
-            </li>
-            <li>
-              <strong>%1RM</strong> : pourcentage de ton 1RM. L'app calcule la charge pour toi quand ton 1RM est connu.
-            </li>
-            <li>
-              <strong>AMRAP, EMOM, fractionné</strong> : des circuits. AMRAP = le plus de tours possible dans le temps donné ; EMOM = au début de chaque minute ; fractionné = effort puis récup. L'app lance le chrono pour toi.
-            </li>
-          </ul>
-        </Card>
-      </main>
-    </>
-  );
-}
-
 /* ───────── Profil ───────── */
 
 type InstallPrompt = Event & { prompt: () => Promise<void> };
@@ -404,8 +454,55 @@ if (typeof window !== 'undefined') {
   });
 }
 
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+const HIDE_INSTALL = 'niikao.install-plus-tard';
+
+/** Sur l'accueil : une invitation à installer l'app. « Plus tard » la cache ; l'option reste dans le profil. */
+export function InstallBanner() {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(HIDE_INSTALL) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (hidden || isStandalone()) return null;
+  const later = () => {
+    try {
+      localStorage.setItem(HIDE_INSTALL, '1');
+    } catch {
+      /* navigation privée : tant pis, le bandeau reviendra */
+    }
+    setHidden(true);
+  };
+  return (
+    <section aria-label="Installer l'app" className="flex flex-col gap-2 rounded-[18px] bg-warmup-soft p-3.5 text-warmup-dark">
+      <div className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white">
+          <Smartphone className="size-5" aria-hidden="true" />
+        </span>
+        <span className="flex-1 text-[14px] font-semibold leading-snug">Installe Niikao sur ton téléphone : une icône, comme une vraie app, et ça marche sans réseau.</span>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={later} className="min-h-10 rounded-xl px-3 text-[14px] font-semibold">
+          Plus tard
+        </button>
+        {deferredInstall ? (
+          <button type="button" onClick={() => void deferredInstall?.prompt()} className="min-h-10 rounded-xl bg-white px-4 text-[14px] font-bold">
+            Installer
+          </button>
+        ) : (
+          <Link to="/profil" className="flex min-h-10 items-center rounded-xl bg-white px-4 text-[14px] font-bold">
+            Comment faire
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function InstallCard() {
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const standalone = isStandalone();
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (standalone) return null;
   return (

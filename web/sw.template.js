@@ -9,7 +9,7 @@ const VERSION = '__VERSION__';
 const SHELL = `shell-${VERSION}`;
 const API = 'api-v1';
 const PRECACHE = __PRECACHE__;
-const OFFLINE_API = ['/api/auth/state', '/api/me/home', '/api/me/stats', '/api/me/logs'];
+const OFFLINE_API = ['/api/auth/state', '/api/me/home', '/api/me/stats', '/api/me/logs', '/api/me/lessons', '/api/me/history', '/api/me/records'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

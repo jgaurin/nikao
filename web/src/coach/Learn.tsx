@@ -1,0 +1,380 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, CircleHelp, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import type { ChallengeDto, LessonDto, LessonQuiz } from '../../../shared/api.ts';
+import { addDays, formatDayMonth, todayIso } from '../../../shared/dates.ts';
+import { LESSON_COLORS, LESSON_ICONS } from '../../../shared/lessons.ts';
+import { api, errorMessage } from '../lib/api.ts';
+import { cx } from '../lib/format.ts';
+import { COLORS, ICONS, LessonIcon } from '../shared/LessonIcon.tsx';
+import { Button, Card, Checkbox, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, Spinner, Textarea, useFeedback } from '../ui.tsx';
+
+/**
+ * L'espace « Apprendre » du coach : les mini-leçons que ses clients lisent dans l'app (il part de leçons toutes
+ * prêtes, les modifie, en écrit d'autres), et les défis qu'il lance (un mois sans sucre, 10 000 pas…).
+ */
+export function CoachLearn() {
+  const [tab, setTab] = useState<'lessons' | 'challenges'>('lessons');
+  return (
+    <>
+      <PageTitle title="Apprendre" subtitle="Ce que tes clients lisent et relèvent dans l'onglet Apprendre et Progrès de leur app." />
+      <Pills
+        label="Rubrique"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'lessons', label: 'Leçons' },
+          { value: 'challenges', label: 'Défis' },
+        ]}
+      />
+      {tab === 'lessons' ? <Lessons /> : <Challenges />}
+    </>
+  );
+}
+
+/* ───────── Leçons ───────── */
+
+const lessonsKey = ['coach', 'lessons'];
+
+function Lessons() {
+  const qc = useQueryClient();
+  const { toast, confirm } = useFeedback();
+  const list = useQuery({ queryKey: lessonsKey, queryFn: () => api<LessonDto[]>('/coach/lessons') });
+  const [editing, setEditing] = useState<LessonDto | 'new' | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: lessonsKey });
+  const order = useMutation({ mutationFn: (ids: string[]) => api('/coach/lessons-order', { method: 'PUT', body: { ids } }), onSuccess: refresh, onError: (e) => toast(errorMessage(e), 'error') });
+  const remove = async (l: LessonDto) => {
+    if (!(await confirm({ title: `Supprimer « ${l.title} » ?`, body: 'Tes clients ne la verront plus.', confirmLabel: 'Supprimer', danger: true }))) return;
+    await api(`/coach/lessons/${l.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
+    void refresh();
+  };
+  if (list.isPending) return <Spinner />;
+  if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
+  const move = (i: number, d: number) => {
+    const ids = list.data.map((l) => l.id);
+    [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+    qc.setQueryData<LessonDto[]>(lessonsKey, ids.map((id) => list.data.find((l) => l.id === id)!));
+    order.mutate(ids);
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[15px] text-mute">Courtes, en 2 ou 3 étapes, avec une petite question si tu veux.</p>
+        <Button variant="primary" onClick={() => setEditing('new')}>
+          <Plus className="size-4" aria-hidden="true" />
+          Nouvelle leçon
+        </Button>
+      </div>
+      {list.data.length === 0 && <EmptyState title="Aucune leçon">Écris ta première leçon : tes clients la verront dans l'onglet Apprendre.</EmptyState>}
+      <Card className="divide-y divide-line overflow-hidden">
+        {list.data.map((l, i) => (
+          <div key={l.id} className="flex items-center gap-3 px-3.5 py-3">
+            <LessonIcon icon={l.icon} color={l.color} />
+            <button type="button" onClick={() => setEditing(l)} className="flex min-w-0 flex-1 flex-col text-left">
+              <strong className="truncate">{l.title}</strong>
+              <span className="text-[13px] text-mute">
+                {l.steps.length} étape{l.steps.length > 1 ? 's' : ''} · {l.minutes} min{l.quiz ? ' · une question' : ''}
+              </span>
+            </button>
+            <div className="flex shrink-0">
+              <IconAction label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>
+                <ArrowUp className="size-4" aria-hidden="true" />
+              </IconAction>
+              <IconAction label="Descendre" disabled={i === list.data.length - 1} onClick={() => move(i, 1)}>
+                <ArrowDown className="size-4" aria-hidden="true" />
+              </IconAction>
+              <IconAction label={`Modifier ${l.title}`} onClick={() => setEditing(l)}>
+                <Pencil className="size-4" aria-hidden="true" />
+              </IconAction>
+              <IconAction label={`Supprimer ${l.title}`} danger onClick={() => void remove(l)}>
+                <Trash2 className="size-4" aria-hidden="true" />
+              </IconAction>
+            </div>
+          </div>
+        ))}
+      </Card>
+      <LessonModal lesson={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), void refresh())} />
+    </div>
+  );
+}
+
+function IconAction({ label, onClick, children, danger, disabled }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean; disabled?: boolean }) {
+  return (
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cx('flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-soft disabled:opacity-25', danger && 'hover:text-danger')}>
+      {children}
+    </button>
+  );
+}
+
+function IconPicker({ value, onChange, color }: { value: string; onChange: (v: string) => void; color: string }) {
+  return (
+    <div role="group" aria-label="Pictogramme" className="flex flex-wrap gap-1.5">
+      {LESSON_ICONS.map((k) => {
+        const Icon = ICONS[k];
+        return (
+          <button key={k} type="button" aria-pressed={value === k} aria-label={k} onClick={() => onChange(k)} className={cx('flex size-10 items-center justify-center rounded-xl', value === k ? COLORS[color as keyof typeof COLORS] : 'bg-soft text-ink-2')}>
+            <Icon className="size-5" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const emptyQuiz = (): LessonQuiz => ({ question: '', options: ['', ''], answer: 0, explain: '' });
+
+function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' | null; onClose: () => void; onSaved: () => void }) {
+  const [title, setTitle] = useState('');
+  const [icon, setIcon] = useState('book');
+  const [color, setColor] = useState('brand');
+  const [minutes, setMinutes] = useState(2);
+  const [steps, setSteps] = useState<string[]>(['']);
+  const [quiz, setQuiz] = useState<LessonQuiz | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    if (!lesson) return;
+    const l = lesson === 'new' ? null : lesson;
+    setTitle(l?.title ?? '');
+    setIcon(l?.icon ?? 'book');
+    setColor(l?.color ?? 'brand');
+    setMinutes(l?.minutes ?? 2);
+    setSteps(l?.steps.length ? l.steps : ['']);
+    setQuiz(l?.quiz ?? null);
+    setError(null);
+  }, [lesson]);
+  if (!lesson) return null;
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const body = { title, icon, color, minutes, steps: steps.map((s) => s.trim()).filter(Boolean), quiz: quiz && quiz.question.trim() ? { ...quiz, options: quiz.options.map((o) => o.trim()).filter(Boolean) } : null };
+      await api(lesson === 'new' ? '/coach/lessons' : `/coach/lessons/${lesson.id}`, { method: lesson === 'new' ? 'POST' : 'PUT', body });
+      onSaved();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      wide
+      onClose={onClose}
+      title={lesson === 'new' ? 'Nouvelle leçon' : 'Modifier la leçon'}
+      footer={
+        <>
+          <Button onClick={onClose}>Annuler</Button>
+          <Button variant="primary" busy={busy} disabled={!title.trim() || !steps.some((s) => s.trim())} onClick={() => void save()}>
+            Enregistrer
+          </Button>
+        </>
+      }
+    >
+      <div className="flex items-end gap-3">
+        <LessonIcon icon={icon} color={color} size="lg" />
+        <div className="min-w-0 flex-1">
+          <Field label="Titre">
+            <Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Bien dormir pour progresser" />
+          </Field>
+        </div>
+      </div>
+      <Field label="Pictogramme">
+        <IconPicker value={icon} onChange={setIcon} color={color} />
+      </Field>
+      <div className="flex flex-wrap items-end gap-4">
+        <Field label="Couleur">
+          <div role="group" aria-label="Couleur" className="flex gap-1.5">
+            {LESSON_COLORS.map((c) => (
+              <button key={c} type="button" aria-pressed={color === c} aria-label={c} onClick={() => setColor(c)} className={cx('size-9 rounded-full', COLORS[c], color === c && 'ring-2 ring-ink ring-offset-2')} />
+            ))}
+          </div>
+        </Field>
+        <Field label="Durée de lecture (min)">
+          <Input type="number" min={1} max={30} value={minutes} onChange={(e) => setMinutes(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} className="w-24" />
+        </Field>
+      </div>
+      <div className="flex flex-col gap-2">
+        <span className="text-xs font-bold uppercase tracking-wide text-mute">Étapes (une page chacune)</span>
+        {steps.map((s, i) => (
+          <div key={i} className="flex items-start gap-2">
+            <span className="mt-2.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">{i + 1}</span>
+            <Textarea rows={3} value={s} maxLength={1500} onChange={(e) => setSteps(steps.map((x, j) => (j === i ? e.target.value : x)))} placeholder="Une idée courte, à lire en 20 secondes." className="flex-1" />
+            {steps.length > 1 && (
+              <IconAction label={`Retirer l'étape ${i + 1}`} danger onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
+                <X className="size-4" aria-hidden="true" />
+              </IconAction>
+            )}
+          </div>
+        ))}
+        {steps.length < 8 && (
+          <button type="button" onClick={() => setSteps([...steps, ''])} className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-soft">
+            <Plus className="size-4" aria-hidden="true" />
+            Une étape
+          </button>
+        )}
+      </div>
+      <Checkbox checked={quiz !== null} onChange={(e) => setQuiz(e.target.checked ? emptyQuiz() : null)} label="Une petite question à la fin" hint="Le client choisit une réponse, puis voit ton explication." />
+      {quiz && (
+        <div className="flex flex-col gap-2.5 rounded-xl bg-soft p-3.5">
+          <Field label="Question">
+            <Input value={quiz.question} maxLength={200} onChange={(e) => setQuiz({ ...quiz, question: e.target.value })} placeholder="Ex. Tempo 2-0-1-0 : tu fais une pause en bas ?" />
+          </Field>
+          <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
+            <CircleHelp className="size-4" aria-hidden="true" />
+            Propositions : coche la bonne réponse
+          </span>
+          {quiz.options.map((o, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input type="radio" name="bonne-reponse" aria-label={`Réponse ${i + 1} : la bonne`} checked={quiz.answer === i} onChange={() => setQuiz({ ...quiz, answer: i })} className="size-5 accent-[var(--color-brand)]" />
+              <Input value={o} maxLength={80} onChange={(e) => setQuiz({ ...quiz, options: quiz.options.map((x, j) => (j === i ? e.target.value : x)) })} placeholder={`Réponse ${i + 1}`} className="flex-1" />
+              {quiz.options.length > 2 && (
+                <IconAction label={`Retirer la réponse ${i + 1}`} danger onClick={() => setQuiz({ ...quiz, options: quiz.options.filter((_, j) => j !== i), answer: quiz.answer >= i && quiz.answer > 0 ? quiz.answer - 1 : quiz.answer })}>
+                  <X className="size-4" aria-hidden="true" />
+                </IconAction>
+              )}
+            </div>
+          ))}
+          {quiz.options.length < 4 && (
+            <button type="button" onClick={() => setQuiz({ ...quiz, options: [...quiz.options, ''] })} className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-white">
+              <Plus className="size-4" aria-hidden="true" />
+              Une réponse
+            </button>
+          )}
+          <Field label="Explication (après la réponse)">
+            <Input value={quiz.explain} maxLength={300} onChange={(e) => setQuiz({ ...quiz, explain: e.target.value })} placeholder="Ex. Le 2e chiffre est 0 : on enchaîne." />
+          </Field>
+        </div>
+      )}
+      {error !== null && <ErrorNote error={error} />}
+    </Modal>
+  );
+}
+
+/* ───────── Défis ───────── */
+
+const challengesKey = ['coach', 'challenges'];
+
+function endOfMonth(iso: string): string {
+  const [y, m] = iso.split('-').map(Number);
+  const next = new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1));
+  return addDays(next.toISOString().slice(0, 10), -1);
+}
+
+function Challenges() {
+  const qc = useQueryClient();
+  const { toast, confirm } = useFeedback();
+  const list = useQuery({ queryKey: challengesKey, queryFn: () => api<ChallengeDto[]>('/coach/challenges') });
+  const [editing, setEditing] = useState<ChallengeDto | 'new' | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: challengesKey });
+  const today = todayIso();
+  const remove = async (c: ChallengeDto) => {
+    if (!(await confirm({ title: `Supprimer « ${c.title} » ?`, body: 'Les jours cochés par tes clients seront effacés.', confirmLabel: 'Supprimer', danger: true }))) return;
+    await api(`/coach/challenges/${c.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
+    void refresh();
+  };
+  if (list.isPending) return <Spinner />;
+  if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[15px] text-mute">Tes clients rejoignent le défi et cochent chaque jour tenu.</p>
+        <Button variant="primary" onClick={() => setEditing('new')}>
+          <Plus className="size-4" aria-hidden="true" />
+          Nouveau défi
+        </Button>
+      </div>
+      {list.data.length === 0 && <EmptyState title="Aucun défi">Lance un défi : un mois sans sucre, 10 000 pas par jour, 2 litres d'eau…</EmptyState>}
+      <Card className="divide-y divide-line overflow-hidden">
+        {[...list.data].reverse().map((c) => (
+          <div key={c.id} className="flex items-center gap-3 px-3.5 py-3">
+            <LessonIcon icon={c.icon} color={c.endsOn < today ? 'ink' : 'warmup'} />
+            <button type="button" onClick={() => setEditing(c)} className="flex min-w-0 flex-1 flex-col text-left">
+              <strong className="truncate">{c.title}</strong>
+              <span className="text-[13px] text-mute">
+                Du {formatDayMonth(c.startsOn)} au {formatDayMonth(c.endsOn)}
+                {c.endsOn < today ? ' · terminé' : c.startsOn > today ? ' · à venir' : ' · en cours'}
+              </span>
+            </button>
+            <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-mute">
+              <Users className="size-4" aria-hidden="true" />
+              {c.members}
+            </span>
+            <IconAction label={`Supprimer ${c.title}`} danger onClick={() => void remove(c)}>
+              <Trash2 className="size-4" aria-hidden="true" />
+            </IconAction>
+          </div>
+        ))}
+      </Card>
+      <ChallengeModal challenge={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), void refresh())} />
+    </div>
+  );
+}
+
+function ChallengeModal({ challenge, onClose, onSaved }: { challenge: ChallengeDto | 'new' | null; onClose: () => void; onSaved: () => void }) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [icon, setIcon] = useState('target');
+  const [startsOn, setStartsOn] = useState(todayIso());
+  const [endsOn, setEndsOn] = useState(endOfMonth(todayIso()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    if (!challenge) return;
+    const c = challenge === 'new' ? null : challenge;
+    setTitle(c?.title ?? '');
+    setDescription(c?.description ?? '');
+    setIcon(c?.icon ?? 'target');
+    setStartsOn(c?.startsOn ?? todayIso());
+    setEndsOn(c?.endsOn ?? endOfMonth(todayIso()));
+    setError(null);
+  }, [challenge]);
+  if (!challenge) return null;
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(challenge === 'new' ? '/coach/challenges' : `/coach/challenges/${challenge.id}`, { method: challenge === 'new' ? 'POST' : 'PUT', body: { title, description, icon, startsOn, endsOn } });
+      onSaved();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={challenge === 'new' ? 'Nouveau défi' : 'Modifier le défi'}
+      footer={
+        <>
+          <Button onClick={onClose}>Annuler</Button>
+          <Button variant="primary" busy={busy} disabled={!title.trim() || endsOn < startsOn} onClick={() => void save()}>
+            {challenge === 'new' ? 'Lancer le défi' : 'Enregistrer'}
+          </Button>
+        </>
+      }
+    >
+      <Field label="Nom du défi">
+        <Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Décembre sans sucre ajouté" />
+      </Field>
+      <Field label="Pictogramme">
+        <IconPicker value={icon} onChange={setIcon} color="warmup" />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Début">
+          <Input type="date" value={startsOn} onChange={(e) => e.target.value && setStartsOn(e.target.value)} />
+        </Field>
+        <Field label="Fin">
+          <Input type="date" value={endsOn} min={startsOn} onChange={(e) => e.target.value && setEndsOn(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Explication (facultatif)">
+        <Textarea rows={3} value={description} maxLength={400} onChange={(e) => setDescription(e.target.value)} placeholder="Ex. Pas de soda, pas de bonbons, pas de dessert sucré. Les fruits sont permis !" />
+      </Field>
+      {error !== null && <ErrorNote error={error} />}
+    </Modal>
+  );
+}

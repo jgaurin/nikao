@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { MyHome, MyWeek, MyWorkout } from '../../../shared/api.ts';
-import { todayIso, weekPositionAt } from '../../../shared/dates.ts';
+import { dateOfInstant, todayIso, weekPositionAt, type IsoDate } from '../../../shared/dates.ts';
+import { planDates } from '../../../shared/schedule.ts';
 import { workoutContentSchema } from '../../../shared/workout.ts';
 import { api } from '../lib/api.ts';
 import { readLocal, type LocalLog } from '../lib/logStore.ts';
@@ -13,6 +14,9 @@ async function fetchHome(): Promise<MyHome> {
   const home = await api<MyHome>('/me/home');
   for (const week of home.program?.weeks ?? []) for (const w of week.workouts) w.content = workoutContentSchema.parse(w.content);
   home.unit ??= 'kg';
+  // Un accueil gardé par une version plus ancienne de l'app n'a ni planning ni tableau de bord.
+  if (home.program) home.program.schedule ??= null;
+  home.insights ??= { weekVolumeKg: 0, streakWeeks: 0, records: [] };
   return home;
 }
 
@@ -59,3 +63,31 @@ export function earlierToDo(week: MyWeek, workoutId: string): MyWorkout | null {
 }
 
 export const sessionName = (workout: Pick<MyWorkout, 'position' | 'title'>): string => (workout.title ? `Séance ${workout.position} · ${workout.title}` : `Séance ${workout.position}`);
+
+/* ───────── Le planning : la date de chaque séance ───────── */
+
+export type PlannedSession = { workout: MyWorkout; week: MyWeek; date: IsoDate | null; state: SessionState };
+
+/**
+ * Toutes les séances préparées du programme, dans l'ordre, avec leur date : le jour où elle a été faite,
+ * sinon le jour prévu par le planning du client (jours fixes, à la suite, ou déplacée à la main).
+ */
+export function planOf(home: MyHome | undefined): PlannedSession[] {
+  const program = home?.program;
+  if (!program) return [];
+  const dates = planDates(program.startDate, program.weeks, program.schedule);
+  const out: PlannedSession[] = [];
+  for (const week of [...program.weeks].sort((a, b) => a.position - b.position)) {
+    for (const workout of [...week.workouts].sort((a, b) => a.position - b.position)) {
+      const local = readLocal(workout.id);
+      const state = sessionState(workout, local);
+      if (state === 'empty') continue;
+      const finishedAt = local?.finishedAt ?? workout.log?.finishedAt;
+      out.push({ workout, week, state, date: state === 'done' && finishedAt ? dateOfInstant(finishedAt) : (dates[workout.id] ?? null) });
+    }
+  }
+  return out;
+}
+
+/** La séance à faire maintenant : celle qui est commencée, sinon la première pas encore faite (elles se suivent). */
+export const nextSession = (plan: PlannedSession[]): PlannedSession | null => plan.find((p) => p.state === 'in_progress') ?? plan.find((p) => p.state === 'todo') ?? null;

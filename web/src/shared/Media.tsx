@@ -14,10 +14,10 @@ import { cx } from '../lib/format.ts';
 
 const MAX_SIDE = 1200;
 
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File, maxSide = MAX_SIDE): Promise<Blob> {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) throw new ApiFailure(400, 'image', 'Cette image ne peut pas être lue. Essaie une photo JPEG ou PNG.');
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
@@ -57,7 +57,7 @@ export async function savePhoto(exerciseId: string, photo: PhotoChoice): Promise
 }
 
 let bankIndex: Promise<BankEntry[]> | null = null;
-const loadBank = (): Promise<BankEntry[]> => (bankIndex ??= fetch('/banque/index.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('Banque indisponible.')))).catch((err) => ((bankIndex = null), Promise.reject(err))));
+export const loadBank = (): Promise<BankEntry[]> => (bankIndex ??= fetch('/banque/index.json').then((r) => (r.ok ? r.json() : Promise.reject(new Error('Banque indisponible.')))).catch((err) => ((bankIndex = null), Promise.reject(err))));
 
 /** La banque d'images (free-exercise-db) : recherche en français ou en anglais, une image d'un geste. */
 export function BankModal({ open, query: initial, onClose, onPick }: { open: boolean; query: string; onClose: () => void; onPick: (id: string) => void }) {

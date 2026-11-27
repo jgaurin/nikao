@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
-import type { ClientStats, ExerciseStat, OneRmDto, PreviousPerf, WeekStat } from '../../../shared/api.ts';
-import { addDays, mondayOf, todayIso, weekPositionAt } from '../../../shared/dates.ts';
+import type { ClientStats, ExerciseStat, HistoryItem, Insights, OneRmDto, PreviousPerf, RecordDto, WeekStat } from '../../../shared/api.ts';
+import { addDays, dateOfInstant, mondayOf, todayIso, weekPositionAt } from '../../../shared/dates.ts';
+import { sessionTitle } from './logs.ts';
 import { db } from '../db/client.ts';
 import { bodyWeights, exercises, logSets, oneRms, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
 
@@ -176,4 +177,121 @@ export async function previousPerformances(clientId: string): Promise<Record<str
     perf.sets.push({ loadKg: r.load_kg, reps: r.reps, rpe: r.rpe, isDrop: r.is_drop });
   }
   return out;
+}
+
+/* ───────── Accueil du client : régularité, tonnage, records ───────── */
+
+/** Le tableau de bord de l'accueil : tonnage de la semaine, semaines d'affilée, records (réels ou estimés). */
+export async function clientInsights(clientId: string, limit = 4): Promise<Insights> {
+  const today = todayIso();
+  const monday = mondayOf(today);
+  const key = sql<string>`coalesce(${logSets.exerciseId}::text, lower(${logSets.exerciseName}))`;
+  const [volume, weekRows, best, singles, counts] = await Promise.all([
+    db
+      .select({ kg: sql<number>`coalesce(sum(${logSets.loadKg} * ${logSets.reps}), 0)::float` })
+      .from(logSets)
+      .where(and(eq(logSets.clientId, clientId), gte(logSets.performedOn, monday))),
+    db
+      .selectDistinct({ week: sql<string>`date_trunc('week', ${workoutLogs.finishedAt})::date::text` })
+      .from(workoutLogs)
+      .where(and(eq(workoutLogs.clientId, clientId), eq(workoutLogs.status, 'done'), isNotNull(workoutLogs.finishedAt))),
+    db
+      .selectDistinctOn([key], { key, exerciseId: logSets.exerciseId, name: sql<string>`coalesce(${exercises.name}, ${logSets.exerciseName})`, loadKg: logSets.loadKg, reps: logSets.reps, e1rm: logSets.e1rm, on: sql<string>`${logSets.performedOn}::text` })
+      .from(logSets)
+      .leftJoin(exercises, eq(exercises.id, logSets.exerciseId))
+      .where(and(eq(logSets.clientId, clientId), eq(logSets.blockKind, 'main'), isNotNull(logSets.e1rm)))
+      .orderBy(key, desc(logSets.e1rm), asc(logSets.performedOn)),
+    db
+      .selectDistinctOn([key], { key, loadKg: logSets.loadKg, on: sql<string>`${logSets.performedOn}::text` })
+      .from(logSets)
+      .where(and(eq(logSets.clientId, clientId), eq(logSets.blockKind, 'main'), eq(logSets.reps, 1), isNotNull(logSets.loadKg)))
+      .orderBy(key, desc(logSets.loadKg), asc(logSets.performedOn)),
+    db
+      .select({ key, sets: sql<number>`count(*)::int` })
+      .from(logSets)
+      .where(and(eq(logSets.clientId, clientId), eq(logSets.blockKind, 'main')))
+      .groupBy(key),
+  ]);
+
+  // Semaines d'affilée : on remonte depuis la semaine en cours (ou la précédente si rien n'est encore fait cette semaine).
+  const weeks = new Set(weekRows.map((r) => r.week));
+  let cursor = weeks.has(monday) ? monday : addDays(monday, -7);
+  let streakWeeks = 0;
+  while (weeks.has(cursor)) {
+    streakWeeks++;
+    cursor = addDays(cursor, -7);
+  }
+
+  const single = new Map(singles.map((s) => [s.key, s]));
+  const sets = new Map(counts.map((c) => [c.key, c.sets]));
+  const recentFrom = addDays(today, -7);
+  const records: RecordDto[] = best
+    .filter((b) => b.loadKg !== null && b.e1rm !== null)
+    .map((b) => {
+      const one = single.get(b.key);
+      // Un vrai 1RM soulevé compte s'il est au moins aussi lourd que l'estimation (à 2 % près).
+      const real = one?.loadKg != null && one.loadKg >= (b.e1rm as number) * 0.98;
+      return {
+        key: b.key,
+        exerciseId: b.exerciseId,
+        name: b.name,
+        kind: real ? 'real' : 'estimated',
+        valueKg: real ? (one.loadKg as number) : (b.e1rm as number),
+        loadKg: real ? (one.loadKg as number) : (b.loadKg as number),
+        reps: real ? 1 : b.reps,
+        on: real ? one.on : b.on,
+        isNew: (real ? one.on : b.on) >= recentFrom,
+      } satisfies RecordDto;
+    })
+    .sort((a, b) => (sets.get(b.key) ?? 0) - (sets.get(a.key) ?? 0) || b.valueKg - a.valueKg)
+    .slice(0, limit);
+
+  return { weekVolumeKg: Math.round(volume[0]?.kg ?? 0), streakWeeks, records };
+}
+
+/** Les séances faites, de la plus récente à la plus ancienne, avec la meilleure série de chaque exercice comparée à la fois d'avant. */
+export async function clientHistory(clientId: string, limit = 30): Promise<HistoryItem[]> {
+  const logs = await db
+    .select({ id: workoutLogs.id, snapshot: workoutLogs.snapshot, finishedAt: workoutLogs.finishedAt, durationS: workoutLogs.durationS, volumeKg: workoutLogs.volumeKg })
+    .from(workoutLogs)
+    .where(and(eq(workoutLogs.clientId, clientId), eq(workoutLogs.status, 'done'), isNotNull(workoutLogs.finishedAt)))
+    .orderBy(asc(workoutLogs.finishedAt));
+  if (!logs.length) return [];
+  const rows = await db
+    .select({ logId: logSets.logId, key: sql<string>`coalesce(${logSets.exerciseId}::text, lower(${logSets.exerciseName}))`, name: logSets.exerciseName, loadKg: logSets.loadKg, reps: logSets.reps, e1rm: logSets.e1rm, setIndex: logSets.setIndex })
+    .from(logSets)
+    .where(and(eq(logSets.clientId, clientId), eq(logSets.isDrop, false)))
+    .orderBy(asc(logSets.setIndex));
+  type Top = { name: string; loadKg: number | null; reps: number; score: number };
+  const byLog = new Map<string, Map<string, Top>>();
+  for (const r of rows) {
+    const map = byLog.get(r.logId) ?? new Map<string, Top>();
+    byLog.set(r.logId, map);
+    // La meilleure série : le 1RM estimé le plus haut, sinon la charge, sinon les répétitions.
+    const score = r.e1rm ?? (r.loadKg ?? 0) * 100 + r.reps;
+    const cur = map.get(r.key);
+    if (!cur || score > cur.score) map.set(r.key, { name: r.name, loadKg: r.loadKg, reps: r.reps, score });
+  }
+  const last = new Map<string, Top>();
+  const out: HistoryItem[] = [];
+  for (const log of logs) {
+    const tops = byLog.get(log.id) ?? new Map<string, Top>();
+    const exercisesList: HistoryItem['exercises'] = [];
+    for (const [k, top] of tops) {
+      const before = last.get(k);
+      let trend: HistoryItem['exercises'][number]['trend'] = 'new';
+      if (before) trend = top.score > before.score + 0.01 ? 'up' : top.score < before.score - 0.01 ? 'down' : 'same';
+      exercisesList.push({
+        name: top.name,
+        loadKg: top.loadKg,
+        reps: top.reps,
+        trend,
+        deltaKg: before && top.loadKg !== null && before.loadKg !== null ? Math.round((top.loadKg - before.loadKg) * 10) / 10 : null,
+        deltaReps: before ? top.reps - before.reps : null,
+      });
+      last.set(k, top);
+    }
+    out.push({ logId: log.id, title: sessionTitle(log.snapshot), on: dateOfInstant(log.finishedAt as Date), durationS: log.durationS, volumeKg: Math.round(log.volumeKg ?? 0), exercises: exercisesList });
+  }
+  return out.reverse().slice(0, limit);
 }

@@ -1,3 +1,4 @@
+import type { Schedule } from './schedule.ts';
 import type { Answers, AutoAssign, FormSchema } from './forms.ts';
 import type { LogData, LogStatus } from './log.ts';
 import type { LoadUnit } from './parse.ts';
@@ -254,7 +255,9 @@ export type MyHome = {
   coachFirstName: string;
   /** Unité choisie par le client pour ses charges (elles sont toujours enregistrées en kg). */
   unit: LoadUnit;
-  program: { id: string; title: string; startDate: string; weeksCount: number; weeks: MyWeek[] } | null;
+  program: { id: string; title: string; startDate: string; weeksCount: number; weeks: MyWeek[]; schedule: Schedule | null } | null;
+  /** Le petit tableau de bord de l'accueil : la semaine calendaire en cours, la régularité et les records. */
+  insights: Insights;
   /** Dernière performance par exercice (hors séances de la semaine affichée en cours). */
   previous: Record<string, PreviousPerf>;
   /** 1RM de référence par exercice : test du coach, sinon meilleure estimation récente. */
@@ -264,5 +267,58 @@ export type MyHome = {
   /** Réponses du coach pas encore lues. */
   replies: { logId: string; title: string; body: string; at: string }[];
 };
+
+/** Un record : réel (la plus lourde charge soulevée une fois) ou estimé (1RM calculé d'une série plus longue). */
+export type RecordDto = { key: string; exerciseId: string | null; name: string; kind: 'real' | 'estimated'; valueKg: number; loadKg: number; reps: number; on: string; isNew: boolean };
+
+export type Insights = {
+  /** Tonnage de la semaine calendaire (lundi → dimanche). */
+  weekVolumeKg: number;
+  /** Semaines d'affilée avec au moins une séance faite (la semaine en cours compte dès qu'une séance est faite). */
+  streakWeeks: number;
+  records: RecordDto[];
+};
+
+/** Une séance faite, avec la meilleure série de chaque exercice comparée à la fois d'avant. */
+export type HistoryItem = {
+  logId: string;
+  title: string;
+  on: string;
+  durationS: number | null;
+  volumeKg: number;
+  exercises: { name: string; loadKg: number | null; reps: number; trend: 'up' | 'same' | 'down' | 'new'; deltaKg: number | null; deltaReps: number | null }[];
+};
+
+/* ───────── Apprendre, défis, photos ───────── */
+
+export type LessonQuiz = { question: string; options: string[]; answer: number; explain: string };
+
+export type LessonDto = {
+  id: string;
+  position: number;
+  title: string;
+  icon: string;
+  color: string;
+  minutes: number;
+  steps: string[];
+  quiz: LessonQuiz | null;
+  /** Client : il l'a lue. */
+  read: boolean;
+};
+
+export type ChallengeDto = {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  startsOn: string;
+  endsOn: string;
+  members: number;
+  /** Client : il participe, et les jours tenus. */
+  joined: boolean;
+  days: string[];
+};
+
+export type MediaDto = { id: string; kind: 'photo' | 'video'; takenOn: string; caption: string; shared: boolean; size: number; url: string };
 
 export type ApiError = { error: string; message: string; issues?: { path: string; message: string }[] };

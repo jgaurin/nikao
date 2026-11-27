@@ -1,3 +1,4 @@
+import { coachLearnRoutes, meLearnRoutes, serveMedia } from './routes/learn.ts';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -120,6 +121,10 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(coachProgramRoutes, { prefix: '/api/coach' });
   await app.register(coachLibraryRoutes, { prefix: '/api/coach' });
   await app.register(meRoutes, { prefix: '/api/me' });
+  await app.register(coachLearnRoutes, { prefix: '/api/coach' });
+  await app.register(meLearnRoutes, { prefix: '/api/me' });
+  /** Photo ou vidéo d'un client : lui seul, et son coach si elle est partagée. */
+  app.get('/api/media/:id', serveMedia);
 
   /** Fiche d'identité de l'app pour l'installation sur l'écran d'accueil du téléphone. */
   app.get('/manifest.webmanifest', async (_req, reply) => {

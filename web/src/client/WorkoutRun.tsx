@@ -1,10 +1,10 @@
-import { Check, ChevronLeft, ChevronRight, MessageSquareText, Minus, Pause, Play, Plus, RotateCcw, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Info, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
 import { RPE_HINTS, doneSets, emptySet, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatClock, formatLoad, formatMinutes, formatNumber, fromUnit, parseDuration, parseLoadKg, parseRange, parseTempo, roundLoad, toUnit, type LoadUnit, type Range } from '../../../shared/parse.ts';
-import { SET_TAG_HINTS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, lineSetCount, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { BLOCK_KINDS, BLOCK_LABELS, SET_TAG_HINTS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, lineSetCount, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatVolume } from '../lib/format.ts';
 import { mergeServer, readLocal, setStoreUser, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
@@ -12,7 +12,7 @@ import { beep, keepScreenOn, unlockAudio, vibrate } from '../lib/sound.ts';
 import { Button, ErrorNote, Modal, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { findWorkout, sessionName, useHome } from './data.ts';
 import { SyncBanner } from './Home.tsx';
-import { ExerciseTitle } from '../shared/Video.tsx';
+import { ExerciseThumbButton, useExerciseSheet } from './ExerciseSheet.tsx';
 import { exerciseImages } from '../../../shared/bank.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
 import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
@@ -471,6 +471,7 @@ export function WorkoutRun() {
   const [index, setIndex] = useState<number | null>(null);
   const [rest, setRest] = useState<{ startedAt: number; range: Range } | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const openSheet = useExerciseSheet();
   const [clock, setClock] = useState(Date.now());
 
   // Même réconciliation que sur l'accueil, puis démarrage de la séance si elle n'existe pas encore.
@@ -607,6 +608,28 @@ export function WorkoutRun() {
     return `${entry.load !== null ? `${formatLoad(entry.load, unit)} × ` : ''}${entry.reps ?? '—'}${entry.load === null ? ' rép.' : ''}${entry.dropReps ? ` · D × ${entry.dropReps}` : ''}${entry.rpe ? ` · RPE ${entry.rpe}` : ''}`;
   };
 
+  if (finishing && !done) {
+    return (
+      <Celebration
+        workoutName={sessionName(workout)}
+        firstName={user.firstName}
+        local={local}
+        home={homeData}
+        content={workout.content}
+        summary={summary}
+        onBack={() => setFinishing(false)}
+        onSave={(sessionRpe, clientNote) => {
+          const finishedAt = local.finishedAt ?? new Date().toISOString();
+          const seconds = Math.round((new Date(finishedAt).getTime() - new Date(local.startedAt).getTime()) / 1000);
+          update(() => undefined, { status: 'done', finishedAt, durationS: local.durationS ?? (seconds > 0 && seconds < 5 * 3600 ? seconds : null), sessionRpe, clientNote });
+          setFinishing(false);
+          toast(clientNote ? `Séance enregistrée, ${homeData.coachFirstName} a ton message.` : 'Séance enregistrée. Bien joué !');
+          navigate('/accueil', { replace: true });
+        }}
+      />
+    );
+  }
+
   return (
     <div className="mx-auto flex h-dvh w-full max-w-xl flex-col bg-paper">
       <header className="flex shrink-0 items-center gap-2.5 bg-ink px-3 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] text-white">
@@ -620,18 +643,7 @@ export function WorkoutRun() {
       </header>
       <SyncBanner />
 
-      <nav aria-label="Exercices de la séance" className="flex shrink-0 gap-1 px-3 pt-1">
-        {steps.map((st, i) => {
-          const p = stepProgress(data, st);
-          const full = p.skipped || p.done >= p.total;
-          const name = st.circuit ? blockTitle(st.block) : namedLines(st.items[0]).map((l) => l.name).join(' + ');
-          return (
-            <button key={st.id} type="button" onClick={() => go(i)} aria-label={`Étape ${i + 1} : ${name}${full ? ', faite' : ''}`} aria-current={i === current ? 'step' : undefined} className="flex h-6 flex-1 items-center">
-              <span className={cx('h-2 w-full rounded-full transition-colors', full ? BLOCK_STYLE[st.block.kind].dot : i === current ? 'bg-ink' : 'bg-line-2')} />
-            </button>
-          );
-        })}
-      </nav>
+      <StepsHeader steps={steps} current={current} data={data} onGo={go} onInfo={(name, exerciseId, note) => openSheet({ name, exerciseId, note })} />
 
       <main id="seance-contenu" className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-3.5 py-3.5">
         {done && <p className="rounded-xl bg-ok-soft px-3.5 py-2.5 text-sm font-semibold text-ok">Séance terminée : tu peux corriger ce que tu as noté, c'est enregistré tout seul.</p>}
@@ -654,12 +666,13 @@ export function WorkoutRun() {
               {step.items.map((it, n) =>
                 namedLines(it).map((line, li) => (
                   <li key={line.id} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-3">
-                    <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined} images={exerciseImages(line.exerciseId ? homeData.exercises[line.exerciseId] : undefined)}>
-                      <h2 className="pt-1 text-[17px] font-bold leading-tight">
+                    <div className="flex items-center gap-3">
+                      <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={it.note} className="size-12" />
+                      <h2 className="min-w-0 flex-1 text-[17px] font-bold leading-tight">
                         <span className="mr-1.5 text-mute">{n + 1}{it.lines.length > 1 ? 'abcd'[li] : ''}.</span>
                         {line.name}
                       </h2>
-                    </ExerciseTitle>
+                    </div>
                     <Chips item={it} line={line} home={homeData} block={step.block} />
                     {it.note && li === 0 && <p className="text-sm text-ink-2">{it.note}</p>}
                   </li>
@@ -672,9 +685,14 @@ export function WorkoutRun() {
             {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices, puis récupère</span>}
             {lines.map((line) => (
               <div key={line.id} className="flex flex-col gap-2">
-                <ExerciseTitle name={line.name} videoUrl={line.exerciseId ? homeData.exercises[line.exerciseId]?.videoUrl : undefined} images={exerciseImages(line.exerciseId ? homeData.exercises[line.exerciseId] : undefined)}>
-                  <h1 className="display text-[32px] leading-none">{line.name}</h1>
-                </ExerciseTitle>
+                <div className="flex items-center gap-3">
+                  <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-14">
+                    <span className="absolute bottom-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-ink text-white">
+                      <Info className="size-3.5" aria-hidden="true" />
+                    </span>
+                  </ExerciseThumbButton>
+                  <h1 className="display min-w-0 flex-1 text-[32px] leading-none">{line.name}</h1>
+                </div>
                 {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
                 {!line.rows && <Chips item={item} line={line} home={homeData} block={step.block} />}
                 <LineExtras line={line} home={homeData} previous={false} />
@@ -822,7 +840,7 @@ export function WorkoutRun() {
       </footer>
 
       <FinishSheet
-        open={finishing}
+        open={finishing && local.status === 'done'}
         onClose={() => setFinishing(false)}
         local={local}
         home={homeData}
@@ -833,7 +851,7 @@ export function WorkoutRun() {
           const seconds = Math.round((new Date(finishedAt).getTime() - new Date(local.startedAt).getTime()) / 1000);
           update(() => undefined, { status: 'done', finishedAt, durationS: local.durationS ?? (seconds > 0 && seconds < 5 * 3600 ? seconds : null), sessionRpe, clientNote });
           setFinishing(false);
-          toast(done ? 'Modifications enregistrées.' : 'Séance enregistrée. Bien joué !');
+          toast('Modifications enregistrées.');
           navigate(`/seance/${workout.id}`, { replace: true });
         }}
       />
@@ -852,16 +870,7 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  // Records : meilleure estimation de 1RM de la séance, comparée à la référence connue.
-  const records = useMemo(() => {
-    const best = new Map<string, { name: string; e1rm: number }>();
-    for (const s of doneSets(content, local.data)) {
-      if (!s.exerciseId || s.e1rm === null || s.isDrop) continue;
-      const known = best.get(s.exerciseId);
-      if (!known || s.e1rm > known.e1rm) best.set(s.exerciseId, { name: s.name, e1rm: s.e1rm });
-    }
-    return [...best.entries()].filter(([id, b]) => home.oneRms[id] !== undefined && b.e1rm > home.oneRms[id]).map(([id, b]) => ({ ...b, before: home.oneRms[id] }));
-  }, [content, local.data, home.oneRms]);
+  const records = useSessionRecords(content, local.data, home.oneRms);
 
   const missing = summary.setsPlanned - summary.setsDone;
   const started = new Date(local.startedAt).getTime();
@@ -920,5 +929,163 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
         <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Ex. la dernière série de deadlift était dure." />
       </label>
     </Modal>
+  );
+}
+
+/* ───────── En haut : les blocs en onglets, les exercices du bloc en miniatures ───────── */
+
+function StepsHeader({ steps, current, data, onGo, onInfo }: { steps: Step[]; current: number; data: LogData; onGo: (i: number) => void; onInfo: (name: string, exerciseId: string | null, note: string) => void }) {
+  const home = useHome().data;
+  const kinds = BLOCK_KINDS.filter((k) => steps.some((st) => st.block.kind === k));
+  const kind = steps[current].block.kind;
+  const complete = (st: Step) => {
+    const p = stepProgress(data, st);
+    return p.skipped || p.done >= p.total;
+  };
+  const inKind = steps.map((st, i) => ({ st, i })).filter(({ st }) => st.block.kind === kind);
+  return (
+    <div className="flex shrink-0 flex-col gap-2.5 pb-2.5">
+      {kinds.length > 1 && (
+        <nav aria-label="Blocs de la séance" className="flex gap-1 bg-ink px-3 pb-3">
+          {kinds.map((k) => {
+            const first = steps.findIndex((st) => st.block.kind === k);
+            const allDone = steps.filter((st) => st.block.kind === k).every(complete);
+            return (
+              <button key={k} type="button" aria-current={k === kind ? 'step' : undefined} onClick={() => onGo(first)} className={cx('flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl px-1 text-[13px] leading-tight', k === kind ? 'bg-white font-extrabold text-ink' : 'bg-white/10 font-bold text-white/75')}>
+                {allDone && <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
+                {BLOCK_LABELS[k]}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      <nav aria-label="Exercices de la séance" className="flex gap-2 overflow-x-auto px-3 pt-0.5 [scrollbar-width:none]">
+        {inKind.map(({ st, i }) => {
+          const line = st.circuit ? null : namedLines(st.items[0])[0];
+          const name = st.circuit ? blockTitle(st.block) : namedLines(st.items[0]).map((l) => l.name).join(' + ');
+          const images = line ? exerciseImages(line.exerciseId ? home?.exercises[line.exerciseId] : undefined) : [];
+          const on = i === current;
+          const full = complete(st);
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => (on && line ? onInfo(line.name, line.exerciseId, st.items[0].note) : onGo(i))}
+              aria-label={`${on ? 'Fiche de l’exercice' : `Étape ${i + 1}`} : ${name}${full ? ', fait' : ''}`}
+              aria-current={on ? 'step' : undefined}
+              className={cx('relative size-[58px] shrink-0 overflow-hidden rounded-[14px] bg-white', on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line', full && !on && 'opacity-60')}
+            >
+              {images.length ? <img src={images[0]} alt="" className="size-full object-cover" /> : st.circuit ? <Repeat className="m-auto size-6 text-ink-2" aria-hidden="true" /> : <Dumbbell className="m-auto size-5 text-mute/60" aria-hidden="true" />}
+              {full && (
+                <span className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-ok text-white">
+                  <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+/* ───────── La fin de la séance : bravo, ce qui a été fait, un mot pour le coach ───────── */
+
+function useSessionRecords(content: WorkoutContent, data: LogData, oneRms: Record<string, number>) {
+  return useMemo(() => {
+    const best = new Map<string, { name: string; e1rm: number }>();
+    for (const s of doneSets(content, data)) {
+      if (!s.exerciseId || s.e1rm === null || s.isDrop) continue;
+      const known = best.get(s.exerciseId);
+      if (!known || s.e1rm > known.e1rm) best.set(s.exerciseId, { name: s.name, e1rm: s.e1rm });
+    }
+    return [...best.entries()].filter(([id, b]) => oneRms[id] !== undefined && b.e1rm > oneRms[id]).map(([id, b]) => ({ ...b, before: oneRms[id] }));
+  }, [content, data, oneRms]);
+}
+
+const FEELINGS: { label: string; rpe: number }[] = [
+  { label: 'Facile', rpe: 5 },
+  { label: 'Bien', rpe: 7 },
+  { label: 'Dur', rpe: 9 },
+  { label: 'À fond', rpe: 10 },
+];
+
+function Celebration({ workoutName, firstName, local, home, content, summary, onBack, onSave }: { workoutName: string; firstName: string; local: LocalLog; home: MyHome; content: WorkoutContent; summary: ReturnType<typeof summarizeLog>; onBack: () => void; onSave: (sessionRpe: number | null, note: string) => void }) {
+  const [rpe, setRpe] = useState<number | null>(local.sessionRpe);
+  const [note, setNote] = useState(local.clientNote);
+  const records = useSessionRecords(content, local.data, home.oneRms);
+  const seconds = Math.round((Date.now() - new Date(local.startedAt).getTime()) / 1000);
+  const missing = summary.setsPlanned - summary.setsDone;
+  const streak = home.insights.streakWeeks;
+  useEffect(() => {
+    vibrate([60, 40, 120]);
+    beep(1040, 180, 0.25);
+  }, []);
+  const tile = 'flex flex-col rounded-[18px] border border-line bg-white p-3';
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-xl flex-col bg-paper">
+      <header className="relative flex shrink-0 flex-col items-center gap-2 bg-brand px-6 pb-7 pt-[max(2.5rem,env(safe-area-inset-top))] text-center text-on-brand">
+        <button type="button" onClick={onBack} aria-label="Revenir à la séance" className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex size-11 items-center justify-center rounded-xl bg-black/15">
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </button>
+        <span className="flex size-20 items-center justify-center rounded-full bg-white/20">
+          <Trophy className="size-10" aria-hidden="true" />
+        </span>
+        <h1 className="display text-[44px]">Bravo {firstName} !</h1>
+        <p className="text-[15px] text-white/90">
+          {workoutName} bouclée.
+          {streak > 0 ? ` ${streak} semaine${streak > 1 ? 's' : ''} d'affilée, continue comme ça.` : ' Belle régularité, continue comme ça.'}
+        </p>
+      </header>
+      <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+        <div className="grid grid-cols-3 gap-2">
+          <div className={tile}>
+            <span className="display text-[28px]">{seconds > 0 && seconds < 5 * 3600 ? formatMinutes(seconds) : '—'}</span>
+            <span className="text-[12px] font-semibold text-mute">durée</span>
+          </div>
+          <div className={tile}>
+            <span className="display text-[28px]">{summary.volumeKg > 0 ? formatVolume(summary.volumeKg) : '—'}</span>
+            <span className="text-[12px] font-semibold text-mute">soulevés</span>
+          </div>
+          <div className={tile}>
+            <span className="display text-[28px]">{summary.setsDone}</span>
+            <span className="text-[12px] font-semibold text-mute">séries</span>
+          </div>
+        </div>
+        {records.map((r) => (
+          <p key={r.name} className="flex items-center gap-3 rounded-[18px] bg-ink p-3.5 text-[14px] text-white">
+            <Sparkles className="size-6 shrink-0 text-rest" aria-hidden="true" />
+            <span>
+              <strong>Nouveau record</strong> sur {r.name} : 1RM estimé à {formatLoad(r.e1rm, home.unit)} (avant {formatLoad(r.before, home.unit)})
+            </span>
+          </p>
+        ))}
+        {missing > 0 && (
+          <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">
+            Il reste {missing} série{missing > 1 ? 's' : ''} non faite{missing > 1 ? 's' : ''} : pas grave, {home.coachFirstName} verra ce que tu as fait.
+          </p>
+        )}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[15px] font-bold">C'était comment ?</span>
+          <div role="group" aria-label="Difficulté de la séance" className="grid grid-cols-4 gap-2">
+            {FEELINGS.map((f) => (
+              <button key={f.label} type="button" aria-pressed={rpe === f.rpe} onClick={() => setRpe(rpe === f.rpe ? null : f.rpe)} className={cx('min-h-11 rounded-xl text-[14px] font-bold', rpe === f.rpe ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[15px] font-bold">Un mot pour {home.coachFirstName} ?</span>
+          <Textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Comment ça s'est passé ? Une douleur, une série trop dure…" />
+        </label>
+      </main>
+      <footer className="shrink-0 border-t border-line bg-white px-4 pt-2.5 pb-safe">
+        <button type="button" onClick={() => onSave(rpe, note.trim())} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-brand text-base font-extrabold text-on-brand">
+          {note.trim() ? <Send className="size-5" aria-hidden="true" /> : <Check className="size-5" strokeWidth={3} aria-hidden="true" />}
+          {note.trim() ? `Enregistrer et envoyer à ${home.coachFirstName}` : 'Enregistrer la séance'}
+        </button>
+      </footer>
+    </div>
   );
 }

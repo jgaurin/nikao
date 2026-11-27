@@ -2,8 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import type { Role } from '../../shared/api.ts';
 import { Access, Login, Privacy, Setup, Signup } from './auth/pages.tsx';
+import { ExerciseSheetProvider } from './client/ExerciseSheet.tsx';
 import { ClientLayout, Home } from './client/Home.tsx';
-import { FormFill, History, Infos, MyLog, Profile, ProgressPage } from './client/Pages.tsx';
+import { PlanningPage, ProgramPage } from './client/Program.tsx';
+import { FormFill, History, MyLog, Profile, ProgressPage } from './client/Pages.tsx';
+import { Learn, LessonPage, OneRmTool } from './client/Learn.tsx';
 import { WorkoutPreview } from './client/WorkoutPreview.tsx';
 import { WorkoutRun } from './client/WorkoutRun.tsx';
 import { ClientOverview, ClientPage } from './coach/ClientPage.tsx';
@@ -11,6 +14,7 @@ import { ClientFormAnswers, ClientForms, ClientLog, ClientLogs, ClientProgress }
 import { Dashboard } from './coach/Dashboard.tsx';
 import { FormEditor, Forms } from './coach/Forms.tsx';
 import { CoachLayout } from './coach/Layout.tsx';
+import { CoachLearn } from './coach/Learn.tsx';
 import { CoachSettings, Exercises, Templates } from './coach/Library.tsx';
 import { ProgramEditor } from './coach/ProgramEditor.tsx';
 import { useAuth } from './lib/auth.tsx';
@@ -48,7 +52,11 @@ function ClientGate() {
   const location = useLocation();
   if (!user) return <Navigate to={state.needsSetup ? '/installation' : '/connexion'} replace state={{ from: location.pathname }} />;
   if (user.role === 'coach') return <Navigate to="/coach" replace />;
-  return <ClientLayout />;
+  return (
+    <ExerciseSheetProvider>
+      <ClientLayout />
+    </ExerciseSheetProvider>
+  );
 }
 
 /** « Mon espace » : l'espace de la personne connectée, sinon la connexion. */
@@ -129,6 +137,7 @@ export function App() {
           <Route path="formulaires" element={<Forms />} />
           <Route path="formulaires/:formId" element={<FormEditor />} />
           <Route path="exercices" element={<Exercises />} />
+          <Route path="apprendre" element={<CoachLearn />} />
           <Route path="reglages" element={<CoachSettings />} />
         </Route>
 
@@ -137,7 +146,9 @@ export function App() {
           path="/seance/:workoutId/go"
           element={
             <Protected role="client">
-              <WorkoutRun />
+              <ExerciseSheetProvider>
+                <WorkoutRun />
+              </ExerciseSheetProvider>
             </Protected>
           }
         />
@@ -145,13 +156,17 @@ export function App() {
         <Route path="/espace" element={<SpaceRedirect />} />
         <Route element={<ClientGate />}>
           <Route path="accueil" element={<Home />} />
-          <Route path="programme" element={<Navigate to="/accueil" replace />} />
+          <Route path="programme" element={<ProgramPage />} />
+          <Route path="planning" element={<PlanningPage />} />
           <Route path="seance/:workoutId" element={<WorkoutPreview />} />
           <Route path="historique" element={<History />} />
           <Route path="historique/:logId" element={<MyLog />} />
           <Route path="progres" element={<ProgressPage />} />
           <Route path="formulaires/:assignmentId" element={<FormFill />} />
-          <Route path="infos" element={<Infos />} />
+          <Route path="apprendre" element={<Learn />} />
+          <Route path="apprendre/calcul-1rm" element={<OneRmTool />} />
+          <Route path="apprendre/:lessonId" element={<LessonPage />} />
+          <Route path="infos" element={<Navigate to="/apprendre" replace />} />
           <Route path="profil" element={<Profile />} />
         </Route>
 

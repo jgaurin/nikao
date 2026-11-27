@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, Layers, Library, Settings, Users } from 'lucide-react';
+import { ClipboardList, GraduationCap, Layers, Library, Settings, Users } from 'lucide-react';
 import { BrandLogo } from '../shared/Brand.tsx';
 import { NavLink, Outlet, useMatch } from 'react-router';
 import type { CoachOverview } from '../../../shared/api.ts';
@@ -14,6 +14,7 @@ const NAV = [
   { to: '/coach/modeles', label: 'Modèles', icon: Layers },
   { to: '/coach/formulaires', label: 'Formulaires', icon: ClipboardList },
   { to: '/coach/exercices', label: 'Exercices', icon: Library },
+  { to: '/coach/apprendre', label: 'Apprendre', icon: GraduationCap },
   { to: '/coach/reglages', label: 'Réglages', icon: Settings },
 ];
 
@@ -72,11 +73,11 @@ export function CoachLayout() {
         </nav>
       </aside>
 
-      {/* Téléphone : les cinq rubriques en bas de l'écran, toujours visibles. */}
+      {/* Téléphone : les rubriques en bas de l'écran, toujours visibles. */}
       <nav aria-label="Menu du coach" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white lg:hidden">
-        <div className="mx-auto grid max-w-xl grid-cols-5 px-1 pt-1.5 pb-safe">
+        <div className="mx-auto grid max-w-xl grid-cols-6 px-0.5 pt-1.5 pb-safe">
           {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-bold text-brand-dark' : 'font-semibold text-mute')}>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[10px] tracking-tight', isActive ? 'font-bold text-brand-dark' : 'font-semibold text-mute')}>
               <Icon className="size-[22px]" aria-hidden="true" />
               {label}
               {to === '/coach' && todo > 0 && (

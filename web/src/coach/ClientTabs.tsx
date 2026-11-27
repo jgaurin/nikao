@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Send, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play, Send, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, FormTemplateDto, LogDetail } from '../../../shared/api.ts';
+import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, FormTemplateDto, LogDetail, MediaDto } from '../../../shared/api.ts';
 import { questionCount } from '../../../shared/forms.ts';
 import { api } from '../lib/api.ts';
-import { formatInstant } from '../lib/format.ts';
+import { formatDate, formatInstant } from '../lib/format.ts';
 import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { LogView } from '../shared/LogView.tsx';
 import { StatsView } from '../shared/StatsView.tsx';
@@ -76,8 +76,37 @@ export function ClientProgress() {
   return (
     <div className="flex flex-col gap-4">
       <OneRmCard client={client} />
+      <SharedMedia clientId={client.id} firstName={client.firstName} />
       <StatsView stats={stats.data} you={false} />
     </div>
+  );
+}
+
+/** Les photos et vidéos que le client a partagées (avant / après, technique). */
+function SharedMedia({ clientId, firstName }: { clientId: string; firstName: string }) {
+  const media = useQuery({ queryKey: ['coach', 'client', clientId, 'media'], queryFn: () => api<MediaDto[]>(`/coach/clients/${clientId}/media`) });
+  const [open, setOpen] = useState<MediaDto | null>(null);
+  if (!media.data?.length) return null;
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <SectionTitle>Photos et vidéos de {firstName}</SectionTitle>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {media.data.map((m) => (
+          <button key={m.id} type="button" onClick={() => setOpen(m)} className="flex flex-col gap-1 text-left">
+            <span className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-ink-2">
+              {m.kind === 'photo' ? <img src={m.url} alt={m.caption} loading="lazy" className="size-full object-cover" /> : <Play className="absolute inset-0 m-auto size-8 fill-white text-white" aria-hidden="true" />}
+            </span>
+            <span className="truncate text-[12px] font-semibold">
+              {formatDate(m.takenOn)}
+              {m.caption ? ` · ${m.caption}` : ''}
+            </span>
+          </button>
+        ))}
+      </div>
+      <Modal open={open !== null} onClose={() => setOpen(null)} title={open ? `${open.caption || (open.kind === 'photo' ? 'Photo' : 'Vidéo')} · ${formatDate(open.takenOn)}` : ''} wide>
+        {open && (open.kind === 'photo' ? <img src={open.url} alt={open.caption} className="max-h-[70dvh] w-full rounded-xl object-contain" /> : <video src={open.url} controls playsInline className="max-h-[70dvh] w-full rounded-xl bg-ink" />)}
+      </Modal>
+    </Card>
   );
 }
 

@@ -1,8 +1,9 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, LogDetail, LogListItem, MyHome, MyWeek, ServerLog } from '../../../shared/api.ts';
-import { todayIso, weekDates } from '../../../shared/dates.ts';
+import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, HistoryItem, LogDetail, RecordDto, LogListItem, MyHome, MyWeek, ServerLog } from '../../../shared/api.ts';
+import { planDates, scheduleSchema, type Schedule } from '../../../shared/schedule.ts';
+import { addDays, daysBetween, todayIso, weekDates } from '../../../shared/dates.ts';
 import { answersSchema } from '../../../shared/forms.ts';
 import { logUpsertSchema } from '../../../shared/log.ts';
 import { allItems } from '../../../shared/workout.ts';
@@ -14,7 +15,7 @@ import { assignAutomaticForms } from '../services/accounts.ts';
 import { saveAnswers, toAssignmentDto, toAssignmentSummary } from '../services/forms.ts';
 import { imageUrlOf } from './coach-library.ts';
 import { addComment, listLogs, logDetail, sessionTitle, toServerLog, upsertLog } from '../services/logs.ts';
-import { clientStats, previousPerformances, referenceOneRms } from '../services/stats.ts';
+import { clientHistory, clientInsights, clientStats, previousPerformances, referenceOneRms } from '../services/stats.ts';
 
 const idParam = z.object({ id: z.uuid() });
 
@@ -27,7 +28,7 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
     const client = requireClient(req);
     await assignAutomaticForms(db, client.coachId, client.id, 'weekly');
 
-    const [[coach], [me], [program], forms, replies, previous, oneRms] = await Promise.all([
+    const [[coach], [me], [program], forms, replies, previous, oneRms, insights] = await Promise.all([
       db.select({ firstName: users.firstName }).from(users).where(eq(users.id, client.coachId)),
       db.select({ settings: users.settings }).from(users).where(eq(users.id, client.id)),
       db
@@ -48,6 +49,7 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
         .limit(20),
       previousPerformances(client.id),
       referenceOneRms(client.id),
+      clientInsights(client.id),
     ]);
 
     let programDto: MyHome['program'] = null;
@@ -82,7 +84,7 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
             log: log ? toServerLog(log) : null,
           })),
       }));
-      programDto = { id: program.id, title: program.title, startDate, weeksCount: allWeeks.length, weeks };
+      programDto = { id: program.id, title: program.title, startDate, weeksCount: allWeeks.length, weeks, schedule: program.schedule ?? null };
 
       const exerciseIds = new Set<string>();
       for (const s of sessions) for (const item of allItems(s.workout.content)) for (const line of item.lines) if (line.exerciseId) exerciseIds.add(line.exerciseId);
@@ -100,6 +102,7 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       coachFirstName: coach?.firstName ?? 'Ton coach',
       unit: me?.settings.unit ?? 'kg',
       program: programDto,
+      insights,
       previous,
       oneRms,
       exercises: library,
@@ -113,6 +116,52 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
     const client = requireClient(req);
     const body = z.object({ unit: z.enum(['kg', 'lb']) }).parse(req.body);
     await db.update(users).set({ settings: sql`${users.settings} || ${JSON.stringify(body)}::jsonb` }).where(eq(users.id, client.id));
+    return { ok: true };
+  });
+
+  /* ───────── Planning ───────── */
+
+  /** Le client choisit quand il commence et comment il s'entraîne (jours fixes ou à la suite). Les séances déplacées sont oubliées. */
+  app.put('/schedule', async (req) => {
+    const client = requireClient(req);
+    const body = z.object({ startDate: z.iso.date(), schedule: scheduleSchema.omit({ moves: true }) }).parse(req.body);
+    if (body.schedule.mode === 'fixed' && !body.schedule.days.length) throw badRequest('Choisis au moins un jour.');
+    const program = await activeProgram(client.id);
+    await db
+      .update(programs)
+      .set({ startDate: body.startDate, schedule: { ...body.schedule, moves: {} }, updatedAt: new Date() })
+      .where(eq(programs.id, program.id));
+    return { ok: true };
+  });
+
+  /** Déplacer une séance à un autre jour, et éventuellement décaler d'autant les séances suivantes pas encore faites. */
+  app.put('/workouts/:id/date', async (req) => {
+    const client = requireClient(req);
+    const { id } = idParam.parse(req.params);
+    const body = z.object({ date: z.iso.date(), shiftFollowing: z.boolean().default(false) }).parse(req.body);
+    const program = await activeProgram(client.id);
+    if (!program.startDate) throw badRequest("Ton programme n'a pas encore de date de début.");
+    const weeks = await db.select().from(programWeeks).where(eq(programWeeks.programId, program.id));
+    const published = weeks.filter((w) => w.publishedAt);
+    const rows = published.length
+      ? await db
+          .select({ id: workouts.id, weekId: workouts.weekId, position: workouts.position, itemCount: workouts.itemCount, status: workoutLogs.status })
+          .from(workouts)
+          .leftJoin(workoutLogs, and(eq(workoutLogs.workoutId, workouts.id), eq(workoutLogs.clientId, client.id)))
+          .where(inArray(workouts.weekId, published.map((w) => w.id)))
+      : [];
+    if (!rows.some((r) => r.id === id)) throw notFound('Séance introuvable.');
+    const schedule: Schedule = scheduleSchema.parse(program.schedule ?? {});
+    const plan = planDates(program.startDate, published.map((w) => ({ position: w.position, workouts: rows.filter((r) => r.weekId === w.id) })), program.schedule ?? null);
+    const moves = { ...schedule.moves, [id]: body.date };
+    if (body.shiftFollowing && plan[id]) {
+      const delta = daysBetween(plan[id], body.date);
+      for (const r of rows) {
+        if (r.id === id || r.status === 'done' || !plan[r.id] || plan[r.id] <= plan[id]) continue;
+        moves[r.id] = addDays(plan[r.id], delta);
+      }
+    }
+    await db.update(programs).set({ schedule: { ...schedule, mode: program.schedule ? schedule.mode : 'fixed', moves }, updatedAt: new Date() }).where(eq(programs.id, program.id));
     return { ok: true };
   });
 
@@ -156,6 +205,10 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
   /* ───────── Progrès ───────── */
 
   app.get('/stats', async (req): Promise<ClientStats> => clientStats(requireClient(req).id));
+
+  app.get('/history', async (req): Promise<HistoryItem[]> => clientHistory(requireClient(req).id));
+
+  app.get('/records', async (req): Promise<RecordDto[]> => (await clientInsights(requireClient(req).id, 40)).records);
 
   app.put('/weights', async (req) => {
     const client = requireClient(req);
@@ -231,4 +284,13 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
     await db.delete(users).where(eq(users.id, client.id));
     return { ok: true };
   });
+}
+
+async function activeProgram(clientId: string) {
+  const [program] = await db
+    .select()
+    .from(programs)
+    .where(and(eq(programs.clientId, clientId), eq(programs.status, 'active')));
+  if (!program) throw notFound("Tu n'as pas de programme en cours.");
+  return program;
 }

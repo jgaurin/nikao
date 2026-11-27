@@ -15,6 +15,20 @@
       "when": 1794749470110,
       "tag": "0001_photos_exercices",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795813239002,
+      "tag": "0002_planning",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795813916970,
+      "tag": "0003_apprendre-defis-photos",
+      "breakpoints": true
     }
   ]
 }
