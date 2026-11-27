@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { CalendarCog, CalendarDays, Check, ChevronDown, Play, Timer } from 'lucide-react';
+import { CalendarCog, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Play, Timer } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { MyHome, MyWorkout } from '../../../shared/api.ts';
-import { addDays, formatLongDate, isoWeekday, nextMonday, todayIso, weekdayName, type IsoDate } from '../../../shared/dates.ts';
+import { addDays, formatDayMonth, formatLongDate, isoWeekday, nextMonday, todayIso, weekdayName, type IsoDate } from '../../../shared/dates.ts';
 import { formatMinutes, prettyDuration } from '../../../shared/parse.ts';
 import { defaultDays, estimateSeconds, scheduleSchema } from '../../../shared/schedule.ts';
 import { api, errorMessage } from '../lib/api.ts';
@@ -52,6 +52,12 @@ export function ProgramPage() {
   const inWeek = plan.filter((p) => p.week.id === week.id);
   const done = plan.filter((p) => p.state === 'done').length;
   const shown = current && current.week.id === week.id ? current : inWeek[0];
+  const weekIndex = program.weeks.indexOf(week);
+  const weekDone = inWeek.length > 0 && inWeek.every((p) => p.state === 'done');
+  const goWeek = (i: number) => {
+    setWeekId(program.weeks[i].id);
+    setPicked(null);
+  };
 
   return (
     <>
@@ -73,44 +79,47 @@ export function ProgramPage() {
         </div>
       </header>
 
-      <nav aria-label="Semaines" className="flex gap-1.5 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
-        {program.weeks.map((w) => {
-          const all = plan.filter((p) => p.week.id === w.id);
-          const full = all.length > 0 && all.every((p) => p.state === 'done');
-          return (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={w.id === week.id}
-              onClick={() => (setWeekId(w.id), setPicked(null))}
-              className={cx('flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-[14px] font-bold', w.id === week.id ? 'bg-ink text-white' : full ? 'bg-ok-soft text-ok' : 'bg-white ring-1 ring-line')}
-            >
-              S{w.position}
-              {full && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
-            </button>
-          );
-        })}
-        {program.weeks.length < program.weeksCount && <span className="flex shrink-0 items-center px-2 text-[13px] font-semibold text-mute">S{program.weeks[program.weeks.length - 1].position + 1} · bientôt</span>}
-      </nav>
+      {/* La semaine : une seule à la fois, avec des flèches ; puis ses séances, toutes au même format. */}
+      <section aria-label="Semaine" className="flex flex-col gap-2.5 px-4 pt-3">
+        <div className="flex items-center gap-2 rounded-2xl bg-white p-1.5 ring-1 ring-line">
+          <button type="button" aria-label="Semaine précédente" disabled={weekIndex === 0} onClick={() => goWeek(weekIndex - 1)} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-soft disabled:opacity-30">
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </button>
+          <div className="flex min-w-0 flex-1 flex-col items-center">
+            <span className="display flex items-center gap-1.5 text-[22px]">
+              Semaine {week.position}
+              {weekDone && <Check className="size-5 text-ok" strokeWidth={3} aria-label="faite" />}
+            </span>
+            <span className="text-[12px] text-mute">
+              du {formatDayMonth(week.from)} au {formatDayMonth(week.to)}
+            </span>
+          </div>
+          <button type="button" aria-label="Semaine suivante" disabled={weekIndex === program.weeks.length - 1} onClick={() => goWeek(weekIndex + 1)} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-soft disabled:opacity-30">
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        {weekIndex === program.weeks.length - 1 && program.weeks.length < program.weeksCount && <p className="text-center text-[12px] text-mute">La semaine {week.position + 1} arrive dès que {home.data.coachFirstName} te l'envoie.</p>}
 
-      <nav aria-label="Séances de la semaine" className="flex flex-wrap gap-1.5 px-4 pt-2">
-        {inWeek.map((p) => {
-          const on = p.workout.id === shown?.workout.id;
-          return (
-            <button
-              key={p.workout.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setPicked(p.workout.id)}
-              className={cx('flex items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-bold', on ? 'bg-brand text-on-brand' : p.state === 'done' ? 'bg-ok-soft text-ok' : 'bg-white ring-1 ring-line')}
-            >
-              {on ? `Séance ${p.workout.position}` : p.workout.position}
-              {p.state === 'done' && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
-            </button>
-          );
-        })}
-        {inWeek.length === 0 && <span className="text-[14px] text-mute">{home.data.coachFirstName} prépare les séances de cette semaine.</span>}
-      </nav>
+        {inWeek.length === 0 ? (
+          <p className="text-[14px] text-mute">{home.data.coachFirstName} prépare les séances de cette semaine.</p>
+        ) : (
+          <nav aria-label="Séances de la semaine" className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(inWeek.length, 4)}, minmax(0, 1fr))` }}>
+            {inWeek.map((p) => {
+              const on = p.workout.id === shown?.workout.id;
+              const sub = p.state === 'done' ? 'faite' : p.state === 'in_progress' ? 'en cours' : p.date ? shortDate(p.date).split(' ').slice(0, 2).join(' ') : '';
+              return (
+                <button key={p.workout.id} type="button" aria-pressed={on} onClick={() => setPicked(p.workout.id)} className={cx('flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl px-1', on ? 'bg-brand text-on-brand' : 'bg-white ring-1 ring-line')}>
+                  <span className="text-[14px] font-extrabold">Séance {p.workout.position}</span>
+                  <span className={cx('flex items-center gap-0.5 text-[12px] font-semibold', on ? 'text-white/85' : p.state === 'done' ? 'text-ok' : 'text-mute')}>
+                    {p.state === 'done' && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
+                    {sub}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </section>
 
       {shown && (
         <main className="flex flex-col gap-3 px-4 pb-6 pt-3">
