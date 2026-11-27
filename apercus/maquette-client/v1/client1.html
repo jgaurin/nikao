@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Maquette app client v1</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script>
+tailwind.config = { theme: { extend: { colors: {
+  ink: '#151515', ink2: '#2b2b2b', paper: '#f7f5f1', soft: '#f2efe9', line: '#e6e3dd', line2: '#d6d2ca', mute: '#5a5a5a',
+  brand: '#e63c00', branddark: '#b32f00', brandsoft: '#fde9e1',
+  warm: '#3d6fd6', warmdark: '#1f4fb0', warmsoft: '#e7eefd', cool: '#8e24c9', cooldark: '#6e1ba0', coolsoft: '#f3e8fa',
+  rest: '#ffe58a', restsoft: '#fff4c2', restdark: '#6b5200', drop: '#2fb566', dropsoft: '#f1faf4',
+  ok: '#12632f', oksoft: '#e9f7ee', danger: '#b3261e', dangersoft: '#fce8e6' },
+  fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+</script>
+<style>
+  body { background: #cfccc6; font-family: Inter, sans-serif; color: #151515; }
+  .display { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+  .phone { width: 390px; height: 844px; background: #f7f5f1; overflow: hidden; position: relative; display: flex; flex-direction: column; border-radius: 0; }
+  .ic { width: 20px; height: 20px; stroke-width: 2; }
+  .ic-s { width: 15px; height: 15px; stroke-width: 2.2; }
+  .ic-l { width: 24px; height: 24px; stroke-width: 2; }
+  .thumb { border-radius: 14px; background: #fff; overflow: hidden; flex-shrink: 0; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .scroll { flex: 1; min-height: 0; overflow: hidden; }
+  .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; font-size: 11px; font-weight: 600; color: #5a5a5a; }
+  .tab.on { color: #b32f00; font-weight: 800; }
+  .lbl { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #5a5a5a; }
+  .card { background: #fff; border: 1px solid #e6e3dd; border-radius: 18px; }
+  .tag { display: inline-flex; align-items: center; gap: 3px; border-radius: 7px; padding: 2px 6px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .frame-title { font: 800 18px Inter; color: #2b2b2b; margin-bottom: 10px; max-width: 390px; }
+  .frame-sub { font: 500 13px Inter; color: #4a4a4a; margin: -6px 0 10px; max-width: 390px; }
+</style>
+</head>
+<body class="p-10">
+<div class="flex flex-wrap gap-x-12 gap-y-14">
+
+<!-- ═════════════ 1. ACCUEIL (haut) ═════════════ -->
+<div>
+  <div class="frame-title">1 · Accueil</div>
+  <div class="frame-sub">Semaine en calendrier, séance du jour, aperçu des exercices.</div>
+  <div class="phone" id="accueil">
+    <header class="flex items-center justify-between px-5 pb-2 pt-5">
+      <div>
+        <div class="text-[13px] text-mute">Jeudi 27 novembre</div>
+        <div class="display text-[32px]">Salut Jorian</div>
+      </div>
+      <span class="flex size-11 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">JG</span>
+    </header>
+    <div class="scroll flex flex-col gap-4 px-4 pt-2">
+      <!-- semaine -->
+      <section aria-label="Ta semaine" class="grid grid-cols-7 gap-1 text-center">
+        <div class="flex flex-col items-center gap-1 rounded-xl py-1.5"><span class="text-[11px] font-semibold text-mute">LUN</span><span class="text-[17px] font-bold">24</span><span class="flex size-4 items-center justify-center rounded-full bg-ok text-white"><i data-lucide="check" class="size-3" style="stroke-width:3.5"></i></span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-1.5"><span class="text-[11px] font-semibold text-mute">MAR</span><span class="text-[17px] font-bold">25</span><span class="size-4"></span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-1.5"><span class="text-[11px] font-semibold text-mute">MER</span><span class="text-[17px] font-bold">26</span><span class="flex size-4 items-center justify-center rounded-full bg-ok text-white"><i data-lucide="check" class="size-3" style="stroke-width:3.5"></i></span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl bg-ink py-1.5 text-white"><span class="text-[11px] font-semibold text-white/70">JEU</span><span class="text-[17px] font-bold">27</span><span class="size-2 rounded-full bg-brand"></span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-1.5"><span class="text-[11px] font-semibold text-mute">VEN</span><span class="text-[17px] font-bold">28</span><span class="size-4"></span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-1.5"><span class="text-[11px] font-semibold text-mute">SAM</span><span class="text-[17px] font-bold">29</span><span class="size-2 rounded-full bg-line2"></span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-1.5"><span class="text-[11px] font-semibold text-mute">DIM</span><span class="text-[17px] font-bold">30</span><span class="size-4"></span></div>
+      </section>
+
+      <!-- séance du jour -->
+      <section class="flex flex-col gap-3 rounded-[22px] bg-brand p-4 text-white">
+        <div class="flex items-center justify-between text-[13px] font-semibold text-white/85">
+          <span>Hypertrophie · semaine 2 sur 8</span>
+          <span class="rounded-full bg-white/20 px-2 py-0.5 font-bold text-white">Aujourd'hui</span>
+        </div>
+        <div class="display text-[44px] leading-[.95]">Séance 3<br /><span class="text-[26px] text-white/85">Haut du corps</span></div>
+        <div class="flex items-center gap-3 text-[14px] font-semibold">
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="timer" class="ic-s"></i>≈ 1 h 05</span>
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="dumbbell" class="ic-s"></i>6 exercices</span>
+        </div>
+        <div class="flex gap-2">
+          <button class="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-[16px] font-extrabold text-ink"><i data-lucide="play" class="ic fill-current"></i>Lancer la séance</button>
+          <button aria-label="Plus d'options" class="flex size-[52px] items-center justify-center rounded-2xl bg-white/20"><i data-lucide="calendar-clock" class="ic"></i></button>
+        </div>
+      </section>
+
+      <!-- aperçu des exercices -->
+      <section class="flex flex-col gap-2">
+        <div class="flex items-center justify-between"><span class="lbl">Au programme</span><span class="text-[13px] font-semibold text-branddark">Voir tout</span></div>
+        <div class="flex gap-3 overflow-hidden">
+          <div class="flex w-[86px] shrink-0 flex-col items-center gap-1.5 text-center"><div class="thumb size-[76px] ring-1 ring-line"><img src="../../../web/public/banque/Pullups/0.webp" /></div><span class="text-[13px] font-bold leading-tight">Tractions</span><span class="text-[11px] text-mute">3 × 6-8 · RPE 8</span></div>
+          <div class="flex w-[86px] shrink-0 flex-col items-center gap-1.5 text-center"><div class="thumb size-[76px] ring-1 ring-line"><img src="../../../web/public/banque/Barbell_Bench_Press_-_Medium_Grip/0.webp" /></div><span class="text-[13px] font-bold leading-tight">Développé couché</span><span class="text-[11px] text-mute">Top 1 × 5</span></div>
+          <div class="flex w-[86px] shrink-0 flex-col items-center gap-1.5 text-center"><div class="thumb size-[76px] ring-1 ring-line"><img src="../../../web/public/banque/Seated_Cable_Rows/0.webp" /></div><span class="text-[13px] font-bold leading-tight">Tirage assis</span><span class="text-[11px] text-mute">4 × 10</span></div>
+          <div class="flex w-[86px] shrink-0 flex-col items-center gap-1.5 text-center"><div class="thumb size-[76px] ring-1 ring-line"><img src="../../../web/public/banque/Barbell_Curl/0.webp" /></div><span class="text-[13px] font-bold leading-tight">Curl barre</span><span class="text-[11px] text-mute">3 × 12</span></div>
+        </div>
+      </section>
+
+      <!-- cette semaine -->
+      <section class="flex flex-col gap-2">
+        <span class="lbl">Cette semaine</span>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="card flex flex-col gap-0.5 p-3"><span class="display text-[30px]">2<span class="text-[18px] text-mute">/4</span></span><span class="text-[12px] font-semibold text-mute">séances</span></div>
+          <div class="card flex flex-col gap-0.5 p-3"><span class="display text-[30px]">6,2<span class="text-[18px] text-mute"> t</span></span><span class="text-[12px] font-semibold text-mute">soulevées</span></div>
+          <div class="card flex flex-col gap-0.5 p-3"><span class="display flex items-center gap-1 text-[30px] text-brand"><i data-lucide="flame" class="size-6 fill-brand"></i>5</span><span class="text-[12px] font-semibold text-mute">semaines d'affilée</span></div>
+        </div>
+      </section>
+    </div>
+    <nav class="grid shrink-0 grid-cols-4 border-t border-line bg-white px-1 pb-3 pt-1">
+      <span class="tab on"><i data-lucide="house" class="ic-l"></i>Accueil</span>
+      <span class="tab"><i data-lucide="calendar-days" class="ic-l"></i>Programme</span>
+      <span class="tab"><i data-lucide="trending-up" class="ic-l"></i>Progrès</span>
+      <span class="tab"><i data-lucide="graduation-cap" class="ic-l"></i>Apprendre</span>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════ 2. ACCUEIL (bas) ═════════════ -->
+<div>
+  <div class="frame-title">2 · Accueil, en descendant</div>
+  <div class="frame-sub">Ton mur des records (réels ou estimés), le mot du coach, l'installation de l'app.</div>
+  <div class="phone">
+    <div class="scroll flex flex-col gap-4 px-4 pt-5">
+      <section class="flex flex-col gap-2">
+        <span class="lbl">Cette semaine</span>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="card flex flex-col gap-0.5 p-3"><span class="display text-[30px]">2<span class="text-[18px] text-mute">/4</span></span><span class="text-[12px] font-semibold text-mute">séances</span></div>
+          <div class="card flex flex-col gap-0.5 p-3"><span class="display text-[30px]">6,2<span class="text-[18px] text-mute"> t</span></span><span class="text-[12px] font-semibold text-mute">soulevées</span></div>
+          <div class="card flex flex-col gap-0.5 p-3"><span class="display flex items-center gap-1 text-[30px] text-brand"><i data-lucide="flame" class="size-6 fill-brand"></i>5</span><span class="text-[12px] font-semibold text-mute">semaines d'affilée</span></div>
+        </div>
+      </section>
+
+      <section class="flex flex-col gap-2">
+        <div class="flex items-center justify-between"><span class="lbl">Tes records</span><span class="text-[13px] font-semibold text-branddark">Tous</span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
+            <span class="flex items-center gap-1.5 text-[12px] font-bold text-white/70"><i data-lucide="trophy" class="ic-s text-rest"></i>Squat</span>
+            <span class="display text-[38px]">120<span class="text-[20px]"> kg</span></span>
+            <span class="text-[12px] text-white/70">1 rép. · le 18/11 <span class="ml-1 rounded bg-white/15 px-1.5 py-0.5 font-bold text-white">réel</span></span>
+          </div>
+          <div class="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
+            <span class="flex items-center gap-1.5 text-[12px] font-bold text-white/70"><i data-lucide="trophy" class="ic-s text-rest"></i>Développé couché</span>
+            <span class="display text-[38px]">≈ 92<span class="text-[20px]"> kg</span></span>
+            <span class="text-[12px] text-white/70">80 kg × 5 <span class="ml-1 rounded bg-white/15 px-1.5 py-0.5 font-bold text-white">estimé</span></span>
+          </div>
+          <div class="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
+            <span class="flex items-center gap-1.5 text-[12px] font-bold text-white/70"><i data-lucide="trophy" class="ic-s text-rest"></i>Soulevé de terre</span>
+            <span class="display text-[38px]">150<span class="text-[20px]"> kg</span></span>
+            <span class="text-[12px] text-white/70">1 rép. · le 05/11 <span class="ml-1 rounded bg-white/15 px-1.5 py-0.5 font-bold text-white">réel</span></span>
+          </div>
+          <div class="flex flex-col gap-1 rounded-[18px] bg-brand p-3.5 text-white">
+            <span class="flex items-center gap-1.5 text-[12px] font-bold text-white/85"><i data-lucide="sparkles" class="ic-s"></i>Nouveau record</span>
+            <span class="display text-[38px]">≈ 64<span class="text-[20px]"> kg</span></span>
+            <span class="text-[12px] text-white/85">Développé militaire · +3 kg</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card flex flex-col gap-1.5 p-4">
+        <span class="lbl">Lucas t'a répondu · séance 2</span>
+        <p class="text-[13px] text-mute">Toi : « La dernière série de deadlift était dure. »</p>
+        <p class="text-[15px]">Normal en début de cycle. Garde 90 kg la semaine prochaine et vise RPE 8 maximum.</p>
+      </section>
+
+      <section class="flex items-center gap-3 rounded-[18px] bg-warmsoft p-3.5 text-warmdark">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white"><i data-lucide="smartphone" class="ic"></i></span>
+        <span class="flex-1 text-[14px] font-semibold leading-snug">Installe Niikao sur ton téléphone : une icône, comme une vraie app.</span>
+        <button class="rounded-xl bg-white px-3 py-2 text-[14px] font-bold">Installer</button>
+      </section>
+      <p class="-mt-2 px-1 text-[12px] text-mute">« Plus tard » : l'option reste dans ton profil.</p>
+    </div>
+    <nav class="grid shrink-0 grid-cols-4 border-t border-line bg-white px-1 pb-3 pt-1">
+      <span class="tab on"><i data-lucide="house" class="ic-l"></i>Accueil</span>
+      <span class="tab"><i data-lucide="calendar-days" class="ic-l"></i>Programme</span>
+      <span class="tab"><i data-lucide="trending-up" class="ic-l"></i>Progrès</span>
+      <span class="tab"><i data-lucide="graduation-cap" class="ic-l"></i>Apprendre</span>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════ 3. DÉCALER UNE SÉANCE ═════════════ -->
+<div>
+  <div class="frame-title">3 · Décaler la séance</div>
+  <div class="frame-sub">Le bouton calendrier de la carte (ou un appui sur un jour).</div>
+  <div class="phone">
+    <div class="absolute inset-0 bg-ink/45"></div>
+    <div class="absolute inset-x-0 bottom-0 flex flex-col gap-4 rounded-t-[26px] bg-white px-5 pb-6 pt-3">
+      <span class="mx-auto h-1.5 w-12 rounded-full bg-line2"></span>
+      <div><div class="display text-[28px]">Décaler la séance 3</div><div class="text-[14px] text-mute">Prévue aujourd'hui, jeudi 27</div></div>
+      <div class="grid grid-cols-7 gap-1.5 text-center">
+        <div class="flex flex-col items-center gap-1 rounded-xl py-2 opacity-40"><span class="text-[11px] font-semibold">LUN</span><span class="font-bold">24</span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-2 opacity-40"><span class="text-[11px] font-semibold">MAR</span><span class="font-bold">25</span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-2 opacity-40"><span class="text-[11px] font-semibold">MER</span><span class="font-bold">26</span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-2 ring-1 ring-line2"><span class="text-[11px] font-semibold text-mute">JEU</span><span class="font-bold">27</span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl bg-brand py-2 text-white"><span class="text-[11px] font-semibold text-white/85">VEN</span><span class="font-bold">28</span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-2 ring-1 ring-line2"><span class="text-[11px] font-semibold text-mute">SAM</span><span class="font-bold">29</span></div>
+        <div class="flex flex-col items-center gap-1 rounded-xl py-2 ring-1 ring-line2"><span class="text-[11px] font-semibold text-mute">DIM</span><span class="font-bold">30</span></div>
+      </div>
+      <label class="flex items-center gap-3 rounded-2xl bg-soft p-3.5">
+        <span class="flex size-6 items-center justify-center rounded-md bg-ink text-white"><i data-lucide="check" class="size-4" style="stroke-width:3"></i></span>
+        <span class="flex-1 text-[14px]"><strong>Décaler aussi les suivantes</strong><br /><span class="text-mute">Séance 4 → dimanche 30</span></span>
+      </label>
+      <button class="flex min-h-[54px] items-center justify-center rounded-2xl bg-brand text-[16px] font-extrabold text-white">Déplacer à vendredi 28</button>
+      <div class="flex flex-col divide-y divide-line">
+        <button class="flex items-center gap-3 py-3 text-left text-[15px] font-semibold"><i data-lucide="eye" class="ic text-mute"></i>Voir la séance sans la lancer</button>
+        <button class="flex items-center gap-3 py-3 text-left text-[15px] font-semibold"><i data-lucide="calendar-cog" class="ic text-mute"></i>Replanifier tout le programme</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ 4. PROGRAMME ═════════════ -->
+<div>
+  <div class="frame-title">4 · Programme (nouvel onglet)</div>
+  <div class="frame-sub">On se promène librement dans tout le programme prévu.</div>
+  <div class="phone">
+    <header class="flex flex-col gap-3 bg-ink px-4 pb-4 pt-5 text-white">
+      <div class="flex items-start justify-between">
+        <div><div class="text-[13px] text-white/70">Programme de Lucas</div><div class="display text-[34px]">Hypertrophie</div></div>
+        <button aria-label="Planning" class="flex size-11 items-center justify-center rounded-xl bg-white/10"><i data-lucide="calendar-cog" class="ic"></i></button>
+      </div>
+      <div class="flex items-center gap-2 text-[13px] text-white/80"><span>Semaine 2 sur 8 · 6 séances faites sur 32</span></div>
+      <div class="h-1.5 rounded-full bg-white/15"><div class="h-full w-[19%] rounded-full bg-brand"></div></div>
+    </header>
+    <div class="flex gap-1.5 overflow-hidden px-4 pt-3">
+      <span class="rounded-xl bg-oksoft px-3 py-2 text-[14px] font-bold text-ok">S1 ✓</span>
+      <span class="rounded-xl bg-ink px-3 py-2 text-[14px] font-bold text-white">S2</span>
+      <span class="rounded-xl bg-white px-3 py-2 text-[14px] font-bold ring-1 ring-line">S3</span>
+      <span class="rounded-xl bg-white px-3 py-2 text-[14px] font-bold ring-1 ring-line">S4</span>
+      <span class="rounded-xl px-3 py-2 text-[14px] font-bold text-mute">S5 · bientôt</span>
+    </div>
+    <div class="flex gap-1.5 px-4 pt-2">
+      <span class="rounded-full bg-oksoft px-3 py-1.5 text-[13px] font-bold text-ok">1 ✓</span>
+      <span class="rounded-full bg-oksoft px-3 py-1.5 text-[13px] font-bold text-ok">2 ✓</span>
+      <span class="rounded-full bg-brand px-3 py-1.5 text-[13px] font-bold text-white">Séance 3</span>
+      <span class="rounded-full bg-white px-3 py-1.5 text-[13px] font-bold ring-1 ring-line">4</span>
+    </div>
+    <div class="scroll flex flex-col gap-3 px-4 pt-3">
+      <div class="flex items-center justify-between text-[13px] text-mute"><span class="inline-flex items-center gap-1.5"><i data-lucide="calendar" class="ic-s"></i>Prévue jeu. 27/11 · ≈ 1 h 05</span><span class="font-bold text-branddark">Lancer ›</span></div>
+      <div class="card flex flex-col gap-3 p-3.5">
+        <div class="flex items-center gap-3"><div class="thumb size-12 ring-1 ring-line"><img src="../../../web/public/banque/Barbell_Bench_Press_-_Medium_Grip/0.webp" /></div><div class="flex-1"><div class="text-[16px] font-bold">Développé couché</div><div class="text-[12px] text-mute">4 séries · récup 2 à 3 min</div></div><i data-lucide="info" class="ic text-mute"></i></div>
+        <div class="grid grid-cols-[64px_1fr_1fr_1fr] gap-y-1.5 text-[14px]">
+          <span class="lbl !text-[11px]">Série</span><span class="lbl !text-[11px]">Rép.</span><span class="lbl !text-[11px]">Kg</span><span class="lbl !text-[11px]">RPE</span>
+          <span><span class="tag bg-warmsoft text-warmdark"><i data-lucide="trending-up" class="size-3"></i>1</span></span><span>8</span><span>50</span><span class="text-mute">—</span>
+          <span><span class="tag bg-warmsoft text-warmdark"><i data-lucide="trending-up" class="size-3"></i>2</span></span><span>5</span><span>65</span><span class="text-mute">—</span>
+          <span><span class="tag bg-brand text-white"><i data-lucide="crown" class="size-3"></i>3</span></span><span class="font-bold">5</span><span class="font-bold">80</span><span class="font-bold">9</span>
+          <span><span class="tag bg-soft text-ink2 ring-1 ring-line2"><i data-lucide="trending-down" class="size-3"></i>4</span></span><span>8</span><span>67,5</span><span>8</span>
+        </div>
+      </div>
+      <div class="card flex items-center gap-3 p-3.5"><div class="thumb size-12 ring-1 ring-line"><img src="../../../web/public/banque/Pullups/0.webp" /></div><div class="flex-1"><div class="text-[16px] font-bold">Tractions</div><div class="text-[12px] text-mute">3 × 6 à 8 · RPE 8</div></div><i data-lucide="chevron-down" class="ic text-mute"></i></div>
+      <div class="card flex items-center gap-3 p-3.5"><div class="thumb size-12 ring-1 ring-line"><img src="../../../web/public/banque/Seated_Cable_Rows/0.webp" /></div><div class="flex-1"><div class="text-[16px] font-bold">Tirage assis</div><div class="text-[12px] text-mute">4 × 10 · 55 kg</div></div><i data-lucide="chevron-down" class="ic text-mute"></i></div>
+    </div>
+    <nav class="grid shrink-0 grid-cols-4 border-t border-line bg-white px-1 pb-3 pt-1">
+      <span class="tab"><i data-lucide="house" class="ic-l"></i>Accueil</span>
+      <span class="tab on"><i data-lucide="calendar-days" class="ic-l"></i>Programme</span>
+      <span class="tab"><i data-lucide="trending-up" class="ic-l"></i>Progrès</span>
+      <span class="tab"><i data-lucide="graduation-cap" class="ic-l"></i>Apprendre</span>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════ 5. FICHE EXERCICE ═════════════ -->
+<div>
+  <div class="frame-title">5 · Fiche d'un exercice</div>
+  <div class="frame-sub">Glisse depuis le bas dès qu'on touche une miniature, partout dans l'app.</div>
+  <div class="phone">
+    <div class="absolute inset-0 bg-ink/45"></div>
+    <div class="absolute inset-x-0 bottom-0 top-[70px] flex flex-col gap-4 overflow-hidden rounded-t-[26px] bg-white px-5 pt-3">
+      <span class="mx-auto h-1.5 w-12 rounded-full bg-line2"></span>
+      <div class="display text-[30px]">Développé couché</div>
+      <div class="relative h-[200px] overflow-hidden rounded-2xl bg-soft">
+        <img src="../../../web/public/banque/Barbell_Bench_Press_-_Medium_Grip/0.webp" class="absolute inset-y-0 left-0 h-full w-1/2 object-cover" />
+        <img src="../../../web/public/banque/Barbell_Bench_Press_-_Medium_Grip/1.webp" class="absolute inset-y-0 right-0 h-full w-1/2 object-cover" />
+        <span class="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-xl bg-ink/85 px-3 py-2 text-[13px] font-bold text-white"><i data-lucide="play" class="ic-s fill-current"></i>Vidéo de Lucas</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5">
+        <span class="rounded-full bg-brandsoft px-3 py-1 text-[13px] font-bold text-branddark">Pectoraux</span>
+        <span class="rounded-full bg-soft px-3 py-1 text-[13px] font-semibold">Triceps</span>
+        <span class="rounded-full bg-soft px-3 py-1 text-[13px] font-semibold">Épaules</span>
+        <span class="rounded-full bg-soft px-3 py-1 text-[13px] font-semibold"><i data-lucide="dumbbell" class="mr-1 inline size-3.5"></i>Barre + banc</span>
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <span class="lbl">Placement</span>
+        <div class="flex gap-3 text-[15px]"><span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">1</span>Omoplates serrées et basses, pieds bien à plat.</div>
+        <div class="flex gap-3 text-[15px]"><span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">2</span>Mains un peu plus larges que les épaules.</div>
+        <span class="lbl pt-1">Exécution</span>
+        <div class="flex gap-3 text-[15px]"><span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">3</span>Descends la barre au bas des pecs en 2 s, coudes à 45°.</div>
+        <div class="flex gap-3 text-[15px]"><span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">4</span>Pousse fort, sans décoller les fesses du banc.</div>
+      </div>
+      <p class="text-[12px] text-mute">Les consignes sont écrites par Lucas, une fois par exercice.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ 6. SÉANCE EN COURS ═════════════ -->
+<div>
+  <div class="frame-title">6 · Séance en cours</div>
+  <div class="frame-sub">Onglets par bloc, exercices dans l'ordre en haut, types de séries en couleurs.</div>
+  <div class="phone">
+    <header class="flex items-center gap-2.5 bg-ink px-3 pb-2.5 pt-4 text-white">
+      <span class="flex size-11 items-center justify-center rounded-xl bg-ink2"><i data-lucide="x" class="ic"></i></span>
+      <span class="display flex-1 text-[24px]">Séance 3</span>
+      <span class="display text-[22px] tabular-nums">24:12</span>
+    </header>
+    <div class="flex gap-1 bg-ink px-3 pb-3">
+      <span class="flex-1 rounded-xl bg-white/10 py-2 text-center text-[13px] font-bold text-white/70"><i data-lucide="check" class="mr-1 inline size-3.5"></i>Échauffement</span>
+      <span class="flex-1 rounded-xl bg-white py-2 text-center text-[13px] font-extrabold text-ink">Corps de séance</span>
+      <span class="flex-1 rounded-xl bg-white/10 py-2 text-center text-[13px] font-bold text-white/70">Retour au calme</span>
+    </div>
+    <div class="flex gap-2 px-3 pt-3">
+      <div class="relative"><div class="thumb size-[58px] opacity-60 ring-1 ring-line"><img src="../../../web/public/banque/Pullups/0.webp" /></div><span class="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-ok text-white"><i data-lucide="check" class="size-3" style="stroke-width:3.5"></i></span></div>
+      <div class="thumb size-[58px] ring-[3px] ring-brand"><img src="../../../web/public/banque/Barbell_Bench_Press_-_Medium_Grip/0.webp" /></div>
+      <div class="thumb size-[58px] ring-1 ring-line"><img src="../../../web/public/banque/Seated_Cable_Rows/0.webp" /></div>
+      <div class="thumb size-[58px] ring-1 ring-line"><img src="../../../web/public/banque/Barbell_Curl/0.webp" /></div>
+      <div class="flex size-[58px] items-center justify-center rounded-[14px] bg-soft text-[13px] font-bold text-mute">+2</div>
+    </div>
+    <div class="scroll flex flex-col gap-2.5 px-3.5 pt-3">
+      <div class="flex items-end justify-between gap-2">
+        <div><div class="display text-[32px]">Développé couché</div><div class="text-[13px] text-mute">Exercice 2 sur 6 · touche la photo pour la fiche</div></div>
+      </div>
+      <div class="flex items-start gap-2 rounded-xl bg-white px-3 py-2.5 text-[14px] ring-1 ring-line"><i data-lucide="message-square-text" class="ic-s mt-0.5 shrink-0 text-mute"></i>Omoplates serrées, pieds ancrés.</div>
+      <div class="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-white px-3">
+        <span class="flex size-8 items-center justify-center rounded-full bg-oksoft text-ok"><i data-lucide="check" class="size-4" style="stroke-width:3"></i></span>
+        <span class="tag bg-warmsoft text-warmdark"><i data-lucide="trending-up" class="size-3"></i>Montée</span>
+        <span class="flex-1 text-right text-[14px] font-semibold text-ok">50 kg × 8 · 65 kg × 5</span>
+      </div>
+      <div class="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-3.5">
+        <div class="flex items-center gap-2">
+          <span class="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-extrabold text-white">3</span>
+          <span class="font-bold">Série 3 sur 4</span>
+          <span class="tag bg-brand text-white"><i data-lucide="crown" class="size-3"></i>Top set</span>
+          <span class="flex-1"></span><i data-lucide="circle-help" class="ic text-mute"></i>
+        </div>
+        <div class="-mt-1 rounded-xl bg-brandsoft px-3 py-2 text-[13px] text-branddark"><strong>Top set</strong> : ta série la plus lourde. Donne tout, en gardant une belle technique.</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="flex flex-col gap-1"><span class="lbl !text-[11px]">Charge (kg)</span><div class="flex h-14 items-center justify-between rounded-xl bg-soft px-1.5"><span class="flex size-11 items-center justify-center rounded-lg bg-white"><i data-lucide="minus" class="ic"></i></span><span class="display text-[30px]">80</span><span class="flex size-11 items-center justify-center rounded-lg bg-white"><i data-lucide="plus" class="ic"></i></span></div></div>
+          <div class="flex flex-col gap-1"><span class="lbl !text-[11px]">Répétitions</span><div class="flex h-14 items-center justify-between rounded-xl bg-soft px-1.5"><span class="flex size-11 items-center justify-center rounded-lg bg-white"><i data-lucide="minus" class="ic"></i></span><span class="display text-[30px]">5</span><span class="flex size-11 items-center justify-center rounded-lg bg-white"><i data-lucide="plus" class="ic"></i></span></div></div>
+        </div>
+        <button class="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-brand text-[16px] font-extrabold text-white"><i data-lucide="check" class="ic" style="stroke-width:3"></i>Valider la série 3</button>
+      </div>
+      <div class="flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-white px-3 opacity-80">
+        <span class="flex size-8 items-center justify-center rounded-full bg-soft text-[13px] font-bold">4</span>
+        <span class="tag bg-soft text-ink2 ring-1 ring-line2"><i data-lucide="trending-down" class="size-3"></i>Back off</span>
+        <span class="flex-1 text-right text-[14px] font-semibold text-mute">8 × 67,5 kg · RPE 8</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ 7. FIN DE SÉANCE ═════════════ -->
+<div>
+  <div class="frame-title">7 · Fin de séance</div>
+  <div class="frame-sub">On le félicite, on montre ce qu'il a fait, il écrit à son coach.</div>
+  <div class="phone">
+    <div class="flex flex-col items-center gap-2 bg-brand px-6 pb-7 pt-12 text-center text-white">
+      <span class="flex size-20 items-center justify-center rounded-full bg-white/20"><i data-lucide="trophy" class="size-10"></i></span>
+      <div class="display text-[46px]">Bravo Jorian !</div>
+      <div class="text-[15px] text-white/90">Séance 3 bouclée. 5 semaines d'affilée, continue comme ça.</div>
+    </div>
+    <div class="scroll flex flex-col gap-3 px-4 pt-4">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="card flex flex-col p-3"><span class="display text-[28px]">58<span class="text-[16px] text-mute"> min</span></span><span class="text-[12px] font-semibold text-mute">durée</span></div>
+        <div class="card flex flex-col p-3"><span class="display text-[28px]">3,1<span class="text-[16px] text-mute"> t</span></span><span class="text-[12px] font-semibold text-mute">soulevées</span></div>
+        <div class="card flex flex-col p-3"><span class="display text-[28px]">22</span><span class="text-[12px] font-semibold text-mute">séries</span></div>
+      </div>
+      <div class="flex items-center gap-3 rounded-[18px] bg-ink p-3.5 text-white">
+        <i data-lucide="sparkles" class="ic-l text-rest"></i>
+        <span class="flex-1 text-[14px]"><strong>Nouveau record</strong> au développé couché : 80 kg × 5 (≈ 92 kg)</span>
+      </div>
+      <label class="flex flex-col gap-2">
+        <span class="text-[15px] font-bold">Un mot pour Lucas ?</span>
+        <div class="h-[110px] rounded-2xl border border-line2 bg-white p-3 text-[15px] text-mute">Comment ça s'est passé ? Une douleur, une série trop dure…</div>
+      </label>
+      <div class="flex gap-2">
+        <span class="flex-1 rounded-xl bg-white py-2.5 text-center text-[14px] font-bold ring-1 ring-line">Dur</span>
+        <span class="flex-1 rounded-xl bg-white py-2.5 text-center text-[14px] font-bold ring-1 ring-line">Bien</span>
+        <span class="flex-1 rounded-xl bg-white py-2.5 text-center text-[14px] font-bold ring-1 ring-line">Facile</span>
+      </div>
+      <button class="flex min-h-[54px] items-center justify-center gap-2 rounded-2xl bg-brand text-[16px] font-extrabold text-white"><i data-lucide="send" class="ic"></i>Envoyer à Lucas</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ 8. PROGRÈS ═════════════ -->
+<div>
+  <div class="frame-title">8 · Progrès</div>
+  <div class="frame-sub">Records réels / estimés, historique lisible (séances faites seulement), défis.</div>
+  <div class="phone">
+    <header class="px-5 pb-2 pt-5"><div class="display text-[34px]">Tes progrès</div></header>
+    <div class="scroll flex flex-col gap-4 px-4">
+      <div class="flex gap-1.5">
+        <span class="rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-white">Records</span>
+        <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-line">Historique</span>
+        <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-line">Défis</span>
+        <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-line">Photos</span>
+      </div>
+      <section class="card flex flex-col divide-y divide-line">
+        <div class="flex items-center gap-3 p-3.5"><span class="flex size-10 items-center justify-center rounded-xl bg-rest"><i data-lucide="trophy" class="ic text-restdark"></i></span><span class="flex-1"><strong class="block">Squat</strong><span class="text-[12px] text-mute">réel · 1 rép. le 18/11</span></span><span class="display text-[26px]">120 kg</span></div>
+        <div class="flex items-center gap-3 p-3.5"><span class="flex size-10 items-center justify-center rounded-xl bg-soft"><i data-lucide="calculator" class="ic text-mute"></i></span><span class="flex-1"><strong class="block">Développé couché</strong><span class="text-[12px] text-mute">estimé · d'après 80 kg × 5</span></span><span class="display text-[26px]">≈ 92 kg</span></div>
+        <div class="flex items-center gap-3 p-3.5"><span class="flex size-10 items-center justify-center rounded-xl bg-rest"><i data-lucide="trophy" class="ic text-restdark"></i></span><span class="flex-1"><strong class="block">Soulevé de terre</strong><span class="text-[12px] text-mute">réel · 1 rép. le 05/11</span></span><span class="display text-[26px]">150 kg</span></div>
+      </section>
+      <span class="lbl">Dernières séances faites</span>
+      <section class="flex flex-col gap-2">
+        <div class="card flex flex-col gap-2 p-3.5">
+          <div class="flex items-center justify-between"><strong>Séance 2 · mer. 26/11</strong><span class="text-[13px] text-mute">54 min</span></div>
+          <div class="flex items-center justify-between text-[14px]"><span>Squat</span><span class="flex items-center gap-1 font-bold text-ok"><i data-lucide="arrow-up-right" class="ic-s"></i>100 kg × 6 <span class="font-semibold">(+2,5)</span></span></div>
+          <div class="flex items-center justify-between text-[14px]"><span>Presse à cuisses</span><span class="flex items-center gap-1 font-semibold text-mute"><i data-lucide="equal" class="ic-s"></i>180 kg × 10</span></div>
+          <div class="flex items-center justify-between text-[14px]"><span>Fentes bulgares</span><span class="flex items-center gap-1 font-bold text-brand"><i data-lucide="arrow-down-right" class="ic-s"></i>20 kg × 8 <span class="font-semibold">(−2)</span></span></div>
+        </div>
+        <div class="card flex items-center justify-between p-3.5"><strong>Séance 1 · lun. 24/11</strong><span class="flex items-center gap-1 rounded-full bg-oksoft px-2.5 py-1 text-[12px] font-bold text-ok"><i data-lucide="arrow-up-right" class="ic-s"></i>3 progrès</span></div>
+      </section>
+    </div>
+    <nav class="grid shrink-0 grid-cols-4 border-t border-line bg-white px-1 pb-3 pt-1">
+      <span class="tab"><i data-lucide="house" class="ic-l"></i>Accueil</span>
+      <span class="tab"><i data-lucide="calendar-days" class="ic-l"></i>Programme</span>
+      <span class="tab on"><i data-lucide="trending-up" class="ic-l"></i>Progrès</span>
+      <span class="tab"><i data-lucide="graduation-cap" class="ic-l"></i>Apprendre</span>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════ 9. DÉFIS + PHOTOS ═════════════ -->
+<div>
+  <div class="frame-title">9 · Progrès : défis et photos</div>
+  <div class="frame-sub">Défis du mois et bibliothèque datée (vidéos pour Lucas, avant / après).</div>
+  <div class="phone">
+    <header class="px-5 pb-2 pt-5"><div class="display text-[34px]">Tes progrès</div></header>
+    <div class="scroll flex flex-col gap-4 px-4">
+      <div class="flex gap-1.5">
+        <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-line">Records</span>
+        <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-line">Historique</span>
+        <span class="rounded-full bg-ink px-3.5 py-2 text-[13px] font-bold text-white">Défis</span>
+        <span class="rounded-full bg-white px-3.5 py-2 text-[13px] font-bold ring-1 ring-line">Photos</span>
+      </div>
+      <section class="flex flex-col gap-3 rounded-[20px] bg-ink p-4 text-white">
+        <div class="flex items-center gap-3"><span class="flex size-12 items-center justify-center rounded-2xl bg-brand"><i data-lucide="candy-off" class="ic-l"></i></span><div class="flex-1"><div class="text-[16px] font-bold">Novembre sans sucre ajouté</div><div class="text-[13px] text-white/70">Proposé par Lucas · 14 participants</div></div></div>
+        <div class="grid grid-cols-10 gap-1">
+          <span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-brand"></span><span class="h-2.5 rounded bg-white/20"></span><span class="h-2.5 rounded bg-white/20"></span>
+        </div>
+        <div class="flex items-center justify-between"><span class="text-[13px] text-white/80">Jour 27 sur 30 · 24 jours tenus</span><button class="rounded-xl bg-white px-3 py-2 text-[14px] font-bold text-ink">Aujourd'hui ✓</button></div>
+      </section>
+      <section class="card flex items-center gap-3 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-warmsoft text-warmdark"><i data-lucide="footprints" class="ic"></i></span><span class="flex-1"><strong class="block text-[15px]">10 000 pas par jour</strong><span class="text-[13px] text-mute">Décembre · rejoindre</span></span><i data-lucide="chevron-right" class="ic text-mute"></i></section>
+      <div class="flex items-center justify-between pt-1"><span class="lbl">Photos et vidéos</span><span class="inline-flex items-center gap-1 text-[13px] font-bold text-branddark"><i data-lucide="plus" class="ic-s"></i>Ajouter</span></div>
+      <section class="grid grid-cols-3 gap-2">
+        <div class="flex flex-col gap-1"><div class="flex aspect-[3/4] items-center justify-center rounded-xl bg-line2"><i data-lucide="image" class="ic-l text-mute"></i></div><span class="text-[12px] font-semibold">01/10 · avant</span></div>
+        <div class="flex flex-col gap-1"><div class="flex aspect-[3/4] items-center justify-center rounded-xl bg-line2"><i data-lucide="image" class="ic-l text-mute"></i></div><span class="text-[12px] font-semibold">27/11 · après</span></div>
+        <div class="flex flex-col gap-1"><div class="relative flex aspect-[3/4] items-center justify-center rounded-xl bg-ink2"><i data-lucide="play" class="ic-l fill-white text-white"></i><span class="absolute left-1.5 top-1.5 rounded bg-brand px-1.5 text-[10px] font-bold text-white">pour Lucas</span></div><span class="text-[12px] font-semibold">26/11 · squat 100 kg</span></div>
+      </section>
+      <p class="text-[12px] text-mute">Tes photos ne sont visibles que par toi (et Lucas si tu les partages).</p>
+    </div>
+    <nav class="grid shrink-0 grid-cols-4 border-t border-line bg-white px-1 pb-3 pt-1">
+      <span class="tab"><i data-lucide="house" class="ic-l"></i>Accueil</span>
+      <span class="tab"><i data-lucide="calendar-days" class="ic-l"></i>Programme</span>
+      <span class="tab on"><i data-lucide="trending-up" class="ic-l"></i>Progrès</span>
+      <span class="tab"><i data-lucide="graduation-cap" class="ic-l"></i>Apprendre</span>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════ 10. APPRENDRE ═════════════ -->
+<div>
+  <div class="frame-title">10 · Apprendre (à la place d'Infos)</div>
+  <div class="frame-sub">Mini-leçons façon FAQ. Lucas peut les modifier et en écrire d'autres.</div>
+  <div class="phone">
+    <header class="px-5 pb-2 pt-5"><div class="text-[13px] text-mute">Les leçons de Lucas</div><div class="display text-[34px]">Apprendre</div></header>
+    <div class="scroll flex flex-col gap-3 px-4">
+      <div class="flex items-center gap-3 rounded-[18px] bg-brandsoft p-3.5"><div class="relative size-12"><svg viewBox="0 0 36 36" class="size-12 -rotate-90"><circle cx="18" cy="18" r="15" fill="none" stroke="#fff" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="#e63c00" stroke-width="5" stroke-dasharray="38 100" stroke-linecap="round"/></svg><span class="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold text-branddark">2/5</span></div><span class="flex-1 text-[14px] font-semibold text-branddark">Encore 3 leçons pour tout comprendre de ton programme.</span></div>
+      <section class="grid grid-cols-2 gap-2.5">
+        <div class="card flex flex-col gap-2 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-brand text-white"><i data-lucide="gauge" class="ic"></i></span><strong class="text-[15px] leading-tight">C'est quoi le RPE ?</strong><span class="flex items-center gap-1 text-[12px] font-semibold text-ok"><i data-lucide="check" class="ic-s"></i>Lu · 2 min</span></div>
+        <div class="card flex flex-col gap-2 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-warm text-white"><i data-lucide="battery-medium" class="ic"></i></span><strong class="text-[15px] leading-tight">Les répétitions en réserve</strong><span class="flex items-center gap-1 text-[12px] font-semibold text-ok"><i data-lucide="check" class="ic-s"></i>Lu · 2 min</span></div>
+        <div class="card flex flex-col gap-2 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-ink text-white"><i data-lucide="audio-waveform" class="ic"></i></span><strong class="text-[15px] leading-tight">Lire un tempo (3-1-1-0)</strong><span class="text-[12px] font-semibold text-mute">3 min</span></div>
+        <div class="card flex flex-col gap-2 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-cool text-white"><i data-lucide="crown" class="ic"></i></span><strong class="text-[15px] leading-tight">Montée, top set, back off</strong><span class="text-[12px] font-semibold text-mute">3 min</span></div>
+        <div class="card flex flex-col gap-2 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-drop text-white"><i data-lucide="hourglass" class="ic"></i></span><strong class="text-[15px] leading-tight">Pourquoi respecter la récup</strong><span class="text-[12px] font-semibold text-mute">2 min</span></div>
+        <div class="card flex flex-col gap-2 p-3.5"><span class="flex size-11 items-center justify-center rounded-2xl bg-rest text-restdark"><i data-lucide="calculator" class="ic"></i></span><strong class="text-[15px] leading-tight">Calcule ton max</strong><span class="text-[12px] font-semibold text-mute">outil</span></div>
+      </section>
+    </div>
+    <nav class="grid shrink-0 grid-cols-4 border-t border-line bg-white px-1 pb-3 pt-1">
+      <span class="tab"><i data-lucide="house" class="ic-l"></i>Accueil</span>
+      <span class="tab"><i data-lucide="calendar-days" class="ic-l"></i>Programme</span>
+      <span class="tab"><i data-lucide="trending-up" class="ic-l"></i>Progrès</span>
+      <span class="tab on"><i data-lucide="graduation-cap" class="ic-l"></i>Apprendre</span>
+    </nav>
+  </div>
+</div>
+
+<!-- ═════════════ 11. UNE LEÇON ═════════════ -->
+<div>
+  <div class="frame-title">11 · Une leçon</div>
+  <div class="frame-sub">Courte, en étapes, avec une petite question à la fin.</div>
+  <div class="phone">
+    <header class="flex items-center gap-2 px-3 pt-4"><span class="flex size-11 items-center justify-center rounded-xl"><i data-lucide="chevron-left" class="ic"></i></span><div class="flex flex-1 gap-1"><span class="h-1.5 flex-1 rounded-full bg-brand"></span><span class="h-1.5 flex-1 rounded-full bg-brand"></span><span class="h-1.5 flex-1 rounded-full bg-line2"></span></div><span class="w-11"></span></header>
+    <div class="scroll flex flex-col gap-4 px-5 pt-4">
+      <span class="flex size-14 items-center justify-center rounded-2xl bg-ink text-white"><i data-lucide="audio-waveform" class="ic-l"></i></span>
+      <div class="display text-[36px]">Lire un tempo</div>
+      <p class="text-[16px] leading-relaxed">Le tempo dit combien de secondes dure chaque partie du mouvement. <strong>3-1-1-0</strong> au squat :</p>
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <div class="flex flex-col gap-1 rounded-2xl bg-ink p-2.5 text-white"><span class="display text-[34px]">3</span><span class="text-[11px] font-semibold text-white/75">tu descends</span></div>
+        <div class="flex flex-col gap-1 rounded-2xl bg-brand p-2.5 text-white"><span class="display text-[34px]">1</span><span class="text-[11px] font-semibold text-white/85">pause en bas</span></div>
+        <div class="flex flex-col gap-1 rounded-2xl bg-ink p-2.5 text-white"><span class="display text-[34px]">1</span><span class="text-[11px] font-semibold text-white/75">tu remontes</span></div>
+        <div class="flex flex-col gap-1 rounded-2xl bg-soft p-2.5"><span class="display text-[34px]">0</span><span class="text-[11px] font-semibold text-mute">pause en haut</span></div>
+      </div>
+      <div class="card flex flex-col gap-2.5 p-4">
+        <strong class="text-[15px]">À toi : tempo 2-0-1-0, tu fais une pause en bas ?</strong>
+        <div class="grid grid-cols-2 gap-2"><span class="rounded-xl bg-oksoft py-2.5 text-center font-bold text-ok ring-2 ring-ok">Non ✓</span><span class="rounded-xl bg-soft py-2.5 text-center font-bold">Oui</span></div>
+        <span class="text-[13px] text-mute">Le 2e chiffre est 0 : tu enchaînes sans t'arrêter.</span>
+      </div>
+      <button class="flex min-h-[54px] items-center justify-center rounded-2xl bg-brand text-[16px] font-extrabold text-white">Suivant</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ 12. PLANIFIER LE PROGRAMME ═════════════ -->
+<div>
+  <div class="frame-title">12 · Planifier son programme</div>
+  <div class="frame-sub">Au début du programme, et à tout moment ensuite.</div>
+  <div class="phone">
+    <header class="flex items-center gap-2 px-3 pt-4"><span class="flex size-11 items-center justify-center rounded-xl"><i data-lucide="x" class="ic"></i></span></header>
+    <div class="scroll flex flex-col gap-4 px-5 pt-1">
+      <div><div class="display text-[34px]">Ton planning</div><div class="text-[15px] text-mute">Hypertrophie · 4 séances par semaine</div></div>
+      <label class="flex flex-col gap-1.5"><span class="lbl">Je commence le</span><div class="flex h-12 items-center gap-2 rounded-xl border border-line2 bg-white px-3 text-[16px] font-semibold"><i data-lucide="calendar" class="ic text-mute"></i>Lundi 1er décembre</div></label>
+      <span class="lbl">Comment tu t'entraînes ?</span>
+      <div class="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-3.5">
+        <div class="flex items-center gap-3"><span class="flex size-6 items-center justify-center rounded-full border-[7px] border-brand"></span><strong class="flex-1 text-[15px]">Des jours fixes chaque semaine</strong></div>
+        <div class="grid grid-cols-7 gap-1 text-center text-[13px] font-bold">
+          <span class="rounded-lg bg-brand py-2 text-white">L</span><span class="rounded-lg bg-soft py-2">M</span><span class="rounded-lg bg-brand py-2 text-white">M</span><span class="rounded-lg bg-soft py-2">J</span><span class="rounded-lg bg-brand py-2 text-white">V</span><span class="rounded-lg bg-brand py-2 text-white">S</span><span class="rounded-lg bg-soft py-2">D</span>
+        </div>
+        <span class="text-[13px] text-mute">Séance 1 le lundi, 2 le mercredi, 3 le vendredi, 4 le samedi.</span>
+      </div>
+      <div class="flex flex-col gap-2 rounded-2xl border border-line bg-white p-3.5">
+        <div class="flex items-center gap-3"><span class="size-6 rounded-full border-2 border-line2"></span><strong class="flex-1 text-[15px]">À la suite, avec des jours de repos</strong></div>
+        <span class="pl-9 text-[13px] text-mute">Ex. : 3 séances d'affilée, 2 jours de repos, et on reprend.</span>
+      </div>
+      <button class="flex min-h-[54px] items-center justify-center rounded-2xl bg-brand text-[16px] font-extrabold text-white">C'est parti</button>
+      <p class="text-center text-[12px] text-mute">Tu pourras tout replanifier depuis l'onglet Programme.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═════════════ 13. À DÉCIDER : PROGRAMMES PAR ABONNEMENT ═════════════ -->
+<div>
+  <div class="frame-title">13 · À décider : programmes en libre accès</div>
+  <div class="frame-sub">Banque de programmes généraux contre abonnement. Demande un compte de paiement (Stripe) : rien n'est codé.</div>
+  <div class="phone">
+    <header class="flex items-center gap-2 px-3 pt-4"><span class="flex size-11 items-center justify-center rounded-xl"><i data-lucide="chevron-left" class="ic"></i></span><span class="text-[17px] font-bold">Parcourir les programmes</span></header>
+    <div class="scroll flex flex-col gap-4 px-4 pt-2">
+      <div class="flex items-center gap-2 rounded-xl bg-restsoft px-3 py-2.5 text-[13px] font-semibold text-restdark"><i data-lucide="construction" class="ic-s"></i>Maquette seulement : à décider avec Lucas</div>
+      <div class="flex items-center gap-3 rounded-[18px] bg-ink p-4 text-white"><i data-lucide="user-round-check" class="ic-l text-brand"></i><span class="flex-1"><strong class="block">Ton programme sur mesure</strong><span class="text-[13px] text-white/70">Suivi par Lucas, ajusté chaque semaine</span></span><i data-lucide="chevron-right" class="ic"></i></div>
+      <span class="lbl">Débuter</span>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="card overflow-hidden"><div class="h-24 bg-soft"><img src="../../../web/public/banque/Barbell_Full_Squat/0.webp" class="h-full w-full object-cover" /></div><div class="p-3"><strong class="block text-[14px]">Bases de la force</strong><span class="text-[12px] text-mute">6 semaines · 3 / sem.</span></div></div>
+        <div class="card overflow-hidden"><div class="h-24 bg-soft"><img src="../../../web/public/banque/Barbell_Hip_Thrust/0.webp" class="h-full w-full object-cover" /></div><div class="p-3"><strong class="block text-[14px]">Bas du corps</strong><span class="text-[12px] text-mute">8 semaines · 3 / sem.</span></div></div>
+      </div>
+      <span class="lbl">Force</span>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="card overflow-hidden"><div class="relative h-24 bg-soft"><img src="../../../web/public/banque/Barbell_Bench_Press_-_Medium_Grip/0.webp" class="h-full w-full object-cover" /><span class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-ink text-white"><i data-lucide="lock" class="size-3.5"></i></span></div><div class="p-3"><strong class="block text-[14px]">Développé couché +10 kg</strong><span class="text-[12px] text-mute">6 semaines · 3 / sem.</span></div></div>
+        <div class="card overflow-hidden"><div class="relative h-24 bg-soft"><img src="../../../web/public/banque/Barbell_Deadlift/0.webp" class="h-full w-full object-cover" /><span class="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-ink text-white"><i data-lucide="lock" class="size-3.5"></i></span></div><div class="p-3"><strong class="block text-[14px]">Soulevé de terre</strong><span class="text-[12px] text-mute">8 semaines · 4 / sem.</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>
