@@ -1,5 +1,7 @@
 # App Coach — ce que Claude doit savoir
 
+> **Claude de Lucas** (nouveau PC, premier démarrage) : lis d'abord `docs/DEMARRAGE-CLAUDE.txt`.
+
 App de coaching pour **Lucas Martins** (coach sportif) et ses clients ; Jorian (l'utilisateur) est le
 premier client test. Il n'est pas développeur : répondre en français, simplement. Il veut une app
 « pro », utile, qui ne bloque jamais l'utilisateur, et rien d'à moitié fini.

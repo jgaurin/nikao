@@ -1,0 +1,115 @@
+# Démarrage : pour le Claude de Lucas
+
+Ce fichier s'adresse à **Claude Code sur le PC de Lucas**. Lucas est le coach pour qui l'app Niikao est faite
+(https://niikao.fr). Il veut faire tourner l'app chez lui et travailler dessus avec toi. Jorian a construit l'app
+jusqu'ici avec un autre Claude ; le dépôt est https://github.com/jgaurin/nikao.
+
+Lis ce fichier en entier, puis `CLAUDE.md` (les notes complètes du projet : choix déjà faits, goûts de Jorian et
+de Lucas, historique). Ensuite, prépare tout avec Lucas en suivant les étapes ci-dessous.
+
+## 1. Préparer le PC
+
+Vérifie ce qui est déjà installé, puis aide Lucas à installer ce qui manque (il n'est pas forcément
+développeur : explique simplement, une étape à la fois) :
+
+| Outil | Pour quoi | Vérifier |
+|---|---|---|
+| Git | récupérer et envoyer le code | `git --version` |
+| Docker Desktop | faire tourner l'app et sa base de données | `docker --version` (Docker Desktop doit être **ouvert**) |
+| Node.js **24.7 ou plus** | vérifications, tests, mode développement | `node -v` |
+| Un compte GitHub | accéder au dépôt (Jorian l'invite avec son e-mail) | il doit avoir accepté l'invitation |
+
+Pour l'accès GitHub, le plus simple est la connexion par navigateur au premier `git clone` en HTTPS. Une clé SSH
+marche aussi si Lucas en a une.
+
+## 2. Récupérer le code et le lancer
+
+```bash
+git clone https://github.com/jgaurin/nikao.git
+cd nikao
+```
+
+Crée le fichier `.env` à partir de `.env.example` (il n'est jamais envoyé sur GitHub) :
+- `POSTGRES_PASSWORD` : un mot de passe au hasard (tu peux le générer) ;
+- `DATABASE_URL` : `postgres://coach:<le même mot de passe>@localhost:5439/coach` ;
+- `SEED_DEMO=true` (données de démonstration : un coach, trois clients, un vrai programme) ;
+- `DEMO_PASSWORD` : un mot de passe au hasard, à donner à Lucas pour se connecter.
+
+Puis :
+
+```bash
+docker compose up -d --build
+```
+
+L'app est sur **http://localhost:8080**. Comptes : `DEMO_COACH_EMAIL` (coach) et `DEMO_CLIENT_EMAIL` (client),
+avec `DEMO_PASSWORD`. Conseil à Lucas : le coach dans une fenêtre normale, le client dans une fenêtre privée en
+taille téléphone (F12 puis l'icône téléphone).
+
+## 3. Pour développer
+
+```bash
+npm install
+```
+
+Crée aussi `.env.test` (jamais envoyé sur GitHub), pour les tests :
+
+```
+NODE_ENV=test
+DATABASE_URL=postgres://coach:<POSTGRES_PASSWORD>@localhost:5439/coach_test
+LOG_LEVEL=silent
+SETUP_CODE=code-de-test
+DEMO_COACH_EMAIL=coach@demo.test
+DEMO_CLIENT_EMAIL=client@demo.test
+DEMO_PASSWORD=mot-de-passe-demo
+```
+
+(`DEMO_PASSWORD` doit rester `mot-de-passe-demo` : les tests l'utilisent tel quel. La base `coach_test` se crée
+toute seule.)
+
+- Vérifier les types : `npm run typecheck`
+- Tests (la base doit tourner : `docker compose up -d db`) : `npm test`
+- Mode développement, rechargé à chaque modification : `npm run dev:api` et `npm run dev:web` (deux terminaux),
+  puis http://localhost:5173. L'API lit `.env` (mets-y `SEED_DEMO=true` pour avoir des données).
+- Après une modification, pour revoir la version « comme en ligne » : `docker compose up -d --build`.
+- Changer la base (`server/src/db/schema.ts`) : `npm run db:generate -- --name <nom-court>` crée la migration
+  dans `server/drizzle/` ; elle s'applique toute seule au démarrage du serveur.
+
+## 4. Le projet en bref
+
+- `shared/` : les règles communes (séances, séries, planning, 1RM, journaux) et les formes de l'API (`api.ts`).
+- `server/` : l'API (Fastify + PostgreSQL avec Drizzle). Node exécute le TypeScript directement.
+- `web/` : l'interface (React, Vite, Tailwind), installable sur téléphone (PWA, marche hors-ligne).
+  - `web/src/coach/` : l'espace coach (ordinateur d'abord) ; l'éditeur de programme est `ProgramEditor.tsx`
+    et `WorkoutGrid.tsx`.
+  - `web/src/client/` : l'app du client (téléphone d'abord) : accueil, programme, séance (`WorkoutRun.tsx`),
+    progrès, apprendre.
+- `apercus/` : maquettes et captures validées (la référence visuelle).
+
+## 5. Les règles à suivre
+
+**Le style (validé par Jorian et Lucas, voir `CLAUDE.md`)**
+- Tout en français, le client est tutoyé.
+- **Pas de texte en trop** : des icônes et des chiffres plutôt que des phrases ; écrans aérés et lisibles.
+- Couleur de la marque : orange `#E63C00` (`brand`) ; titres en majuscules condensées (classe `display`) ;
+  icônes `lucide-react`. Reprends les composants de `web/src/ui.tsx` au lieu d'en créer de nouveaux.
+- Pour un gros changement d'écran : une maquette d'abord (HTML dans `apercus/`, captures), validée avant de coder.
+
+**Le travail à deux**
+- Ne travaille **jamais directement sur `main`** : une branche par sujet (`git checkout -b lucas/<sujet>`),
+  des commits clairs en français, puis une *pull request* sur GitHub. Jorian relit et fusionne.
+- Avant d'ouvrir la pull request : `npm run typecheck` et `npm test` passent, et tu as regardé l'écran modifié
+  (captures téléphone et ordinateur si besoin).
+- Récupère régulièrement le travail de Jorian : `git checkout main && git pull`, puis `git merge main` dans ta branche.
+
+**Ce que tu ne fais pas**
+- **Pas de mise en ligne** : niikao.fr est mis à jour depuis le PC de Jorian (accès au serveur). Lucas n'a pas
+  et n'a pas besoin de cet accès. Ne touche pas à `deploy/` sans en parler avec Jorian.
+- Jamais de secret dans git : `.env`, `.env.test`, mots de passe, sauvegardes de base restent sur le PC.
+- Ne lance jamais rien contre la base en ligne. Tout se teste en local, sur les données de démonstration.
+
+## 6. Pour bien démarrer
+
+Une fois l'app lancée, fais faire à Lucas un tour rapide :
+1. côté coach (`DEMO_COACH_EMAIL`) : Clients → Jorian → son programme « Hypertrophie » (éditeur de séance) ;
+2. côté client (`DEMO_CLIENT_EMAIL`, taille téléphone) : Accueil, Programme, lancer une séance, Progrès, Apprendre ;
+3. demande-lui ce qu'il veut changer en premier, et note ses retours.
