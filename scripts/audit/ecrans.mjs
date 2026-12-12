@@ -18,11 +18,32 @@ const setBrand = async (b) => {
 async function screen(name, size, min) {
   const m = await c.ev(measure, min);
   await c.shot(name);
+  // Le bouton de la séance : visible dès l'arrivée, jamais caché par la barre du bas (critère 1).
+  if (/^client-(accueil|programme|seance)(-petit)?$/.test(name)) {
+    const hidden = await c.ev(() => {
+      const b = [...document.querySelectorAll('a, button')].find((e) => e.offsetParent !== null && /^(Lancer|Reprendre) la séance|^Valider la série|^Fait$/.test(e.innerText.trim()));
+      if (!b) return 'bouton principal introuvable';
+      const r = b.getBoundingClientRect();
+      const seen = [r.top + 4, r.bottom - 4].every((y) => b.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+      return seen ? null : `bouton principal hors de l'écran : « ${b.innerText.trim()} »`;
+    });
+    if (hidden) m?.problems.push(hidden);
+  }
   report.push({ name, words: m?.words ?? 0, problems: m?.problems ?? ['mesure impossible'] });
 }
 
 try {
   if (brand) await setBrand({ name: 'Martins Coaching', color: brand[0], titles: brand[1], background: brand[2] });
+  if (side === 'tout') {
+    // Le site public : ce que voit un visiteur.
+    for (const [suffix, size, target] of [['', PC, 32], ['-tel', PHONE, 44], ['-petit', SMALL_PHONE, 44]]) {
+      await c.size(size);
+      for (const [name, url] of [['site-accueil', '/'], ['site-connexion', '/connexion'], ['site-inscription', '/inscription']]) {
+        await c.go(url, 2200);
+        await screen(name + suffix, size, target);
+      }
+    }
+  }
   if (side !== 'coach') {
     for (const [suffix, size] of [['', PHONE], ['-petit', SMALL_PHONE]]) {
       await c.size(size);

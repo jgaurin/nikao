@@ -1,6 +1,6 @@
 import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, CloudOff, Dumbbell, Flame, GraduationCap, House, MessageCircle, Play, RefreshCw, Sparkles, Timer, TrendingUp, Trophy } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import type { MyHome, MyWorkout, RecordDto } from '../../../shared/api.ts';
 import { addDays, dateOfInstant, daysBetween, formatDayMonth, formatLongDate, mondayOf, weekdayName, type IsoDate } from '../../../shared/dates.ts';
@@ -192,7 +192,7 @@ function SectionHead({ title, to, link }: { title: string; to?: string; link?: s
   );
 }
 
-function TodayCard({ session, home, onMove }: { session: PlannedSession; home: MyHome; onMove: () => void }) {
+function TodayCard({ session, home, onMove, children }: { session: PlannedSession; home: MyHome; onMove: () => void; children: ReactNode }) {
   const { workout } = session;
   const minutes = estimateSeconds(workout.content);
   const label = session.state === 'in_progress' ? 'En cours' : plannedLabel(session.date, home.today);
@@ -228,6 +228,8 @@ function TodayCard({ session, home, onMove }: { session: PlannedSession; home: M
           </button>
         </div>
       </section>
+
+      {children}
 
       {shown.length > 0 && (
         <section aria-label="Au programme" className="flex flex-col gap-2">
@@ -367,7 +369,7 @@ export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['
   return (
     <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
       <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/80">
-        {record.isNew ? <Sparkles className="size-4 shrink-0 text-rest" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-rest" aria-hidden="true" />}
+        {record.isNew ? <Sparkles className="size-4 shrink-0 text-brand-light" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-brand-light" aria-hidden="true" />}
         <span className="truncate">{record.name}</span>
         {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[12px] font-extrabold text-on-brand">Nouveau</span>}
       </span>
@@ -381,25 +383,34 @@ export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['
   );
 }
 
-function ProgramHome({ home }: { home: MyHome }) {
-  useStoreVersion();
-  const [moving, setMoving] = useState<PlannedSession | null>(null);
-  const navigate = useNavigate();
-  const program = home.program;
-  if (!program) {
-    return (
-      <EmptyState icon={<Dumbbell className="size-5" aria-hidden="true" />} title="Ton programme arrive">
-        {home.coachFirstName} prépare ton programme. Il apparaîtra ici dès qu'il te l'envoie.
-      </EmptyState>
-    );
-  }
-  const plan = planOf(home);
-  const next = nextSession(plan);
-  const lastWeek = program.weeks[program.weeks.length - 1];
+/** Ce que le client a à faire ou à lire, en plus de sa séance : jamais avant elle, pour que « Lancer » reste à l'écran. */
+function Notices({ home }: { home: MyHome }) {
   return (
     <>
-      <WeekStrip plan={plan} today={home.today} onPick={(s) => navigate(`/programme?seance=${s.workout.id}`)} />
-      {!program.schedule && program.weeks.length > 0 && (
+      {home.pendingForms.map((form) => (
+        <Link key={form.id} to={`/formulaires/${form.id}`} className="flex items-center gap-3 rounded-2xl bg-warmup-soft p-3.5 text-warmup-dark">
+          <ClipboardList className="size-6 shrink-0" aria-hidden="true" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="font-bold">{form.name}</span>
+          </span>
+          <span className="shrink-0 rounded-lg bg-white px-3 py-2.5 text-[14px] font-bold">{form.started ? 'Continuer' : 'Remplir'}</span>
+        </Link>
+      ))}
+
+      {home.replies.slice(0, 3).map((reply) => (
+        <Link key={reply.logId + reply.at} to={`/historique/${reply.logId}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-line">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
+            <MessageCircle className="size-5" aria-hidden="true" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <strong className="text-[14px]">{home.coachFirstName} t'a répondu</strong>
+            <span data-extrait className="truncate text-[13px] text-ink-2">{reply.body}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden="true" />
+        </Link>
+      ))}
+
+      {home.program && !home.program.schedule && home.program.weeks.length > 0 && (
         <Link to="/planning" className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 ring-1 ring-line">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
             <CalendarDays className="size-5" aria-hidden="true" />
@@ -408,16 +419,46 @@ function ProgramHome({ home }: { home: MyHome }) {
           <ChevronRight className="size-5 text-mute" aria-hidden="true" />
         </Link>
       )}
-      {next ? (
-        <TodayCard session={next} home={home} onMove={() => setMoving(next)} />
-      ) : (
-        <EmptyState icon={<Check className="size-5" aria-hidden="true" />} title={program.weeks.length ? 'Tout est fait !' : program.title}>
-          {program.weeks.length === 0
-            ? `${home.coachFirstName} prépare ta première semaine. Elle apparaîtra ici dès qu'il te l'envoie.`
-            : lastWeek && lastWeek.position < program.weeksCount
-              ? `${home.coachFirstName} t'enverra la semaine ${lastWeek.position + 1} quand elle sera prête.`
-              : 'Tu as fait toutes les séances envoyées. Bravo !'}
+    </>
+  );
+}
+
+function ProgramHome({ home }: { home: MyHome }) {
+  useStoreVersion();
+  const [moving, setMoving] = useState<PlannedSession | null>(null);
+  const navigate = useNavigate();
+  const program = home.program;
+  if (!program) {
+    return (
+      <>
+        <Notices home={home} />
+        <EmptyState icon={<Dumbbell className="size-5" aria-hidden="true" />} title="Ton programme arrive">
+          {home.coachFirstName} prépare ton programme. Il apparaîtra ici dès qu'il te l'envoie.
         </EmptyState>
+      </>
+    );
+  }
+  const plan = planOf(home);
+  const next = nextSession(plan);
+  const lastWeek = program.weeks[program.weeks.length - 1];
+  return (
+    <>
+      <WeekStrip plan={plan} today={home.today} onPick={(s) => navigate(`/programme?seance=${s.workout.id}`)} />
+      {next ? (
+        <TodayCard session={next} home={home} onMove={() => setMoving(next)}>
+          <Notices home={home} />
+        </TodayCard>
+      ) : (
+        <>
+          <Notices home={home} />
+          <EmptyState icon={<Check className="size-5" aria-hidden="true" />} title={program.weeks.length ? 'Tout est fait !' : program.title}>
+            {program.weeks.length === 0
+              ? `${home.coachFirstName} prépare ta première semaine. Elle apparaîtra ici dès qu'il te l'envoie.`
+              : lastWeek && lastWeek.position < program.weeksCount
+                ? `${home.coachFirstName} t'enverra la semaine ${lastWeek.position + 1} quand elle sera prête.`
+                : 'Tu as fait toutes les séances envoyées. Bravo !'}
+          </EmptyState>
+        </>
       )}
       <WeekStats home={home} plan={plan} />
       <MoveModal session={moving} today={home.today} onClose={() => setMoving(null)} />
@@ -432,7 +473,7 @@ export function Home() {
 
   return (
     <>
-      <header className="flex items-center justify-between gap-3 px-5 pb-2 pt-6">
+      <header className="flex items-center justify-between gap-3 px-5 pb-3.5 pt-5">
         <div className="flex min-w-0 flex-col gap-2">
           <CoachMark brand={brand} />
           <h1 className="display truncate text-[32px]">Salut {user.firstName}</h1>
@@ -449,30 +490,6 @@ export function Home() {
           <ErrorNote error={home.error} retry={() => home.refetch()} />
         ) : (
           <>
-            {home.data.pendingForms.map((form) => (
-              <Link key={form.id} to={`/formulaires/${form.id}`} className="flex items-center gap-3 rounded-2xl bg-warmup-soft p-3.5 text-warmup-dark">
-                <ClipboardList className="size-6 shrink-0" aria-hidden="true" />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-bold">{form.name}</span>
-                  
-                </span>
-                <span className="shrink-0 rounded-lg bg-white px-3 py-2.5 text-[14px] font-bold">{form.started ? 'Continuer' : 'Remplir'}</span>
-              </Link>
-            ))}
-
-            {home.data.replies.slice(0, 3).map((reply) => (
-              <Link key={reply.logId + reply.at} to={`/historique/${reply.logId}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-line">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
-                  <MessageCircle className="size-5" aria-hidden="true" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <strong className="text-[14px]">{home.data.coachFirstName} t'a répondu</strong>
-                  <span data-extrait className="truncate text-[13px] text-ink-2">{reply.body}</span>
-                </span>
-                <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden="true" />
-              </Link>
-            ))}
-
             <ProgramHome home={home.data} />
 
             {home.data.insights.records.length > 0 && (

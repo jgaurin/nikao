@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Check, ChevronsDown, ClipboardList, Crown, Dumbbell, Gauge, Images, MessageCircle, Repeat, Scale, Timer, WifiOff } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ChevronsDown, ClipboardList, Crown, Dumbbell, Gauge, Images, MessageCircle, Repeat, Scale, Timer, WifiOff, Palette } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../lib/auth.tsx';
@@ -110,6 +110,7 @@ const HIGHLIGHTS: { icon: typeof Crown; title: string; text: string }[] = [
   { icon: MessageCircle, title: 'Un message par séance', text: 'Tu réponds à ce qu’il a ressenti' },
   { icon: WifiOff, title: 'Sans réseau', text: 'Au sous-sol de la salle, rien ne se perd' },
   { icon: ClipboardList, title: 'Bilans à ton image', text: 'Tes questions, envoyées au bon moment' },
+  { icon: Palette, title: 'Ton logo, ta couleur', text: 'L’app de tes clients porte ta marque' },
   { icon: Repeat, title: 'Modèles réutilisables', text: 'Un bon programme sert à tous tes clients' },
 ];
 
@@ -251,6 +252,16 @@ export function Landing() {
             points={['Trois bilans prêts à l’emploi, que tu modifies', 'Envoyés tout seuls, au moment que tu choisis']}
             visual={<Browser src={shot('coach-formulaire')} alt="L'éditeur de bilan : les questions posées au client." />}
           />
+          <div className="border-t border-line bg-white">
+            <Feature
+              reverse
+              label="Ta marque"
+              title="Ton logo, ta couleur, ton app"
+              text="Tes clients ouvrent ton app, pas la nôtre."
+              points={['Ton logo, ton nom et ta couleur partout', 'Trois styles de titres, trois fonds', 'Ton icône sur leur téléphone']}
+              visual={<Browser src={shot('coach-marque')} alt="La page Ma marque : logo, couleur et style, avec l'aperçu de l'app du client." />}
+            />
+          </div>
         </div>
 
         {/* ───────── Côté client ───────── */}

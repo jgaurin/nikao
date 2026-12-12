@@ -120,7 +120,7 @@ export async function coachOverview(coach: AuthUser, inactiveAfterDays = DEFAULT
       if (p.status === 'active' && started && !ended && current?.publishedAt && week && week.done < week.planned) {
         const since = lastSessionOn && lastSessionOn > program.startDate ? lastSessionOn : program.startDate;
         const idle = daysBetween(since, today);
-        if (idle >= inactiveAfterDays) flags.push({ kind: 'inactive', label: `Rien depuis ${idle} jours` });
+        if (idle >= inactiveAfterDays) flags.push({ kind: 'inactive', label: `Rien depuis ${plural(idle, 'jour', 'jours')}` });
       }
     } else if (p.status !== 'archived') {
       flags.push({ kind: 'no_program', label: 'Pas encore de programme' });
@@ -140,7 +140,7 @@ export async function coachOverview(coach: AuthUser, inactiveAfterDays = DEFAULT
   const inbox: InboxItem[] = [
     ...unseenLogs.map((l): InboxItem => {
       const verdict = rpeVerdict(l.rpeDelta);
-      const parts = [`${l.setsDone} séries sur ${l.setsPlanned}`];
+      const parts = [`${plural(l.setsDone, 'série', 'séries')} sur ${l.setsPlanned}`];
       if (verdict === 'harder') parts.push('plus dur que prévu');
       if (verdict === 'easier') parts.push('plus facile que prévu');
       return {

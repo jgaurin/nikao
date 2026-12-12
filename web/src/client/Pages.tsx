@@ -144,7 +144,7 @@ function Records({ unit }: { unit: LoadUnit }) {
         return (
           <div key={r.key} className="flex flex-col">
             <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.key)} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-left">
-              <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', r.kind === 'real' ? 'bg-rest text-rest-dark' : 'bg-soft text-ink-2')}>
+              <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', r.kind === 'real' ? 'bg-brand-soft text-brand-dark' : 'bg-soft text-ink-2')}>
                 <Trophy className="size-5" aria-hidden="true" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">

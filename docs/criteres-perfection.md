@@ -6,7 +6,7 @@ audit complet** tant qu'un critère n'est pas tenu, et on s'arrête quand **deux
 plus rien**.
 
 Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node scripts/audit/parcours.mjs <dossier>`
-(les parcours, avec le nombre de touches) ; `MARQUE="#f2b705,moderne,blanc"` devant la commande audite avec une marque. L'app doit tourner (`BASE=http://localhost:8083` par défaut).
+(les parcours, avec le nombre de touches) ; `MARQUE="#e63c00,moderne,blanc"` devant la commande audite avec une marque. L'app doit tourner (`BASE=http://localhost:8083` par défaut).
 
 ## A. Mesuré sur chaque écran (360 × 640, 390 × 844, 1440 × 900)
 
@@ -14,12 +14,13 @@ Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node sc
 2. Zone à toucher : 44 px minimum sur téléphone (40 px de large pour les 7 jours d’un calendrier), 32 px sur ordinateur.
 3. Aucun texte sous 12 px (11 px pour les onglets du bas, comme sur iOS et Android).
 4. Contraste 4,5:1 (3:1 pour les gros titres). Blanc sur la couleur de la marque : 4,1:1, pour garder son
-   orange #E63C00 exact ; les couleurs choisies par un coach sont corrigées toutes seules.
+   jaune #F2B705 exact (texte noir dessus) ; les couleurs choisies par un coach sont corrigées toutes seules.
 5. Chaque bouton a un nom, aucune erreur JavaScript ni réponse en erreur du serveur.
 
 ## B. Client : on ne réfléchit pas
 
-6. Lancer la séance du jour : 1 touche depuis l'accueil.
+6. Lancer la séance du jour : 1 touche depuis l'accueil. Le bouton est visible en entier dès l'arrivée, même sur 360 × 640 et avec
+   un bilan, une réponse du coach et « Choisis tes jours » en attente : ces messages passent après la séance.
 7. Valider une série : 1 touche, les valeurs sont déjà remplies ; le bouton est visible sans défiler (390 × 844).
 8. Finir la séance avec un mot pour le coach : 3 touches (Terminer, message, Enregistrer).
 9. Décaler une séance : 3 touches depuis l'accueil. Choisir ses jours : proposé dès le premier jour.

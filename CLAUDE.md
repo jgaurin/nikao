@@ -12,7 +12,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
 - **Formulaires entièrement modifiables** par le coach (demande explicite), envoyables à qui il veut.
 - **Le tempo** (ex. 3010) ne doit jamais être oublié : affiché partout + bip en mode séance.
 - **Direction artistique** validée sur maquettes : encre `#151515`, jaune `#F2B705` (son choix du 13/12/2026 ; orange `#E63C00` avant), fond crème,
-  titres Barlow Condensed 800 en capitales, texte Inter ; blocs bleu (échauffement), orange (corps
+  titres Barlow Condensed 800 en capitales, texte Inter ; blocs bleu (échauffement), jaune (corps
   de séance), violet (retour au calme), jaune (récup), vert (dégressive D), bleu (biset S).
   Il a dit : libre de s'écarter des maquettes tant que le style reste le même.
 - **Dev en local sous Docker**, même installation que sur son futur VPS (pas encore déployé).
@@ -217,7 +217,7 @@ aux lettres noires, couleur « texte sur couleur principale » `--color-on-brand
 (Un premier essai en mode sombre est dans l'historique de `test-style-niikao`.) Relancer un essai :
 `git checkout <branche>` puis `APP_PORT=8081 DB_PORT=5440 docker compose -p niikao-style up -d --build` (ou 8082 / 5441 /
 niikao-bordeaux), puis `git checkout main`. Logo : `make_logo` (découpe de son image, couleurs des lettres et de l'haltère).
-**Décision du 15/11 : il n'aime aucun des deux, on garde le style d'origine** (encre + orange, Barlow Condensed, Inter).
+**Décision du 15/11 : il n'aime aucun des deux, on garde le style d'origine** (encre + orange à l'époque, jaune depuis le 13/12, Barlow Condensed, Inter).
 Les serveurs d'essai sont arrêtés ; les branches restent seulement pour l'historique.
 
 ## Idées pour la suite (pas faites, à proposer)
@@ -240,8 +240,8 @@ tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légen
   SIRET, adresse, contact, hébergeur — ne jamais les inventer).
 - Captures de la page d'accueil : `web/public/landing/*.webp` + `og.png`, faites sur une démo **fictive**
   (`DEMO_FICTIONAL=true` : coach Alex Morel, cliente Léa Martin, programme inventé). Jamais de vrais noms en public.
-  Pour les refaire : `docker compose down -v`, puis `DEMO_FICTIONAL=true docker compose up -d --build`, puis le
-  script de captures (voir l'historique), puis remettre la démo normale.
+  Pour les refaire : `scripts/captures-site.mjs` (mode d'emploi en tête du fichier), sur une copie jetable à part
+  (`-p niikao-site`, port 8084) : on ne touche ni à sa copie ni à celle de la branche.
 - Le nom de la plateforme est **Niikao** (Agone le 14/11/2026, renommée Niikao le 14/11/2026, domaine prévu niikao.fr) : un seul réglage `APP_NAME` (le serveur l'insère aussi dans les balises de la page).
 
 ## App client v2 (27/11/2026, retours de Niboak — maquette `apercus/maquette-client/v1/`)
@@ -287,3 +287,6 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
   « Choisis tes jours » tant que le planning n'est pas réglé ; biset compact, « Valider » toujours à l'écran.
 - Historique : plus lourd = progrès, même avec moins de répétitions (`compareTops`).
 - Pas de bilan de la semaine pendant les 5 premiers jours d'un client qui n'a rien fait.
+- **Accueil du client** : la séance vient toujours en premier ; bilans, réponses du coach et « Choisis tes jours » passent
+  après (sinon « Lancer » sort d'un petit écran). Compteurs : `plural()` de `lib/format.ts` (jamais « 1 séries »).
+- Repos et alertes : orange doux (`rest*`), pour ne pas se confondre avec le jaune de la marque.

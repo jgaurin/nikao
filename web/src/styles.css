@@ -49,9 +49,10 @@
   --color-cooldown: #8e24c9;
   --color-cooldown-dark: #6e1ba0;
   --color-cooldown-soft: #f3e8fa;
-  --color-rest: #ffe58a;
-  --color-rest-soft: #fff4c2;
-  --color-rest-dark: #6b5200;
+  /* Repos et points d'attention : orange doux, pour ne jamais se confondre avec le jaune de la marque. */
+  --color-rest: #ffbd8a;
+  --color-rest-soft: #ffeadb;
+  --color-rest-dark: #873a00;
   --color-drop: #2fb566;
   --color-drop-soft: #f1faf4;
 

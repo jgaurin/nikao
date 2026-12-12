@@ -90,7 +90,7 @@ toute seule.)
 **Le style (validé par Jorian et Lucas, voir `CLAUDE.md`)**
 - Tout en français, le client est tutoyé.
 - **Pas de texte en trop** : des icônes et des chiffres plutôt que des phrases ; écrans aérés et lisibles.
-- Couleur de la marque : orange `#E63C00` (`brand`) ; titres en majuscules condensées (classe `display`) ;
+- Couleur de la marque : jaune `#F2B705` (`brand`, texte noir dessus : `text-on-brand`) ; titres en majuscules condensées (classe `display`) ;
   icônes `lucide-react`. Reprends les composants de `web/src/ui.tsx` au lieu d'en créer de nouveaux.
 - Pour un gros changement d'écran : une maquette d'abord (HTML dans `apercus/`, captures), validée avant de coder.
 
