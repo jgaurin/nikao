@@ -21,19 +21,19 @@ export function ExerciseTitle({ name, videoUrl, images = [], children }: { name:
         <span className="flex shrink-0 gap-1.5">
         {images.length > 0 && (
           <button type="button" onClick={() => setPhoto(!photo)} aria-expanded={photo} aria-label={photo ? `Fermer la photo : ${name}` : `Voir la photo : ${name}`} className={cx(button, photo ? 'border border-line-2 bg-white text-ink' : 'bg-ink text-white')}>
-            {photo ? <X className="size-3.5" aria-hidden="true" /> : <Image className="size-3.5 text-brand" aria-hidden="true" />}
+            {photo ? <X className="size-3.5" aria-hidden="true" /> : <Image className="size-3.5 text-brand-light" aria-hidden="true" />}
             {photo ? 'Fermer' : 'Photo'}
           </button>
         )}
         {videoUrl &&
           (yt ? (
             <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? `Fermer la vidéo : ${name}` : `Voir la vidéo : ${name}`} className={cx(button, open ? 'border border-line-2 bg-white text-ink' : 'bg-ink text-white')}>
-              {open ? <X className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5 fill-brand text-brand" aria-hidden="true" />}
+              {open ? <X className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5 fill-brand-light text-brand-light" aria-hidden="true" />}
               {open ? 'Fermer' : 'Vidéo'}
             </button>
           ) : (
             <a href={videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${name}`} className={cx(button, 'bg-ink text-white')}>
-              <Play className="size-3.5 fill-brand text-brand" aria-hidden="true" />
+              <Play className="size-3.5 fill-brand-light text-brand-light" aria-hidden="true" />
               Vidéo
             </a>
           ))}

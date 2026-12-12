@@ -8,7 +8,7 @@ import { GOALS } from '../../../shared/forms.ts';
 import { RPE_VERDICT_LABELS, rpeVerdict } from '../../../shared/log.ts';
 import { estimate1Rm, formatKg } from '../../../shared/parse.ts';
 import { api } from '../lib/api.ts';
-import { cx, formatDate, formatInstant, fullName, initials } from '../lib/format.ts';
+import { cx, formatDate, formatInstant, fullName, initials, plural } from '../lib/format.ts';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Label, LinkButton, Modal, Progress, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { AccessLinkPanel } from './Dashboard.tsx';
 import { NewProgramModal } from './ProgramDialogs.tsx';
@@ -255,7 +255,7 @@ function ProgramCard({ client }: { client: ClientDetail }) {
                 <Link to={`/coach/programmes/${p.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5 hover:text-brand-dark">
                   <span className="font-semibold">{p.title}</span>
                   <span className="flex items-center gap-2 text-[13px] text-mute">
-                    {p.weeksCount} semaines{p.startDate ? ` · dès le ${formatDate(p.startDate)}` : ''}
+                    {plural(p.weeksCount, 'semaine', 'semaines')}{p.startDate ? ` · dès le ${formatDate(p.startDate)}` : ''}
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </span>
                 </Link>
@@ -280,7 +280,7 @@ export function LogRow({ log, to }: { log: LogListItem; to: string }) {
           <span className="font-normal text-mute"> · sem. {log.weekPosition}</span>
         </span>
         <span className="line-clamp-2 text-[13px] text-mute">
-          {log.status === 'done' ? `${formatRelativeDay(day)} · ${log.setsDone} séries sur ${log.setsPlanned}` : `commencée ${formatRelativeDay(day)}, pas terminée`}
+          {log.status === 'done' ? `${formatRelativeDay(day)} · ${plural(log.setsDone, 'série', 'séries')} sur ${log.setsPlanned}` : `commencée ${formatRelativeDay(day)}, pas terminée`}
           {log.clientNote ? ` · « ${log.clientNote} »` : ''}
         </span>
       </span>

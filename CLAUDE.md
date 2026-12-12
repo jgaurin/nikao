@@ -11,7 +11,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
 - **Pas de nutrition** pour l'instant (ni calories ni macros) : coaching sportif uniquement.
 - **Formulaires entièrement modifiables** par le coach (demande explicite), envoyables à qui il veut.
 - **Le tempo** (ex. 3010) ne doit jamais être oublié : affiché partout + bip en mode séance.
-- **Direction artistique** validée sur maquettes : encre `#151515`, orange `#E63C00` (sa couleur depuis le 16/11), fond crème,
+- **Direction artistique** validée sur maquettes : encre `#151515`, jaune `#F2B705` (son choix du 13/12/2026 ; orange `#E63C00` avant), fond crème,
   titres Barlow Condensed 800 en capitales, texte Inter ; blocs bleu (échauffement), orange (corps
   de séance), violet (retour au calme), jaune (récup), vert (dégressive D), bleu (biset S).
   Il a dit : libre de s'écarter des maquettes tant que le style reste le même.
@@ -120,7 +120,7 @@ l'app et de l'onglet (`web/public/icons/`, `favicon.svg`) : **temporaire**, en a
 
 ## Page d'accueil et couleur (16/11/2026)
 
-- **Couleur principale : orange `#E63C00`** (`--color-brand`), texte blanc dessus (`--color-on-brand`) ; le terracotta n'a pas duré.
+- **Couleur principale : jaune `#F2B705`** (13/12/2026 ; `--color-brand`, même valeur que `DEFAULT_COLOR` dans `shared/brand.ts`), texte NOIR dessus (`--color-on-brand`) ; jamais de texte jaune sur fond clair (→ `text-brand-dark`, ou surligné). Graphiques : `--color-chart` (encre), dernière valeur en couleur.
 - La page d'accueil (`/`) reste visible **connecté** (bouton « Mon espace » → `/espace`, qui mène à son espace).
   **L'accueil du client est à `/accueil`** (plus à `/`). L'app installée (standalone) va directement à son espace.
 - Accueil refait (ses retours) : titre « Ton prochain programme mérite mieux qu'un PDF » sur tout le premier écran,

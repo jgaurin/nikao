@@ -195,9 +195,9 @@ try {
     await c.go(`/seance/${session.id}/go`, 2500);
     const run = await color();
     await c.shot('client-seance-marque');
-    check('La marque partout chez le client, séance comprise', home === run && home !== '#e63c00' && name === 'Martins Coaching true', `${home}, app installée : ${name}`);
+    check('La marque partout chez le client, séance comprise', home === run && home !== '#f2b705' && name === 'Martins Coaching true', `${home}, app installée : ${name}`);
     await c.go('/');
-    check('Le site public garde le style Niikao', (await color()) === '#e63c00');
+    check('Le site public garde le style Niikao', (await color()) === '#f2b705');
   });
 
   await step('Lancer la séance : 1 touche', async () => {

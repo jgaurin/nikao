@@ -6,7 +6,7 @@ import { RPE_VERDICT_LABELS, rpeVerdict, type ItemLog, type SetEntry } from '../
 import { formatClock, formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
 import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from './SetTag.tsx';
-import { cx, formatInstant, formatVolume } from '../lib/format.ts';
+import { cx, formatInstant, formatVolume, plural } from '../lib/format.ts';
 import { Badge, Button, Card, Label, Textarea } from '../ui.tsx';
 
 const BLOCK_DOT: Record<BlockKind, string> = { warmup: 'bg-warmup', main: 'bg-brand', cooldown: 'bg-cooldown' };
@@ -196,7 +196,7 @@ export function LogView({ log: raw, clientFirstName, coachFirstName, onSend, hid
         </p>
         <div className="flex flex-wrap gap-2">
           <Badge>
-            {log.setsDone} séries sur {log.setsPlanned}
+            {plural(log.setsDone, 'série', 'séries')} sur {log.setsPlanned}
           </Badge>
           {log.volumeKg > 0 && <Badge>{formatVolume(log.volumeKg)} soulevés</Badge>}
           {log.sessionRpe !== null && <Badge>Difficulté ressentie : {log.sessionRpe} / 10</Badge>}

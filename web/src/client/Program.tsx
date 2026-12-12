@@ -122,7 +122,7 @@ export function ProgramPage() {
                 <button key={p.workout.id} type="button" aria-pressed={on} aria-label={label} title={label} onClick={() => setPicked(p.workout.id)} className={cx('relative flex h-12 items-center justify-center rounded-xl text-[18px] font-extrabold', on ? 'bg-brand text-on-brand' : p.state === 'done' ? 'bg-ok-soft text-ok' : 'bg-white ring-1 ring-line')}>
                   {p.workout.position}
                   {p.state === 'done' && <Check className="absolute right-1.5 top-1.5 size-3.5" strokeWidth={3} aria-hidden="true" />}
-                  {p.state === 'in_progress' && <span className={cx('absolute right-2 top-2 size-2 rounded-full', on ? 'bg-white' : 'bg-brand')} aria-hidden="true" />}
+                  {p.state === 'in_progress' && <span className={cx('absolute right-2 top-2 size-2 rounded-full', on ? 'bg-on-brand' : 'bg-brand')} aria-hidden="true" />}
                 </button>
               );
             })}

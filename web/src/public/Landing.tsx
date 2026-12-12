@@ -191,13 +191,13 @@ export function Landing() {
           <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-5 py-14 lg:grid-cols-[1fr_1.05fr] lg:py-20">
             <div className="flex flex-col gap-8">
               <span className="hero-in inline-flex items-center gap-2 self-start rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white">
-                <Dumbbell className="size-4 text-brand" aria-hidden="true" />
+                <Dumbbell className="size-4 text-brand-light" aria-hidden="true" />
                 L'app des coachs sportifs
               </span>
               <h1 className="hero-in display text-[46px] leading-[1.02] [animation-delay:80ms] sm:text-[72px] lg:text-[78px]">
                 <span className="block whitespace-nowrap">Tes programmes</span>
                 <span className="block whitespace-nowrap">Leurs séances</span>
-                <span className="block whitespace-nowrap text-brand">Un seul endroit</span>
+                <span className="mt-2 block w-fit whitespace-nowrap rounded-2xl bg-brand px-3 pb-1 pt-2 text-on-brand sm:px-4">Un seul endroit</span>
               </h1>
               <div className="hero-in flex flex-wrap gap-3 [animation-delay:160ms]">
                 <Link to={primary.to} className={buttonClass('primary', 'lg', 'gap-2')}>
@@ -257,7 +257,7 @@ export function Landing() {
         <section id="client" className="scroll-mt-16 bg-ink text-white">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 py-24 sm:py-32">
             <Reveal className="flex max-w-2xl flex-col gap-4">
-              <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-brand">Pour tes clients</span>
+              <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-brand-light">Pour tes clients</span>
               <h2 className={h2}>Leur coach dans la poche</h2>
             </Reveal>
             <div className="grid grid-cols-3 items-end gap-3 sm:gap-10">
@@ -315,7 +315,7 @@ export function Landing() {
               <ul className="flex flex-col gap-3">
                 {['Programmes et modèles illimités', 'Séances sans réseau pour tes clients', 'Suivi, alertes et messages', 'Bilans modifiables'].map((t) => (
                   <li key={t} className="flex items-center gap-3 text-[17px]">
-                    <Check className="size-5 shrink-0 text-brand" strokeWidth={2.5} aria-hidden="true" />
+                    <Check className="size-5 shrink-0 text-brand-light" strokeWidth={2.5} aria-hidden="true" />
                     {t}
                   </li>
                 ))}
@@ -337,7 +337,7 @@ export function Landing() {
               <details key={q} className="group rounded-2xl border border-line bg-white px-5 py-4 transition open:border-ink">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
                   {q}
-                  <span className="display text-2xl text-brand transition group-open:rotate-45" aria-hidden="true">
+                  <span className="display text-2xl text-brand-dark transition group-open:rotate-45" aria-hidden="true">
                     +
                   </span>
                 </summary>

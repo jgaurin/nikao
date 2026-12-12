@@ -1084,7 +1084,7 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
           </div>
           <div className={tile}>
             <span className="display text-[28px]">{summary.setsDone}</span>
-            <span className="text-[12px] font-semibold text-mute">séries</span>
+            <span className="text-[12px] font-semibold text-mute">{summary.setsDone > 1 ? 'séries' : 'série'}</span>
           </div>
         </div>
         {records.map((r) => (

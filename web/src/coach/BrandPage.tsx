@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Check, GraduationCap, House, ImagePlus, Minus, Play, Plus, RotateCcw, Timer, Trash2, TrendingUp, Dumbbell } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { BACKGROUNDS, COLOR_PRESETS, DEFAULT_BRAND, DEFAULT_COLOR, TITLE_STYLES, brandVars, type Background, type Brand, type TitleStyle } from '../../../shared/brand.ts';
+import { BACKGROUNDS, COLOR_PRESETS, DEFAULT_BRAND, DEFAULT_COLOR, TITLE_STYLES, brandVars, tones, type Background, type Brand, type TitleStyle } from '../../../shared/brand.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx } from '../lib/format.ts';
@@ -128,8 +128,8 @@ function Editor({ saved }: { saved: Brand }) {
           <Label>Couleur</Label>
           <div role="group" aria-label="Couleur" className="flex flex-wrap gap-2.5">
             {presets.map((c) => (
-              <button key={c} type="button" aria-pressed={color === c} aria-label={`Couleur ${c}`} onClick={() => setDraft({ ...draft, color: c === DEFAULT_COLOR ? null : c })} style={{ background: c }} className={cx('flex size-11 items-center justify-center rounded-full text-white', color === c && 'ring-2 ring-ink ring-offset-2')}>
-                {color === c && <Check className="size-5 drop-shadow" strokeWidth={3} aria-hidden="true" />}
+              <button key={c} type="button" aria-pressed={color === c} aria-label={`Couleur ${c}`} onClick={() => setDraft({ ...draft, color: c === DEFAULT_COLOR ? null : c })} style={{ background: c, color: tones(c).on }} className={cx('flex size-11 items-center justify-center rounded-full', color === c && 'ring-2 ring-ink ring-offset-2')}>
+                {color === c && <Check className="size-5" strokeWidth={3} aria-hidden="true" />}
               </button>
             ))}
             <label title="Une autre couleur" className={cx('relative flex size-11 cursor-pointer items-center justify-center rounded-full bg-[conic-gradient(red,yellow,lime,aqua,blue,magenta,red)]', !presets.includes(color) && 'ring-2 ring-ink ring-offset-2')}>

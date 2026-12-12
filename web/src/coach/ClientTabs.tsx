@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, FormTemplateDto, LogDetail, MediaDto } from '../../../shared/api.ts';
 import { questionCount } from '../../../shared/forms.ts';
 import { api } from '../lib/api.ts';
-import { formatDate, formatInstant } from '../lib/format.ts';
+import { formatDate, formatInstant, plural } from '../lib/format.ts';
 import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { LogView } from '../shared/LogView.tsx';
 import { StatsView } from '../shared/StatsView.tsx';
@@ -155,7 +155,7 @@ function SendFormModal({ open, onClose }: { open: boolean; onClose: () => void }
             <Select value={chosen} onChange={(e) => setTemplateId(e.target.value)}>
               {(templates.data ?? []).map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({questionCount(t.schema)} questions)
+                  {t.name} ({plural(questionCount(t.schema), 'question', 'questions')})
                 </option>
               ))}
             </Select>

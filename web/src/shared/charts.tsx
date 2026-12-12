@@ -14,8 +14,9 @@ export type ChartPoint = { label: string; value: number; detail?: string };
 const INK = '#151515';
 const MUTE = '#5a5a5a';
 const GRID = '#ebe8e2';
-/** Orange assez soutenu pour un contraste d'au moins 3:1 sur fond blanc. */
-const SERIES = '#e63c00';
+/** La couleur du coach (ou l'encre si elle est trop claire sur du blanc) ; la dernière valeur est toujours en couleur. */
+const SERIES = 'var(--color-chart)';
+const LATEST = 'var(--color-brand)';
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -155,7 +156,7 @@ export function LineChart({ points, unit, title, columns, height = 170 }: ChartP
             {shown !== null && <line x1={x(shown)} x2={x(shown)} y1={PAD.top - 6} y2={PAD.top + innerH} stroke={INK} strokeWidth={1} />}
             {n > 1 && <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} fill="none" stroke={SERIES} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
             {points.map((p, i) =>
-              i === last || i === shown ? <circle key={p.label} cx={x(i)} cy={y(p.value)} r={i === shown ? 5.5 : 4.5} fill={SERIES} stroke="#ffffff" strokeWidth={2} /> : null,
+              i === last || i === shown ? <circle key={p.label} cx={x(i)} cy={y(p.value)} r={i === shown ? 5.5 : 4.5} fill={LATEST} stroke={SERIES} strokeWidth={2} /> : null,
             )}
             {shown === null && (
               <text x={Math.min(x(last), width - PAD.right)} y={y(points[last].value) + (last > 0 && points[last - 1].value > points[last].value ? 20 : -11)} textAnchor="end" fontSize={12} fontWeight={700} fill={INK}>
@@ -223,7 +224,7 @@ export function ColumnChart({ points, unit, title, columns, height = 150, format
             ))}
             {points.map((p, i) => (
               <g key={p.label}>
-                <path d={column(i, p.value)} fill={SERIES} opacity={active === null || active === i ? 1 : 0.45} />
+                <path d={column(i, p.value)} fill={i === points.length - 1 ? LATEST : SERIES} opacity={active === null || active === i ? 1 : 0.45} />
                 {/* Zone de survol plus large que la colonne, et accessible au clavier. */}
                 <rect
                   x={PAD.left + band * i}

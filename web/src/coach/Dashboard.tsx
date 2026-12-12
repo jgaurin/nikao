@@ -8,7 +8,7 @@ import { formatLongDate, formatRelativeDay, nextMonday, todayIso } from '../../.
 import { GOALS } from '../../../shared/forms.ts';
 import { api } from '../lib/api.ts';
 import { useUser } from '../lib/auth.tsx';
-import { cx, formatInstant, fullName, initials } from '../lib/format.ts';
+import { cx, formatInstant, fullName, initials, plural } from '../lib/format.ts';
 import { Avatar, Badge, Button, Card, ErrorNote, Field, Input, Modal, PageTitle, Pills, Progress, SectionTitle, Select, Spinner, useFeedback } from '../ui.tsx';
 import { overviewQuery } from './Layout.tsx';
 import { SourceSelect, sourcesQuery } from './ProgramDialogs.tsx';
@@ -219,7 +219,7 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
         {client.week && client.week.planned > 0 ? (
           <>
             <span className="text-sm font-semibold">
-              {client.week.done} / {client.week.planned} séances
+              {client.week.done} / {plural(client.week.planned, 'séance', 'séances')}
             </span>
             <Progress value={client.week.done} max={client.week.planned} className="max-w-28" />
           </>

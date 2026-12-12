@@ -9,7 +9,7 @@ import { RPE_HINTS } from '../../../shared/log.ts';
 import { estimate1Rm, formatKg, formatLoad, formatMinutes, formatNumber, toUnit, type LoadUnit } from '../../../shared/parse.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
-import { cx, formatDate } from '../lib/format.ts';
+import { cx, formatDate, plural } from '../lib/format.ts';
 import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { SectionFields, visibleInSection } from '../shared/FormFields.tsx';
 import { LogView } from '../shared/LogView.tsx';
@@ -186,7 +186,7 @@ function VolumeCard() {
     <Card className="flex flex-col gap-2 p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-[15px] font-bold">Tonnes par semaine</h2>
-        <span className="text-[13px] font-semibold text-mute">{stats.data.totals.sessions} séances</span>
+        <span className="text-[13px] font-semibold text-mute">{plural(stats.data.totals.sessions, 'séance', 'séances')}</span>
       </div>
       <ColumnChart title="Volume soulevé par semaine, en tonnes" unit="t" columns={['Semaine du', 'Volume']} points={stats.data.weeks.map((w) => ({ label: formatDayMonth(w.week), value: Math.round(w.volumeKg / 100) / 10, detail: `Semaine du ${formatDayMonth(w.week)} · ${w.sessions} séance${w.sessions > 1 ? 's' : ''}` }))} />
     </Card>

@@ -27,14 +27,14 @@ export const brandInput = z.object({
 });
 export type BrandInput = z.infer<typeof brandInput>;
 
-/** `color` null = l'orange de l'app. `logoLight` : logo clair, à poser sur un fond foncé. */
+/** `color` null = la couleur de l'app. `logoLight` : logo clair, à poser sur un fond foncé. */
 export type Brand = BrandInput & { logoUrl: string | null; iconUrl: string | null; logoLight: boolean };
 
-export const DEFAULT_COLOR = '#e63c00';
+export const DEFAULT_COLOR = '#f2b705';
 export const DEFAULT_BRAND: Brand = { name: '', color: null, titles: 'sport', background: 'creme', logoUrl: null, iconUrl: null, logoLight: false };
 
 /** Couleurs proposées d'un geste (le coach peut aussi choisir la sienne). */
-export const COLOR_PRESETS = ['#e63c00', '#d81e3a', '#c2187a', '#7a2fd0', '#2f55d4', '#0b7fab', '#0f8a6d', '#2f8f2f', '#f2b705', '#1f2937'];
+export const COLOR_PRESETS = ['#f2b705', '#e63c00', '#d81e3a', '#c2187a', '#7a2fd0', '#2f55d4', '#0b7fab', '#0f8a6d', '#2f8f2f', '#1f2937'];
 
 /* ───────── Calcul des teintes ───────── */
 
@@ -81,19 +81,19 @@ const BACKGROUND_TOKENS: Record<Background, { paper: string; soft: string; line:
   gris: { paper: '#f1f3f7', soft: '#e8ecf2', line: '#dde2ea', line2: '#c6cedb' },
 };
 
-export type Tones = { brand: string; on: string; dark: string; soft: string; light: string };
+export type Tones = { brand: string; on: string; dark: string; soft: string; light: string; chart: string };
 
 /**
  * Les teintes d'une couleur : la couleur posée en fond, le texte dessus, la version foncée (texte sur fond clair), la
- * version pâle (fonds discrets) et la version claire (traits et icônes sur fond noir).
+ * version pâle (fonds discrets) et la version claire (traits et icônes sur fond noir), et celle des graphiques (au moins 3:1 sur blanc).
  */
 export function tones(color: string): Tones {
-  // Le blanc reste le premier choix (4,1 garde l'orange d'origine exact) ; une couleur claire reçoit un texte foncé.
+  // Le blanc reste le premier choix (4,1 garde l'orange vif exact) ; une couleur claire reçoit un texte foncé.
   const white = contrast(color, WHITE) >= 4.1;
   const ink = contrast(color, INK) >= 5;
   const brand = white || ink ? color : until(color, '#000000', WHITE, 4.5);
   const soft = mix(brand, WHITE, 0.88);
-  return { brand, on: white || !ink ? WHITE : INK, dark: until(brand, '#000000', mix(brand, '#e8ecf2', 0.86), 4.7), soft, light: until(brand, WHITE, INK, 4.5) };
+  return { brand, on: white || !ink ? WHITE : INK, dark: until(brand, '#000000', mix(brand, '#e8ecf2', 0.86), 4.7), soft, light: until(brand, WHITE, INK, 4.5), chart: contrast(brand, WHITE) >= 3 ? brand : INK };
 }
 
 /** Les variables CSS d'une marque. Couleur de l'app non changée : on garde ses teintes d'origine telles quelles. */
@@ -101,7 +101,7 @@ export function brandVars(brand: Pick<Brand, 'color' | 'background'>): Record<st
   const vars: Record<string, string> = {};
   if (brand.color && brand.color !== DEFAULT_COLOR) {
     const t = tones(brand.color);
-    Object.assign(vars, { '--color-brand': t.brand, '--color-on-brand': t.on, '--color-brand-dark': t.dark, '--color-brand-soft': t.soft, '--color-brand-light': t.light });
+    Object.assign(vars, { '--color-brand': t.brand, '--color-on-brand': t.on, '--color-brand-dark': t.dark, '--color-brand-soft': t.soft, '--color-brand-light': t.light, '--color-chart': t.chart });
   }
   if (brand.background !== 'creme') {
     const b = BACKGROUND_TOKENS[brand.background];

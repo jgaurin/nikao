@@ -6,7 +6,7 @@ import type { CoachOverview, FormTemplateDto } from '../../../shared/api.ts';
 import { QUESTION_TYPES, QUESTION_TYPE_LABELS, allQuestions, canBeCondition, conditionValues, isChoice, questionCount, type Answers, type AutoAssign, type FormSchema, type Question, type QuestionType } from '../../../shared/forms.ts';
 import { uid } from '../../../shared/workout.ts';
 import { api, errorMessage } from '../lib/api.ts';
-import { cx, formatInstant, fullName } from '../lib/format.ts';
+import { cx, formatInstant, fullName, plural } from '../lib/format.ts';
 import { SectionFields } from '../shared/FormFields.tsx';
 import { ActionMenu, Badge, Button, Card, Checkbox, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { formsQuery } from './ClientTabs.tsx';
@@ -87,7 +87,7 @@ export function Forms() {
                   <Link to={`/coach/formulaires/${f.id}`} className="flex min-w-0 flex-1 flex-col gap-1 py-4 pl-4 sm:pl-5">
                     <span className="truncate text-[17px] font-semibold">{f.name}</span>
                     <span className="text-sm text-mute">
-                      {questionCount(f.schema)} questions{auto ? ` · ${auto.toLowerCase()}` : ''}
+                      {plural(questionCount(f.schema), 'question', 'questions')}{auto ? ` · ${auto.toLowerCase()}` : ''}
                     </span>
                   </Link>
                   {f.pending > 0 && <Badge tone="warn" className="max-sm:hidden">{f.pending} en attente</Badge>}
@@ -497,7 +497,7 @@ export function FormEditor() {
   const removeSection = async (si: number) => {
     const section = sections[si];
     if (section.questions.length) {
-      const ok = await confirm({ title: `Supprimer « ${section.title || 'cette partie'} » ?`, body: `Ses ${section.questions.length} questions seront supprimées.`, confirmLabel: 'Supprimer', danger: true });
+      const ok = await confirm({ title: `Supprimer « ${section.title || 'cette partie'} » ?`, body: section.questions.length > 1 ? `Ses ${section.questions.length} questions seront supprimées.` : 'Ce qu\'elle contient sera supprimé.', confirmLabel: 'Supprimer', danger: true });
       if (!ok) return;
     }
     const ids = new Set(section.questions.map((q) => q.id));

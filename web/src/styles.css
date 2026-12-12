@@ -32,13 +32,16 @@
   --color-line-2: #d6d2ca;
   --color-mute: #5a5a5a;
 
-  /* #E63C00 (16/11/2026, sa couleur) ; texte blanc dessus, version foncée pour le texte sur fond clair. */
-  --color-brand: #e63c00;
-  --color-on-brand: #ffffff;
-  --color-brand-dark: #b32f00;
-  --color-brand-soft: #fde9e1;
+  /* Jaune #F2B705 (13/12/2026, son choix, à la place de l'orange #E63C00) ; texte noir dessus, version foncée pour le
+     texte sur fond clair. Même valeur que DEFAULT_COLOR dans shared/brand.ts. */
+  --color-brand: #f2b705;
+  --color-on-brand: #151515;
+  --color-brand-dark: #7d5700;
+  --color-brand-soft: #fdf3d3;
   /* Sur fond noir (traits, icônes, barres d'avancement). */
-  --color-brand-light: #ff5a1f;
+  --color-brand-light: #f2b705;
+  /* Traits et colonnes des graphiques : la couleur si elle se voit sur du blanc, sinon l'encre (la dernière valeur reste en couleur). */
+  --color-chart: #151515;
 
   --color-warmup: #3d6fd6;
   --color-warmup-dark: #1f4fb0;

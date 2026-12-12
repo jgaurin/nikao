@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth.tsx';
 import { cx } from '../lib/format.ts';
 
 /**
- * Le logo Niikao (lettres + haltère orange). `onDark` : lettres blanches pour un fond sombre ; sinon lettres noires.
+ * Le logo Niikao (lettres + haltère jaune). `onDark` : lettres blanches pour un fond sombre ; sinon lettres noires.
  * Les fichiers sont découpés dans le logo d'origine (web/public/brand).
  */
 export function BrandLogo({ name, onDark, className }: { name: string; onDark?: boolean; className?: string }) {
