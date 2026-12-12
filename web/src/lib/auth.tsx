@@ -35,10 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('auth:expired', onExpired);
   }, [qc]);
 
-  useEffect(() => {
-    if (query.data?.appName) document.title = query.data.appName;
-  }, [query.data?.appName]);
-
   const value = useMemo<Auth | null>(() => (query.data ? { state: query.data, user: query.data.user, refresh, logout } : null), [query.data, refresh, logout]);
 
   if (!value) {

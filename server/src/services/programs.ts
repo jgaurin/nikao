@@ -1,10 +1,11 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ProgramDto, ProgramSummary, WeekDto } from '../../../shared/api.ts';
-import { allItems, countItems, emptyContent, type WorkoutContent } from '../../../shared/workout.ts';
+import { allItems, cloneBlock, countItems, emptyContent, type WorkoutContent } from '../../../shared/workout.ts';
 import { bankIdFor } from '../../../shared/bank.ts';
 import { db, type DbOrTx } from '../db/client.ts';
 import { exercises, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
-import { notFound } from '../lib/errors.ts';
+import { ownedClient } from '../lib/auth.ts';
+import { badRequest, notFound } from '../lib/errors.ts';
 
 /* ───────── Appartenance : un coach ne touche qu'à ses programmes ───────── */
 
@@ -181,12 +182,14 @@ export async function createProgram(tx: DbOrTx, coachId: string, input: NewProgr
     .returning({ id: programs.id });
 
   if (input.sourceProgramId) {
-    await ownedProgram(coachId, input.sourceProgramId, tx);
+    const source = await ownedProgram(coachId, input.sourceProgramId, tx);
+    // Le mot écrit pour un client ne suit pas chez un autre.
+    const keepNotes = source.clientId === null || source.clientId === input.clientId;
     // Dans une transaction, les requêtes se suivent (une seule connexion).
     const srcWeeks = await tx.select().from(programWeeks).where(eq(programWeeks.programId, input.sourceProgramId)).orderBy(asc(programWeeks.position));
     const srcWorkouts = await tx.select().from(workouts).where(eq(workouts.programId, input.sourceProgramId)).orderBy(asc(workouts.position));
     for (const week of srcWeeks) {
-      const [created] = await tx.insert(programWeeks).values({ programId: program.id, position: week.position, note: week.note }).returning({ id: programWeeks.id });
+      const [created] = await tx.insert(programWeeks).values({ programId: program.id, position: week.position, note: keepNotes ? week.note : '' }).returning({ id: programWeeks.id });
       const rows = srcWorkouts
         .filter((w) => w.weekId === week.id)
         .map((w) => ({ programId: program.id, weekId: created.id, position: w.position, title: w.title, content: w.content, itemCount: w.itemCount }));
@@ -245,6 +248,62 @@ export async function programHasLogs(tx: DbOrTx, programId: string): Promise<boo
     .innerJoin(workouts, eq(workouts.id, workoutLogs.workoutId))
     .where(eq(workouts.programId, programId));
   return row.n > 0;
+}
+
+/**
+ * Donne un programme (ou un modèle) à plusieurs clients : chacun reçoit sa propre copie, qu'on modifie ensuite sans
+ * toucher aux autres. `publish` : la première semaine est envoyée tout de suite.
+ */
+export async function giveProgram(coachId: string, sourceId: string, input: { clientIds: string[]; startDate: string; title?: string; publish: boolean }): Promise<{ clientId: string; programId: string }[]> {
+  for (const clientId of input.clientIds) await ownedClient(coachId, clientId);
+  return db.transaction(async (tx) => {
+    const source = await ownedProgram(coachId, sourceId, tx);
+    const out: { clientId: string; programId: string }[] = [];
+    for (const clientId of new Set(input.clientIds)) {
+      const programId = await createProgram(tx, coachId, { clientId, title: input.title || source.title, startDate: input.startDate, weeksCount: 1, workoutsPerWeek: 1, sourceProgramId: sourceId });
+      if (input.publish) await publishFirstWeek(tx, programId);
+      out.push({ clientId, programId });
+    }
+    return out;
+  });
+}
+
+async function publishFirstWeek(tx: DbOrTx, programId: string): Promise<void> {
+  await tx
+    .update(programWeeks)
+    .set({ publishedAt: new Date() })
+    .where(sql`program_weeks.program_id = ${programId} and program_weeks.position = 1 and exists (select 1 from workouts s where s.week_id = program_weeks.id and s.item_count > 0)`);
+}
+
+/**
+ * Copie une séance dans d'autres semaines, sans jamais rien écraser : elle prend une place vide de la semaine (celle du
+ * même numéro d'abord), sinon elle s'ajoute à la fin.
+ */
+export async function copyWorkout(coachId: string, workoutId: string, weekIds: string[]): Promise<{ weekId: string; workoutId: string; position: number }[]> {
+  return db.transaction(async (tx) => {
+    const { workout } = await ownedWorkout(coachId, workoutId, tx);
+    const out: { weekId: string; workoutId: string; position: number }[] = [];
+    for (const weekId of new Set(weekIds)) {
+      const { program } = await ownedWeek(coachId, weekId, tx);
+      const rows = await tx.select({ id: workouts.id, position: workouts.position, itemCount: workouts.itemCount }).from(workouts).where(eq(workouts.weekId, weekId)).orderBy(asc(workouts.position));
+      const empty: typeof rows = [];
+      for (const r of rows) if (r.itemCount === 0 && r.id !== workoutId && !(await workoutHasLog(tx, r.id))) empty.push(r);
+      const slot = empty.find((r) => r.position === workout.position) ?? empty[0];
+      const content: WorkoutContent = { blocks: workout.content.blocks.map(cloneBlock) };
+      const set = { title: workout.title, content, itemCount: workout.itemCount, updatedAt: new Date() };
+      if (slot) {
+        await tx.update(workouts).set(set).where(eq(workouts.id, slot.id));
+        out.push({ weekId, workoutId: slot.id, position: slot.position });
+      } else {
+        const position = Math.max(0, ...rows.map((r) => r.position)) + 1;
+        if (position > 14) throw badRequest('Une semaine contient au maximum 14 séances.');
+        const [created] = await tx.insert(workouts).values({ programId: program.id, weekId, position, ...set }).returning({ id: workouts.id });
+        out.push({ weekId, workoutId: created.id, position });
+      }
+      await touch(tx, program.id);
+    }
+    return out;
+  });
 }
 
 /** Renumérote 1, 2, 3… après une suppression. */

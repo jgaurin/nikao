@@ -1,8 +1,10 @@
+import { brandInput, type Brand } from '../../../shared/brand.ts';
+import { brandOf, decodePng, saveBrand, saveLogo } from '../services/brand.ts';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AccessLink, ClientDetail, ClientStats, CoachOverview, CommentDto, FormAssignmentSummary, LogDetail, LogListItem, OneRmDto } from '../../../shared/api.ts';
-import { todayIso } from '../../../shared/dates.ts';
+import { nextMonday, todayIso } from '../../../shared/dates.ts';
 import { estimate1Rm } from '../../../shared/parse.ts';
 import { db } from '../db/client.ts';
 import { clients, exercises, formAssignments, oneRms, users } from '../db/schema.ts';
@@ -12,7 +14,7 @@ import { createClient, isUniqueViolation, normalizeEmail } from '../services/acc
 import { toAssignmentSummary } from '../services/forms.ts';
 import { addComment, listLogs, logDetail } from '../services/logs.ts';
 import { coachOverview } from '../services/overview.ts';
-import { listPrograms } from '../services/programs.ts';
+import { giveProgram, listPrograms, ownedProgram } from '../services/programs.ts';
 import { clientStats, listOneRms } from '../services/stats.ts';
 
 const idParam = z.object({ id: z.uuid() });
@@ -25,6 +27,24 @@ export async function coachClientRoutes(app: FastifyInstance): Promise<void> {
     const [me] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, coach.id));
     return coachOverview(coach, me?.settings.inactiveAfterDays);
   });
+
+  /* ───────── La marque : ce que voient ses clients ───────── */
+
+  app.get('/brand', async (req): Promise<Brand> => brandOf(requireCoach(req).id));
+
+  app.put('/brand', async (req): Promise<Brand> => {
+    const coach = requireCoach(req);
+    return saveBrand(coach.id, brandInput.parse(req.body));
+  });
+
+  /** Le logo et l'icône carrée, déjà redessinés en PNG par le navigateur du coach. */
+  app.put('/brand/logo', async (req): Promise<Brand> => {
+    const coach = requireCoach(req);
+    const body = z.object({ logo: z.string().max(1_300_000), icon: z.string().max(1_300_000), light: z.boolean() }).parse(req.body);
+    return saveLogo(coach.id, decodePng(body.logo), decodePng(body.icon), body.light);
+  });
+
+  app.delete('/brand/logo', async (req): Promise<Brand> => saveLogo(requireCoach(req).id, null, null, false));
 
   app.get('/settings', async (req) => {
     const coach = requireCoach(req);
@@ -43,8 +63,12 @@ export async function coachClientRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/clients', async (req): Promise<{ id: string; link: AccessLink }> => {
     const coach = requireCoach(req);
-    const body = z.object({ firstName: name, lastName: z.string().trim().max(80).default(''), email: optionalEmail, goal: z.string().trim().max(80).default('') }).parse(req.body);
-    const id = await createClient(coach.id, { ...body, email: body.email || null });
+    const body = z.object({ firstName: name, lastName: z.string().trim().max(80).default(''), email: optionalEmail, goal: z.string().trim().max(80).default(''), sourceProgramId: z.uuid().nullable().default(null), startDate: z.iso.date().nullable().default(null) }).parse(req.body);
+    const { sourceProgramId, startDate, ...identity } = body;
+    if (sourceProgramId) await ownedProgram(coach.id, sourceProgramId);
+    const id = await createClient(coach.id, { ...identity, email: body.email || null });
+    // Un programme déjà prêt (modèle, ou celui d'un autre client) : sa copie l'attend à sa première connexion.
+    if (sourceProgramId) await giveProgram(coach.id, sourceProgramId, { clientIds: [id], startDate: startDate ?? nextMonday(todayIso()), publish: true });
     const token = await issueAccessToken(id, 'invite');
     return { id, link: { path: accessPath('invite', token), kind: 'invite', expiresInDays: 30 } };
   });

@@ -8,6 +8,8 @@ import { db } from '../db/client.ts';
 import { accessTokens, clients, users } from '../db/schema.ts';
 import { endAllSessions, endSession, findAccessToken, hashPassword, requireUser, startSession, verifyPassword } from '../lib/auth.ts';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.ts';
+import type { Brand } from '../../../shared/brand.ts';
+import { brandOf } from '../services/brand.ts';
 import { activateClient, coachCount, createCoach, isUniqueViolation, normalizeEmail, toUserDto } from '../services/accounts.ts';
 
 const name = z.string().trim().min(1, 'Ce champ est obligatoire.').max(80);
@@ -82,15 +84,17 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const found = await findAccessToken(token);
     if (!found) throw notFound("Ce lien n'est plus valable. Demande-en un nouveau à ton coach.");
     let coachFirstName: string | null = null;
+    let brand: Brand | null = null;
     if (found.user.role === 'client') {
       const [row] = await db
-        .select({ firstName: users.firstName })
+        .select({ firstName: users.firstName, coachId: clients.coachId })
         .from(clients)
         .innerJoin(users, eq(users.id, clients.coachId))
         .where(eq(clients.userId, found.user.id));
       coachFirstName = row?.firstName ?? null;
+      if (row) brand = await brandOf(row.coachId);
     }
-    return { kind: found.token.kind, firstName: found.user.firstName, coachFirstName, email: found.user.email };
+    return { kind: found.token.kind, firstName: found.user.firstName, coachFirstName, email: found.user.email, brand };
   });
 
   app.post('/access/:token', loginLimit, async (req, reply) => {

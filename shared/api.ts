@@ -1,3 +1,4 @@
+import type { Brand } from './brand.ts';
 import type { Schedule } from './schedule.ts';
 import type { Answers, AutoAssign, FormSchema } from './forms.ts';
 import type { LogData, LogStatus } from './log.ts';
@@ -15,6 +16,8 @@ export type UserDto = {
   firstName: string;
   lastName: string;
   coachFirstName: string | null;
+  /** Client : la marque de son coach (logo, couleur, style), appliquée à toute son app. */
+  brand: Brand | null;
 };
 
 export type AuthState = {
@@ -26,7 +29,7 @@ export type AuthState = {
   user: UserDto | null;
 };
 
-export type AccessInfo = { kind: 'invite' | 'reset'; firstName: string; coachFirstName: string | null; email: string | null };
+export type AccessInfo = { kind: 'invite' | 'reset'; firstName: string; coachFirstName: string | null; email: string | null; brand: Brand | null };
 
 export type AccessLink = { path: string; kind: 'invite' | 'reset'; expiresInDays: number };
 

@@ -9,7 +9,9 @@ import { ownedClient, requireCoach } from '../lib/auth.ts';
 import { badRequest, conflict } from '../lib/errors.ts';
 import {
   addWeek,
+  copyWorkout,
   createProgram,
+  giveProgram,
   listPrograms,
   loadProgram,
   ownedProgram,
@@ -109,6 +111,24 @@ export async function coachProgramRoutes(app: FastifyInstance): Promise<void> {
     const body = z.object({ title }).parse(req.body);
     const newId = await db.transaction((tx) => createProgram(tx, coach.id, { clientId: null, title: body.title, startDate: null, weeksCount: 1, workoutsPerWeek: 1, sourceProgramId: id }));
     return { id: newId };
+  });
+
+  /** Donne ce programme (ou ce modèle) à un ou plusieurs clients : une copie indépendante chacun. */
+  app.post('/programs/:id/give', async (req): Promise<{ clientId: string; programId: string }[]> => {
+    const coach = requireCoach(req);
+    const { id } = idParam.parse(req.params);
+    const body = z
+      .object({ clientIds: z.array(z.uuid()).min(1, 'Choisis au moins un client.').max(100), startDate: isoDate, title: title.optional(), publish: z.boolean().default(false) })
+      .parse(req.body);
+    return giveProgram(coach.id, id, body);
+  });
+
+  /** Copie une séance dans d'autres semaines (dans une place vide, sinon à la fin : rien n'est écrasé). */
+  app.post('/workouts/:id/copy', async (req) => {
+    const coach = requireCoach(req);
+    const { id } = idParam.parse(req.params);
+    const body = z.object({ weekIds: z.array(z.uuid()).min(1, 'Choisis au moins une semaine.').max(52) }).parse(req.body);
+    return copyWorkout(coach.id, id, body.weekIds);
   });
 
   app.post('/programs/:id/weeks', async (req): Promise<{ id: string }> => {

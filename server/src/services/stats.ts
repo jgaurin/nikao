@@ -249,6 +249,17 @@ export async function clientInsights(clientId: string, limit = 4): Promise<Insig
   return { weekVolumeKg: Math.round(volume[0]?.kg ?? 0), streakWeeks, records };
 }
 
+/**
+ * En progrès, pareil ou en dessous ? Plus lourd, c'est un progrès, même avec un peu moins de répétitions. Une série
+ * notée sans charge ne se compare qu'à une autre sans charge.
+ */
+export function compareTops(now: { loadKg: number | null; reps: number }, before: { loadKg: number | null; reps: number }): 'up' | 'same' | 'down' {
+  if (!now.loadKg !== !before.loadKg) return 'same';
+  const [a, b] = [now.loadKg ?? 0, before.loadKg ?? 0];
+  if (a !== b) return a > b ? 'up' : now.reps > before.reps && a * (1 + now.reps / 30) > b * (1 + before.reps / 30) ? 'up' : 'down';
+  return now.reps > before.reps ? 'up' : now.reps < before.reps ? 'down' : 'same';
+}
+
 /** Les séances faites, de la plus récente à la plus ancienne, avec la meilleure série de chaque exercice comparée à la fois d'avant. */
 export async function clientHistory(clientId: string, limit = 30): Promise<HistoryItem[]> {
   const logs = await db
@@ -267,8 +278,8 @@ export async function clientHistory(clientId: string, limit = 30): Promise<Histo
   for (const r of rows) {
     const map = byLog.get(r.logId) ?? new Map<string, Top>();
     byLog.set(r.logId, map);
-    // La meilleure série : le 1RM estimé le plus haut, sinon la charge, sinon les répétitions.
-    const score = r.e1rm ?? (r.loadKg ?? 0) * 100 + r.reps;
+    // La meilleure série : charge et répétitions ensemble (même échelle quel que soit le nombre de répétitions).
+    const score = r.loadKg ? r.loadKg * (1 + r.reps / 30) : r.reps;
     const cur = map.get(r.key);
     if (!cur || score > cur.score) map.set(r.key, { name: r.name, loadKg: r.loadKg, reps: r.reps, score });
   }
@@ -280,7 +291,7 @@ export async function clientHistory(clientId: string, limit = 30): Promise<Histo
     for (const [k, top] of tops) {
       const before = last.get(k);
       let trend: HistoryItem['exercises'][number]['trend'] = 'new';
-      if (before) trend = top.score > before.score + 0.01 ? 'up' : top.score < before.score - 0.01 ? 'down' : 'same';
+      if (before) trend = compareTops(top, before);
       exercisesList.push({
         name: top.name,
         loadKg: top.loadKg,

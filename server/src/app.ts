@@ -19,6 +19,7 @@ import { coachClientRoutes } from './routes/coach-clients.ts';
 import { coachLibraryRoutes } from './routes/coach-library.ts';
 import { coachProgramRoutes } from './routes/coach-programs.ts';
 import { meRoutes } from './routes/me.ts';
+import { brandImage, brandOf } from './services/brand.ts';
 
 z.config(z.locales.fr());
 
@@ -44,6 +45,8 @@ export async function buildApp(): Promise<FastifyInstance> {
         connectSrc: ["'self'"],
         workerSrc: ["'self'"],
         // Lecteur YouTube des vidéos d'exercices (version « sans cookies »).
+        // Les vidéos du client, et l'aperçu de celle qu'il s'apprête à envoyer.
+        mediaSrc: ["'self'", 'blob:'],
         frameSrc: ['https://www.youtube-nocookie.com', 'https://www.youtube.com'],
         manifestSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -126,12 +129,28 @@ export async function buildApp(): Promise<FastifyInstance> {
   /** Photo ou vidéo d'un client : lui seul, et son coach si elle est partagée. */
   app.get('/api/media/:id', serveMedia);
 
-  /** Fiche d'identité de l'app pour l'installation sur l'écran d'accueil du téléphone. */
-  app.get('/manifest.webmanifest', async (_req, reply) => {
-    reply.header('Content-Type', 'application/manifest+json').header('Cache-Control', 'no-cache');
+  /** Le logo d'un coach et l'icône de son app : publics, car l'invitation s'affiche avant la connexion. */
+  app.get('/api/brand/:id/:kind', async (req, reply) => {
+    const { id, kind } = z.object({ id: z.uuid(), kind: z.enum(['logo', 'icon']) }).parse(req.params);
+    const data = await brandImage(id, kind);
+    if (!data) throw notFound('Pas de logo.');
+    reply.header('Cache-Control', 'public, max-age=31536000, immutable').type('image/png');
+    return reply.send(data);
+  });
+
+  /**
+   * Fiche d'identité de l'app pour l'installation sur l'écran d'accueil du téléphone. Un client connecté installe
+   * l'app de son coach : son nom et son icône.
+   */
+  app.get('/manifest.webmanifest', async (req, reply) => {
+    reply.header('Content-Type', 'application/manifest+json').header('Cache-Control', 'no-cache, private');
+    const user = await loadSessionUser(req, reply).catch(() => null);
+    const brand = user?.role === 'client' ? await brandOf(user.coachId) : null;
+    const name = brand?.name || config.APP_NAME;
     return {
-      name: config.APP_NAME,
-      short_name: config.APP_NAME.slice(0, 12),
+      id: '/espace',
+      name,
+      short_name: name.length > 12 ? name.split(' ')[0].slice(0, 12) : name,
       description: 'Ton programme, tes séances et tes progrès, avec ton coach.',
       lang: 'fr',
       start_url: '/espace',
@@ -140,7 +159,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       orientation: 'portrait',
       background_color: '#F7F5F1',
       theme_color: '#151515',
-      icons: [
+      icons: brand?.iconUrl ? [192, 512].flatMap((n) => [{ src: brand.iconUrl, sizes: `${n}x${n}`, type: 'image/png' }, { src: brand.iconUrl, sizes: `${n}x${n}`, type: 'image/png', purpose: 'maskable' }]) : [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
         { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

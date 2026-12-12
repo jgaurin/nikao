@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, GraduationCap, Layers, Library, Settings, Users } from 'lucide-react';
+import { ClipboardList, GraduationCap, Layers, Library, Palette, Settings, Users } from 'lucide-react';
 import { BrandLogo } from '../shared/Brand.tsx';
 import { NavLink, Outlet, useMatch } from 'react-router';
 import type { CoachOverview } from '../../../shared/api.ts';
 import { api } from '../lib/api.ts';
-import { useAuth, useUser } from '../lib/auth.tsx';
+import { useAuth } from '../lib/auth.tsx';
 import { cx } from '../lib/format.ts';
 
 export const overviewQuery = { queryKey: ['coach', 'overview'], queryFn: () => api<CoachOverview>('/coach/overview'), refetchInterval: 60_000 } as const;
@@ -12,15 +12,18 @@ export const overviewQuery = { queryKey: ['coach', 'overview'], queryFn: () => a
 const NAV = [
   { to: '/coach', end: true, label: 'Clients', icon: Users },
   { to: '/coach/modeles', label: 'Modèles', icon: Layers },
-  { to: '/coach/formulaires', label: 'Formulaires', icon: ClipboardList },
   { to: '/coach/exercices', label: 'Exercices', icon: Library },
+  { to: '/coach/formulaires', label: 'Formulaires', icon: ClipboardList },
   { to: '/coach/apprendre', label: 'Apprendre', icon: GraduationCap },
-  { to: '/coach/reglages', label: 'Réglages', icon: Settings },
+];
+/** Réglés une fois : dans le menu sur ordinateur, en haut de l'écran sur téléphone. */
+const SETTINGS = [
+  { to: '/coach/marque', end: false, label: 'Ma marque', icon: Palette },
+  { to: '/coach/reglages', end: false, label: 'Réglages', icon: Settings },
 ];
 
 export function CoachLayout() {
   const { state } = useAuth();
-  const user = useUser();
   const overview = useQuery(overviewQuery);
   const todo = overview.data?.inbox.length ?? 0;
   // Sur ordinateur, le menu tient en icônes et se déplie au survol en poussant la page (son choix, 17/11).
@@ -44,11 +47,17 @@ export function CoachLayout() {
         </div>
         <div className="flex items-center justify-between gap-3 px-4 py-3 lg:hidden">
           <BrandLogo name={state.appName} onDark />
-          <span className="truncate text-[13px] text-white/70">Espace coach · {user.firstName}</span>
+          <nav aria-label="Réglages" className="flex gap-1">
+            {SETTINGS.map(({ to, label, icon: Icon }) => (
+              <NavLink key={to} to={to} aria-label={label} title={label} className={({ isActive }) => cx('flex size-11 items-center justify-center rounded-xl', isActive ? 'bg-white/15 text-white' : 'text-white/80')}>
+                <Icon className="size-[22px]" aria-hidden="true" />
+              </NavLink>
+            ))}
+          </nav>
         </div>
         {/* Ordinateur : menu à gauche. */}
         <nav aria-label="Menu du coach" className="hidden flex-col gap-1 lg:flex">
-          {NAV.map(({ to, end, label, icon: Icon }, i) => (
+          {[...NAV, ...SETTINGS].map(({ to, end, label, icon: Icon }, i) => (
             <NavLink
               key={to}
               to={to}
@@ -57,7 +66,7 @@ export function CoachLayout() {
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cx('size-[18px] shrink-0', isActive && 'text-brand')} aria-hidden="true" />
+                  <Icon className={cx('size-[18px] shrink-0', isActive && 'text-brand-light')} aria-hidden="true" />
                   <span style={{ transitionDelay: `${60 + i * 30}ms` }} className="-translate-x-2 whitespace-nowrap opacity-0 transition duration-200 group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
                     {label}
                   </span>
@@ -75,9 +84,9 @@ export function CoachLayout() {
 
       {/* Téléphone : les rubriques en bas de l'écran, toujours visibles. */}
       <nav aria-label="Menu du coach" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white lg:hidden">
-        <div className="mx-auto grid max-w-xl grid-cols-6 px-0.5 pt-1.5 pb-safe">
+        <div className="mx-auto grid max-w-xl grid-cols-5 px-1 pt-1.5 pb-safe">
           {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[10px] tracking-tight', isActive ? 'font-bold text-brand-dark' : 'font-semibold text-mute')}>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-bold text-brand-dark' : 'font-semibold text-mute')}>
               <Icon className="size-[22px]" aria-hidden="true" />
               {label}
               {to === '/coach' && todo > 0 && (
@@ -90,7 +99,7 @@ export function CoachLayout() {
         </div>
       </nav>
 
-      <main className={cx('mx-auto flex w-full flex-col gap-6 px-4 pt-6 pb-28 sm:px-8 sm:pt-8 lg:pb-8', !program && 'max-w-6xl')}>
+      <main className={cx('mx-auto flex w-full flex-col gap-6 px-4 pt-5 pb-28 sm:px-8 sm:pt-8 lg:pb-8', !program && 'max-w-6xl')}>
         <Outlet />
       </main>
     </div>

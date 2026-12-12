@@ -82,7 +82,7 @@ function SheetBody({ target }: { target: Target }) {
 
       {cues.length > 0 ? (
         <section aria-label="Consignes" className="flex flex-col gap-2.5">
-          <span className="text-xs font-bold uppercase tracking-wide text-mute">Les consignes de {home?.coachFirstName ?? 'ton coach'}</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-mute">Consignes</span>
           {cues.map((cue, i) => (
             <p key={i} className="flex gap-3 text-[15px]">
               <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
@@ -96,7 +96,7 @@ function SheetBody({ target }: { target: Target }) {
         !target.note && (
           <p className="flex items-start gap-2 text-sm text-mute">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {home?.coachFirstName ?? 'Ton coach'} n'a pas encore écrit de consignes pour cet exercice. Demande-lui si tu as un doute.
+            Pas encore de consignes.
           </p>
         )
       )}
@@ -105,7 +105,7 @@ function SheetBody({ target }: { target: Target }) {
 }
 
 function VideoButton({ url, youtube, onPlay, floating }: { url: string; youtube: boolean; onPlay: () => void; floating?: boolean }) {
-  const cls = cx('inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-ink/90 px-3.5 text-[14px] font-bold text-white', floating && 'absolute bottom-3 left-3');
+  const cls = cx('inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[14px] font-bold text-white', floating && 'absolute bottom-3 left-3');
   return youtube ? (
     <button type="button" onClick={onPlay} className={cls}>
       <Play className="size-4 fill-current" aria-hidden="true" />

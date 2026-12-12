@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Copy, Layers, LogOut, Pencil, Plus, Search, Trash2, Undo2 } from 'lucide-react';
+import { Archive, Copy, Layers, LogOut, Pencil, Plus, Search, Trash2, Undo2, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { ExerciseDto, ProgramSummary } from '../../../shared/api.ts';
@@ -9,6 +9,7 @@ import { formatInstant } from '../lib/format.ts';
 import { ExerciseThumb, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
+import { GiveModal } from './GiveModal.tsx';
 import { NewProgramModal, templatesQuery } from './ProgramDialogs.tsx';
 
 /* ───────── Modèles de programmes ───────── */
@@ -18,6 +19,7 @@ export function Templates() {
   const { toast, confirm } = useFeedback();
   const templates = useQuery(templatesQuery);
   const [creating, setCreating] = useState(false);
+  const [giving, setGiving] = useState<ProgramSummary | null>(null);
   const run = useMutation({
     mutationFn: (job: () => Promise<string>) => job(),
     onSuccess: (message) => {
@@ -35,7 +37,6 @@ export function Templates() {
     <>
       <PageTitle
         title="Modèles"
-        subtitle="Tes programmes types, prêts à être donnés à un client puis ajustés."
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden="true" />
@@ -48,8 +49,8 @@ export function Templates() {
       ) : templates.isError ? (
         <ErrorNote error={templates.error} retry={() => templates.refetch()} />
       ) : templates.data.length === 0 ? (
-        <EmptyState icon={<Layers className="size-5" aria-hidden="true" />} title="Aucun modèle pour l'instant">
-          Deux façons d'en créer un : « Nouveau modèle » ici, ou « Enregistrer comme modèle » depuis le programme d'un client qui te plaît. Ensuite, tu le choisis comme point de départ quand tu crées un programme.
+        <EmptyState icon={<Layers className="size-5" aria-hidden="true" />} title="Aucun modèle">
+          Écris un programme une fois, donne-le à tous tes clients. Tu peux aussi partir du programme d'un client : ouvre-le, puis « Modèle ».
         </EmptyState>
       ) : (
         <Card className="divide-y divide-line overflow-hidden">
@@ -61,11 +62,14 @@ export function Templates() {
                   {t.weeksCount} semaine{t.weeksCount > 1 ? 's' : ''} · {t.workoutsCount} séance{t.workoutsCount > 1 ? 's' : ''} préparée{t.workoutsCount > 1 ? 's' : ''} · modifié {formatInstant(t.updatedAt)}
                 </span>
               </Link>
-              <Button size="sm" onClick={() => duplicate(t)} busy={run.isPending} className="shrink-0">
-                <Copy className="size-4" aria-hidden="true" />
-                <span className="max-sm:sr-only">Dupliquer</span>
+              <Button variant="dark" onClick={() => setGiving(t)} disabled={t.workoutsCount === 0} title="Donner à un client" aria-label={`Donner ${t.title} à un client`} className="shrink-0 max-sm:w-11 max-sm:px-0">
+                <UserPlus className="size-4" aria-hidden="true" />
+                <span className="max-sm:sr-only">Donner</span>
               </Button>
-              <Button size="sm" variant="danger" onClick={() => void remove(t)} className="shrink-0" aria-label={`Supprimer ${t.title}`} title="Supprimer">
+              <Button onClick={() => duplicate(t)} busy={run.isPending} aria-label={`Dupliquer ${t.title}`} title="Dupliquer" className="w-11 shrink-0 px-0">
+                <Copy className="size-4" aria-hidden="true" />
+              </Button>
+              <Button variant="danger" onClick={() => void remove(t)} className="w-11 shrink-0 px-0" aria-label={`Supprimer ${t.title}`} title="Supprimer">
                 <Trash2 className="size-4" aria-hidden="true" />
               </Button>
             </div>
@@ -73,6 +77,7 @@ export function Templates() {
         </Card>
       )}
       <NewProgramModal open={creating} onClose={() => setCreating(false)} clientId={null} />
+      <GiveModal source={giving} onClose={() => setGiving(null)} />
     </>
   );
 }

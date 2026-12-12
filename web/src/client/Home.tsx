@@ -12,6 +12,7 @@ import { cx, initials } from '../lib/format.ts';
 import { mergeServer, readLocal, setStoreUser, syncNow, syncTrouble, useLocalLog, usePendingCount, useStoreVersion } from '../lib/logStore.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { Avatar, Button, Card, Checkbox, EmptyState, ErrorNote, Modal, Spinner, useFeedback } from '../ui.tsx';
+import { CoachMark, useBrand } from '../shared/Brand.tsx';
 import { ExerciseThumbButton } from './ExerciseSheet.tsx';
 import { InstallBanner } from './Pages.tsx';
 import { nextSession, planOf, sessionName, sessionState, useHome, type PlannedSession } from './data.ts';
@@ -106,72 +107,23 @@ export function ScreenHeader({ title, subtitle, back, action }: { title: string;
   );
 }
 
-/* ───────── Une séance dans une liste ───────── */
-
-export function SessionRow({ workout, highlight, after }: { workout: MyWorkout; highlight?: boolean; after?: number | null }) {
-  const local = useLocalLog(workout.id);
-  const state = sessionState(workout, local);
-  const summary = contentSummary(workout.content);
-  const finishedAt = local?.finishedAt ?? workout.log?.finishedAt;
-  const to = `/seance/${workout.id}`;
-
-  if (highlight && state !== 'done') {
-    return (
-      <div className="flex flex-col gap-3 rounded-2xl bg-ink p-3.5 text-white">
-        <div className="flex items-center gap-3">
-          <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-extrabold text-on-brand">
-            {workout.position}
-          </span>
-          <span className="flex min-w-0 flex-col">
-            <span className="font-bold">
-              {sessionName(workout)}
-              {state === 'in_progress' ? ' · en cours' : ''}
-            </span>
-            <span className="truncate text-[13px] text-white/75">{summary}</span>
-          </span>
-        </div>
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Link to={`${to}/go`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand font-bold text-on-brand">
-            <Play className="size-4 fill-current" aria-hidden="true" />
-            {state === 'in_progress' ? 'Reprendre la séance' : 'Commencer la séance'}
-          </Link>
-          <Link to={to} className="flex min-h-12 items-center justify-center rounded-xl bg-ink-2 px-4 text-sm font-semibold text-white">
-            Aperçu
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <Link to={to} className="flex items-center gap-3 rounded-2xl border border-line bg-white px-3.5 py-3 transition active:bg-soft">
-      <span aria-hidden="true" className={cx('flex size-9 shrink-0 items-center justify-center rounded-full font-bold', state === 'done' ? 'bg-ok-soft text-ok' : state === 'in_progress' ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
-        {state === 'done' ? <Check className="size-[18px]" strokeWidth={3} /> : workout.position}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-bold">{sessionName(workout)}</span>
-        <span className="truncate text-[13px] text-mute">{summary}</span>
-      </span>
-      <span className={cx('shrink-0 text-[13px] font-semibold', state === 'done' ? 'text-ok' : state === 'in_progress' ? 'text-brand-dark' : 'text-mute')}>
-        {state === 'done' ? (finishedAt ? `Faite ${weekdayName(dateOfInstant(finishedAt))}` : 'Faite') : state === 'in_progress' ? 'En cours' : after ? `Après la séance ${after}` : ''}
-      </span>
-      <ChevronRight className="size-4 shrink-0 text-mute" aria-hidden="true" />
-    </Link>
-  );
+/** Le geste principal d'un écran, toujours sous le pouce, juste au-dessus des onglets. */
+export function StickyAction({ children }: { children: React.ReactNode }) {
+  return <div className="fixed inset-x-0 bottom-[calc(59px+max(0.75rem,env(safe-area-inset-bottom)))] z-20 mx-auto flex max-w-xl gap-2 border-t border-line bg-paper/95 px-4 py-2 backdrop-blur">{children}</div>;
 }
 
 /* ───────── L'accueil ───────── */
 
 const DAY_LETTERS = ['LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM', 'DIM'];
 
-/** « aujourd'hui », « demain », « vendredi 28 », « à rattraper ». */
+/** « Aujourd'hui », « Demain », « Vendredi 28 », « À rattraper ». */
 function plannedLabel(date: IsoDate | null, today: IsoDate): string {
   if (!date) return '';
   const diff = daysBetween(today, date);
   if (diff === 0) return "Aujourd'hui";
   if (diff === 1) return 'Demain';
-  if (diff < 0) return `Prévue ${weekdayName(date)} ${Number(date.slice(8))} · à rattraper`;
-  return `Prévue ${weekdayName(date)} ${Number(date.slice(8))}`;
+  if (diff < 0) return 'À rattraper';
+  return `${weekdayName(date).replace(/^./, (c) => c.toUpperCase())} ${Number(date.slice(8))}`;
 }
 
 /** La semaine calendaire en cours, jour par jour : séances faites (coche) et prévues (point). */
@@ -193,16 +145,16 @@ function WeekStrip({ plan, today, onPick }: { plan: PlannedSession[]; today: Iso
             disabled={!first}
             onClick={() => first && onPick(first)}
             aria-label={label}
-            className={cx('flex flex-col items-center gap-1 rounded-xl py-1.5', isToday ? 'bg-ink text-white' : 'disabled:text-ink')}
+            className={cx('flex min-h-[68px] flex-col items-center gap-1 rounded-xl py-1.5', isToday ? 'bg-ink text-white' : 'disabled:text-ink')}
           >
-            <span className={cx('text-[11px] font-semibold', isToday ? 'text-white/70' : 'text-mute')}>{letter}</span>
+            <span className={cx('text-[12px] font-semibold', isToday ? 'text-white/80' : 'text-mute')}>{letter}</span>
             <span className="text-[17px] font-bold tabular-nums">{Number(day.slice(8))}</span>
             {done ? (
               <span className="flex size-4 items-center justify-center rounded-full bg-ok text-white">
                 <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
               </span>
             ) : sessions.length ? (
-              <span className={cx('my-1 size-2 rounded-full', isToday || day > today ? 'bg-brand' : 'bg-line-2')} />
+              <span className={cx('my-1 size-2 rounded-full', isToday ? 'bg-brand-light' : day > today ? 'bg-brand' : 'bg-mute/50')} />
             ) : (
               <span className="size-4" />
             )}
@@ -213,7 +165,7 @@ function WeekStrip({ plan, today, onPick }: { plan: PlannedSession[]; today: Iso
   );
 }
 
-/** Une ligne de prescription très courte, pour les miniatures : « 3 × 8 · RPE 8 », « Top 1 × 5 ». */
+/** Une ligne de prescription très courte, pour les miniatures : « 3 × 8 », « Top 1 × 5 ». */
 function shortPlan(item: WorkoutItem, line: WorkoutLine, block: WorkoutBlock): string {
   if (isCircuit(block)) return setPlanText({ ...line, rpe: '', rir: '', pctRm: '', tempo: '', load: '', intensity: '', distance: line.distance }) || blockTitle(block);
   const rows = line.rows;
@@ -222,13 +174,26 @@ function shortPlan(item: WorkoutItem, line: WorkoutLine, block: WorkoutBlock): s
     if (top) return `Top 1 × ${top.reps || '?'}`;
     const work = rows.filter((r) => r.tag !== 'ramp');
     const ref = work[0] ?? rows[0];
-    return [`${work.length || rows.length} × ${ref.reps || ref.time || '?'}`, ref.rpe && `RPE ${ref.rpe}`].filter(Boolean).join(' · ');
+    return `${work.length || rows.length} × ${ref.reps || ref.time || '?'}`;
   }
-  return [item.sets && (line.reps || line.time) ? `${item.sets} × ${line.reps || line.time}` : '', line.rpe && `RPE ${line.rpe}`].filter(Boolean).join(' · ');
+  return item.sets && (line.reps || line.time) ? `${item.sets} × ${line.reps || line.time}` : line.reps || line.time;
+}
+
+function SectionHead({ title, to, link }: { title: string; to?: string; link?: string }) {
+  return (
+    <div className="-my-1.5 flex min-h-11 items-center justify-between pl-1">
+      <h2 className="text-xs font-bold uppercase tracking-wide text-mute">{title}</h2>
+      {to && (
+        <Link to={to} className="flex min-h-11 items-center px-2 text-[14px] font-bold text-brand-dark">
+          {link}
+        </Link>
+      )}
+    </div>
+  );
 }
 
 function TodayCard({ session, home, onMove }: { session: PlannedSession; home: MyHome; onMove: () => void }) {
-  const { workout, week } = session;
+  const { workout } = session;
   const minutes = estimateSeconds(workout.content);
   const label = session.state === 'in_progress' ? 'En cours' : plannedLabel(session.date, home.today);
   const exercises = filledBlocks(workout.content).flatMap((block) => block.items.filter(isFilledItem).flatMap((item) => namedLines(item).map((line) => ({ block, item, line }))));
@@ -238,19 +203,15 @@ function TodayCard({ session, home, onMove }: { session: PlannedSession; home: M
   return (
     <>
       <section aria-label="Ta prochaine séance" className="flex flex-col gap-3 rounded-[22px] bg-brand p-4 text-on-brand">
-        <div className="flex items-center justify-between gap-2 text-[13px] font-semibold text-white/85">
-          <span className="truncate">
-            {home.program?.title} · semaine {week.position} sur {home.program?.weeksCount}
-          </span>
-          {label && <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 font-bold text-white">{label}</span>}
-        </div>
+        {label && <span className="self-start rounded-full bg-white px-2.5 py-1 text-[13px] font-bold text-ink">{label}</span>}
         <h2 className="display text-[44px] leading-[0.95]">
           Séance {workout.position}
-          {workout.title && <span className="block text-[26px] text-white/85">{workout.title}</span>}
+          {workout.title && <span className="mt-1 block text-[26px]">{workout.title}</span>}
         </h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] font-semibold">
           <span className="inline-flex items-center gap-1.5">
-            <Timer className="size-4" aria-hidden="true" />≈ {formatMinutes(minutes)}
+            <Timer className="size-4" aria-hidden="true" />
+            {formatMinutes(minutes)}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Dumbbell className="size-4" aria-hidden="true" />
@@ -262,7 +223,7 @@ function TodayCard({ session, home, onMove }: { session: PlannedSession; home: M
             <Play className="size-5 fill-current" aria-hidden="true" />
             {session.state === 'in_progress' ? 'Reprendre la séance' : 'Lancer la séance'}
           </Link>
-          <button type="button" onClick={onMove} aria-label="Décaler la séance ou la voir" title="Décaler la séance" className="flex size-[52px] items-center justify-center rounded-2xl bg-white/20">
+          <button type="button" onClick={onMove} aria-label="Décaler la séance ou la voir" title="Décaler la séance" className="flex size-[52px] items-center justify-center rounded-2xl bg-on-brand/15">
             <CalendarClock className="size-5" aria-hidden="true" />
           </button>
         </div>
@@ -270,18 +231,13 @@ function TodayCard({ session, home, onMove }: { session: PlannedSession; home: M
 
       {shown.length > 0 && (
         <section aria-label="Au programme" className="flex flex-col gap-2">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-bold uppercase tracking-wide text-mute">Au programme</span>
-            <Link to={`/seance/${workout.id}`} className="text-[13px] font-semibold text-brand-dark">
-              Voir tout
-            </Link>
-          </div>
+          <SectionHead title="Au programme" to={`/programme?seance=${workout.id}`} link="Voir tout" />
           <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {shown.map(({ item, line, block }) => (
               <div key={line.id} className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 text-center">
                 <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-[76px]" />
                 <span className="line-clamp-2 text-[13px] font-bold leading-tight">{line.name}</span>
-                <span className="line-clamp-1 text-[11px] text-mute">{shortPlan(item, line, block)}</span>
+                <span className="line-clamp-1 text-[12px] text-mute">{shortPlan(item, line, block)}</span>
               </div>
             ))}
           </div>
@@ -329,10 +285,9 @@ function MoveModal({ session, today, onClose }: { session: PlannedSession | null
         </Button>
       }
     >
-      <p className="-mt-1 text-[15px] text-mute">{session.date ? `${plannedLabel(session.date, today)}.` : "Pas encore de date."}</p>
       <div className="grid grid-cols-7 gap-1.5 text-center">
         {DAY_LETTERS.map((l) => (
-          <span key={l} className="text-[11px] font-semibold text-mute">
+          <span key={l} className="text-[12px] font-semibold text-mute">
             {l}
           </span>
         ))}
@@ -354,15 +309,15 @@ function MoveModal({ session, today, onClose }: { session: PlannedSession | null
           );
         })}
       </div>
-      <Checkbox checked={shift} onChange={(e) => setShift(e.target.checked)} label="Décaler aussi les séances suivantes" hint="Elles gardent le même écart entre elles." />
+      <Checkbox checked={shift} onChange={(e) => setShift(e.target.checked)} label="Décaler aussi les suivantes" />
       <div className="flex flex-col divide-y divide-line">
-        <Link to={`/seance/${session.workout.id}`} onClick={onClose} className="flex min-h-12 items-center gap-3 text-[15px] font-semibold">
-          <Play className="size-5 text-mute" aria-hidden="true" />
-          Voir la séance sans la lancer
+        <Link to={`/programme?seance=${session.workout.id}`} onClick={onClose} className="flex min-h-12 items-center gap-3 text-[15px] font-semibold">
+          <Dumbbell className="size-5 text-mute" aria-hidden="true" />
+          Voir la séance
         </Link>
         <Link to="/planning" onClick={onClose} className="flex min-h-12 items-center gap-3 text-[15px] font-semibold">
           <CalendarDays className="size-5 text-mute" aria-hidden="true" />
-          Replanifier tout le programme
+          Changer mes jours
         </Link>
       </div>
     </Modal>
@@ -380,7 +335,7 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
   const tile = 'flex flex-col gap-0.5 rounded-[18px] border border-line bg-white p-3';
   return (
     <section aria-label="Cette semaine" className="flex flex-col gap-2">
-      <span className="px-1 text-xs font-bold uppercase tracking-wide text-mute">Cette semaine</span>
+      <SectionHead title="Cette semaine" />
       <div className="grid grid-cols-3 gap-2">
         <div className={tile}>
           <span className="display text-[30px]">
@@ -397,11 +352,11 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
           <span className="text-[12px] font-semibold text-mute">soulevées</span>
         </div>
         <div className={tile}>
-          <span className={cx('display flex items-center gap-1 text-[30px]', home.insights.streakWeeks > 0 ? 'text-brand' : 'text-mute')}>
-            <Flame className={cx('size-6', home.insights.streakWeeks > 0 && 'fill-brand')} aria-hidden="true" />
+          <span className={cx('display flex items-center gap-1 text-[30px]', home.insights.streakWeeks > 0 ? 'text-brand-dark' : 'text-mute')}>
+            <Flame className={cx('size-6', home.insights.streakWeeks > 0 && 'fill-brand-dark')} aria-hidden="true" />
             {home.insights.streakWeeks}
           </span>
-          <span className="text-[12px] font-semibold leading-tight text-mute">semaine{home.insights.streakWeeks > 1 ? 's' : ''} d'affilée</span>
+          <span className="text-[12px] font-semibold leading-tight text-mute">semaine{home.insights.streakWeeks > 1 ? 's' : ''} de suite</span>
         </div>
       </div>
     </section>
@@ -411,20 +366,17 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
 export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['unit'] }) {
   return (
     <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
-      <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/75">
+      <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/80">
         {record.isNew ? <Sparkles className="size-4 shrink-0 text-rest" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-rest" aria-hidden="true" />}
         <span className="truncate">{record.name}</span>
-        {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-on-brand">Nouveau</span>}
+        {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[12px] font-extrabold text-on-brand">Nouveau</span>}
       </span>
       <span className="display text-[36px]">
         {record.kind === 'estimated' ? '≈ ' : ''}
         {formatNumber(toUnit(record.valueKg, unit))}
         <span className="text-[18px]"> {unit}</span>
       </span>
-      <span className="text-[12px] text-white/75">
-        {record.kind === 'real' ? `1 rép. · le ${formatDayMonth(record.on)}` : `${formatLoad(record.loadKg, unit)} × ${record.reps}`}
-        <span className="ml-1.5 rounded bg-white/15 px-1.5 py-0.5 font-bold text-white">{record.kind === 'real' ? 'réel' : 'estimé'}</span>
-      </span>
+      <span className="text-[12px] text-white/80">{record.kind === 'real' ? `le ${formatDayMonth(record.on)}` : `${formatLoad(record.loadKg, unit)} × ${record.reps}`}</span>
     </div>
   );
 }
@@ -446,7 +398,16 @@ function ProgramHome({ home }: { home: MyHome }) {
   const lastWeek = program.weeks[program.weeks.length - 1];
   return (
     <>
-      <WeekStrip plan={plan} today={home.today} onPick={(s) => navigate(`/seance/${s.workout.id}`)} />
+      <WeekStrip plan={plan} today={home.today} onPick={(s) => navigate(`/programme?seance=${s.workout.id}`)} />
+      {!program.schedule && program.weeks.length > 0 && (
+        <Link to="/planning" className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 ring-1 ring-line">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
+            <CalendarDays className="size-5" aria-hidden="true" />
+          </span>
+          <span className="flex-1 font-bold">Choisis tes jours</span>
+          <ChevronRight className="size-5 text-mute" aria-hidden="true" />
+        </Link>
+      )}
       {next ? (
         <TodayCard session={next} home={home} onMove={() => setMoving(next)} />
       ) : (
@@ -467,15 +428,16 @@ function ProgramHome({ home }: { home: MyHome }) {
 export function Home() {
   const user = useUser();
   const home = useHome();
+  const brand = useBrand();
 
   return (
     <>
       <header className="flex items-center justify-between gap-3 px-5 pb-2 pt-6">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[13px] text-mute first-letter:uppercase">{home.data ? formatLongDate(home.data.today) : ' '}</span>
+        <div className="flex min-w-0 flex-col gap-2">
+          <CoachMark brand={brand} />
           <h1 className="display truncate text-[32px]">Salut {user.firstName}</h1>
         </div>
-        <Link to="/profil" aria-label="Mon profil">
+        <Link to="/profil" aria-label="Mon profil" className="self-start">
           <Avatar text={initials(user)} />
         </Link>
       </header>
@@ -492,9 +454,22 @@ export function Home() {
                 <ClipboardList className="size-6 shrink-0" aria-hidden="true" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-bold">{form.name}</span>
-                  <span className="text-[13px]">{form.started ? 'Tu as commencé : termine quand tu veux.' : `${home.data.coachFirstName} a besoin de tes réponses.`}</span>
+                  
                 </span>
-                <span className="shrink-0 rounded-lg bg-white px-3 py-2 text-[13px] font-bold">{form.started ? 'Continuer' : 'Remplir'}</span>
+                <span className="shrink-0 rounded-lg bg-white px-3 py-2.5 text-[14px] font-bold">{form.started ? 'Continuer' : 'Remplir'}</span>
+              </Link>
+            ))}
+
+            {home.data.replies.slice(0, 3).map((reply) => (
+              <Link key={reply.logId + reply.at} to={`/historique/${reply.logId}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-line">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
+                  <MessageCircle className="size-5" aria-hidden="true" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <strong className="text-[14px]">{home.data.coachFirstName} t'a répondu</strong>
+                  <span className="truncate text-[13px] text-ink-2">{reply.body}</span>
+                </span>
+                <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden="true" />
               </Link>
             ))}
 
@@ -502,12 +477,7 @@ export function Home() {
 
             {home.data.insights.records.length > 0 && (
               <section aria-label="Tes records" className="flex flex-col gap-2">
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-bold uppercase tracking-wide text-mute">Tes records</span>
-                  <Link to="/progres" className="text-[13px] font-semibold text-brand-dark">
-                    Tous
-                  </Link>
-                </div>
+                <SectionHead title="Tes records" to="/progres" link="Tous" />
                 <div className="grid grid-cols-2 gap-2">
                   {home.data.insights.records.map((r) => (
                     <RecordCard key={r.key} record={r} unit={home.data.unit} />
@@ -515,18 +485,6 @@ export function Home() {
                 </div>
               </section>
             )}
-
-            {home.data.replies.slice(0, 3).map((reply) => (
-              <Link key={reply.logId + reply.at} to={`/historique/${reply.logId}`}>
-                <Card className="flex flex-col gap-1.5 p-3.5">
-                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-mute">
-                    <MessageCircle className="size-4" aria-hidden="true" />
-                    {home.data.coachFirstName} a répondu · {reply.title}
-                  </span>
-                  <span className="line-clamp-3">{reply.body}</span>
-                </Card>
-              </Link>
-            ))}
 
             <InstallBanner />
           </>

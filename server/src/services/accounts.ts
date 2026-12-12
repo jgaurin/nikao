@@ -1,3 +1,4 @@
+import { brandOf } from './brand.ts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { UserDto } from '../../../shared/api.ts';
 import { todayIso, weekKey, isoWeekday } from '../../../shared/dates.ts';
@@ -102,7 +103,8 @@ export async function toUserDto(user: AuthUser): Promise<UserDto> {
     const [coach] = await db.select({ firstName: users.firstName }).from(users).where(eq(users.id, user.coachId));
     coachFirstName = coach?.firstName ?? null;
   }
-  return { id: user.id, role: user.role, email: user.email, firstName: user.firstName, lastName: user.lastName, coachFirstName };
+  const brand = user.role === 'client' ? await brandOf(user.coachId) : null;
+  return { id: user.id, role: user.role, email: user.email, firstName: user.firstName, lastName: user.lastName, coachFirstName, brand };
 }
 
 export async function coachCount(): Promise<number> {

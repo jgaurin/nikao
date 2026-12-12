@@ -110,3 +110,90 @@ test('apprendre, défis, photos et vidéos', async () => {
   assert.equal((await coach.get(`/api/coach/clients/${clientId}/media`)).body.length, 1);
 });
 
+test('copies : indépendantes, et rien n’est jamais écrasé', async () => {
+  const coach = new Agent(app);
+  assert.equal((await coach.post('/api/auth/login', { email: 'coach@demo.test', password: 'mot-de-passe-demo' })).status, 200);
+  const overview = (await coach.get('/api/coach/overview')).body;
+  const jorian = overview.clients.find((c: any) => c.firstName === 'Jorian');
+  const sarah = overview.clients.find((c: any) => c.firstName === 'Sarah');
+  const source = (await coach.get(`/api/coach/programs/${jorian.program.id}`)).body;
+
+  // Donner le programme de Jorian à Sarah : une copie à elle, première semaine envoyée.
+  const given = await coach.post(`/api/coach/programs/${source.id}/give`, { clientIds: [sarah.id], startDate: '2027-01-04', publish: true });
+  assert.equal(given.status, 200);
+  const copy = (await coach.get(`/api/coach/programs/${given.body[0].programId}`)).body;
+  assert.equal(copy.clientId, sarah.id);
+  assert.equal(copy.weeks.length, source.weeks.length);
+  assert.ok(copy.weeks[0].publishedAt);
+  assert.equal(copy.weeks[1].publishedAt, null);
+  const target = copy.weeks[0].workouts[0];
+  const changed = structuredClone(target.content);
+  changed.blocks[1].items[0].lines[0].name = 'Exercice de Sarah';
+  assert.equal((await coach.put(`/api/coach/workouts/${target.id}`, { title: 'À elle', content: changed })).status, 200);
+  const again = (await coach.get(`/api/coach/programs/${source.id}`)).body;
+  assert.deepEqual(again.weeks[0].workouts[0].content, source.weeks[0].workouts[0].content, 'l’original n’a pas bougé');
+
+  // Copier une séance vers deux semaines : elle prend une place vide, puis s'ajoute à la fin.
+  const session = copy.weeks[0].workouts[1];
+  const weeks = [copy.weeks[1].id, copy.weeks[2].id];
+  const first = await coach.post(`/api/coach/workouts/${session.id}/copy`, { weekIds: weeks });
+  assert.equal(first.status, 200);
+  assert.ok(first.body.every((r: any) => r.position === session.position), 'la place du même numéro d’abord');
+  let after = (await coach.get(`/api/coach/programs/${copy.id}`)).body;
+  const slots = after.weeks[1].workouts.length;
+  for (let i = 0; i < slots; i++) await coach.post(`/api/coach/workouts/${session.id}/copy`, { weekIds: [weeks[0]] });
+  after = (await coach.get(`/api/coach/programs/${copy.id}`)).body;
+  assert.equal(after.weeks[1].workouts.length, slots + 1, 'plus de place vide : elle s’ajoute');
+  assert.ok(after.weeks[1].workouts.every((w: any) => w.itemCount > 0));
+  const ids = after.weeks.flatMap((w: any) => w.workouts).flatMap((w: any) => w.content.blocks).map((b: any) => b.id);
+  assert.ok(ids.length > 0);
+
+  // Un nouveau client qui démarre avec un programme déjà prêt.
+  const created = await coach.post('/api/coach/clients', { firstName: 'Nina', sourceProgramId: source.id });
+  assert.equal(created.status, 200);
+  const nina = (await coach.get(`/api/coach/clients/${created.body.id}`)).body;
+  assert.equal(nina.program.title, source.title);
+  assert.equal((await coach.post('/api/coach/clients', { firstName: 'X', sourceProgramId: '00000000-0000-4000-8000-000000000000' })).status, 404);
+});
+
+test('la marque du coach : pour ses clients seulement', async () => {
+  const coach = new Agent(app);
+  await coach.post('/api/auth/login', { email: 'coach@demo.test', password: 'mot-de-passe-demo' });
+  const client = new Agent(app);
+  await client.post('/api/auth/login', { email: 'client@demo.test', password: 'mot-de-passe-demo' });
+  assert.equal((await client.get('/api/auth/state')).body.user.brand.color, null);
+
+  assert.equal((await coach.put('/api/coach/brand', { name: 'Martins Coaching', color: '#2F55D4', titles: 'moderne', background: 'gris' })).status, 200);
+  assert.equal((await coach.put('/api/coach/brand', { color: 'rouge' })).status, 400);
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(100, 7)]).toString('base64');
+  const saved = await coach.put('/api/coach/brand/logo', { logo: png, icon: png, light: true });
+  assert.equal(saved.status, 200);
+  assert.equal((await coach.put('/api/coach/brand/logo', { logo: Buffer.from('<svg onload=alert(1)>'.repeat(9)).toString('base64'), icon: png, light: false })).status, 400, 'seulement de vraies images PNG');
+
+  const brand = (await client.get('/api/auth/state')).body.user.brand;
+  assert.deepEqual([brand.name, brand.color, brand.titles, brand.background, brand.logoLight], ['Martins Coaching', '#2f55d4', 'moderne', 'gris', true]);
+  // Le logo se voit sans être connecté (page d'invitation) ; l'app installée porte le nom du coach.
+  const visitor = new Agent(app);
+  assert.equal((await visitor.raw('GET', brand.logoUrl)).type, 'image/png');
+  assert.equal((await client.get('/manifest.webmanifest')).body.name, 'Martins Coaching');
+  assert.notEqual((await visitor.get('/manifest.webmanifest')).body.name, 'Martins Coaching');
+  assert.equal((await coach.get('/api/auth/state')).body.user.brand, null, 'l’espace du coach garde le style de l’app');
+
+  // Un client ne peut pas changer la marque ; retirer le logo le retire partout.
+  assert.equal((await client.put('/api/coach/brand', { name: 'Pirate' })).status, 403);
+  assert.equal((await coach.del('/api/coach/brand/logo')).status, 200);
+  assert.equal((await client.get('/api/auth/state')).body.user.brand.logoUrl, null);
+  assert.equal((await visitor.raw('GET', brand.logoUrl)).status, 404);
+});
+
+test('historique : plus lourd est toujours un progrès', async () => {
+  const { compareTops } = await import('../src/services/stats.ts');
+  const t = (load: number | null, reps: number) => ({ loadKg: load, reps });
+  assert.equal(compareTops(t(130, 7), t(112.5, 12)), 'up', 'plus lourd, moins de répétitions');
+  assert.equal(compareTops(t(90, 8), t(92.5, 8)), 'down');
+  assert.equal(compareTops(t(90, 12), t(92.5, 6)), 'up', 'un peu moins lourd, beaucoup plus de répétitions');
+  assert.equal(compareTops(t(null, 12), t(30, 12)), 'same', 'charge pas notée : on ne juge pas');
+  assert.equal(compareTops(t(null, 12), t(null, 10)), 'up');
+  assert.equal(compareTops(t(50, 8), t(50, 8)), 'same');
+});
+

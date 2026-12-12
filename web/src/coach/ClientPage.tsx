@@ -137,8 +137,8 @@ export function ClientPage() {
 
   return (
     <>
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap gap-2 text-sm text-mute">
-        <Link to="/coach" className="font-medium text-brand-dark hover:underline">
+      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-2 text-sm text-mute">
+        <Link to="/coach" className="-my-3 inline-flex min-h-11 items-center pr-1 font-medium text-brand-dark hover:underline">
           Clients
         </Link>
         <span aria-hidden="true">/</span>
@@ -344,7 +344,7 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
                 {r.testLoadKg !== null ? `${formatKg(r.testLoadKg)} × ${r.testReps}` : ''} · {formatDayMonth(r.measuredOn)}
               </span>
               <strong className="shrink-0 tabular-nums">{formatKg(r.valueKg)}</strong>
-              <button type="button" aria-label={`Supprimer le test de ${r.exerciseName}`} onClick={() => remove.mutate(r.id)} className="flex size-8 items-center justify-center rounded-lg text-mute hover:bg-soft hover:text-danger">
+              <button type="button" aria-label={`Supprimer le test de ${r.exerciseName}`} onClick={() => remove.mutate(r.id)} className="flex size-11 items-center justify-center rounded-lg text-mute hover:bg-soft hover:text-danger lg:size-9">
                 <Trash2 className="size-4" aria-hidden="true" />
               </button>
             </li>

@@ -17,7 +17,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'min-h-9 px-3 text-[13px] rounded-lg gap-1.5',
+  sm: 'min-h-11 px-3 text-[13px] rounded-lg gap-1.5 lg:min-h-9',
   md: 'min-h-11 px-4 text-sm rounded-[10px] gap-2',
   lg: 'min-h-[52px] px-5 text-base rounded-xl gap-2',
 };
@@ -42,7 +42,7 @@ export function LinkButton({ variant, size, className, ...rest }: LinkProps & { 
 
 export function IconButton({ label, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return (
-    <button type="button" aria-label={label} title={label} className={cx('inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-ink transition hover:bg-soft disabled:opacity-40', className)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cx('inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] text-ink lg:size-10 transition hover:bg-soft disabled:opacity-40', className)} {...rest}>
       {children}
     </button>
   );
@@ -178,7 +178,7 @@ export function Pills<T extends string>({ label, options, value, onChange, class
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-9 rounded-full border px-3 text-[13px] font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
+          className={cx('min-h-11 rounded-full border px-3.5 text-[14px] lg:min-h-9 lg:text-[13px] font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
         >
           {o.label}
         </button>

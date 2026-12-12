@@ -147,7 +147,7 @@ export function measure(minTarget) {
     const box = e.labels?.[0]?.getBoundingClientRect();
     const h = Math.max(r.height, box?.height ?? 0);
     const w = Math.max(r.width, box?.width ?? 0);
-    if ((h < minTarget || w < minTarget) && getComputedStyle(e).display !== 'inline' && e.type !== 'file') out.push(`trop petit (${Math.round(w)}×${Math.round(h)}) : ${name(e) || e.tagName}`);
+    if ((h < minTarget || w < Math.min(minTarget, 40)) && getComputedStyle(e).display !== 'inline' && e.type !== 'file') out.push(`trop petit (${Math.round(w)}×${Math.round(h)}) : ${name(e) || e.tagName}`);
   }
   const small = new Set();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -155,7 +155,57 @@ export function measure(minTarget) {
     const p = walker.currentNode.parentElement;
     if (!walker.currentNode.textContent.trim() || !p || !visible(p)) continue;
     const size = parseFloat(getComputedStyle(p).fontSize);
-    if (size < 11) small.add(`${size}px : ${walker.currentNode.textContent.trim().slice(0, 30)}`);
+    if (size < (p.closest('nav') ? 11 : 12)) small.add(`${size}px : ${walker.currentNode.textContent.trim().slice(0, 30)}`);
+  }
+  // Contraste du texte sur son fond réel (couleurs unies seulement), et libellés coupés.
+  const parse = (c) => {
+    const canvas = (window.__ctx ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+    canvas.clearRect(0, 0, 1, 1);
+    canvas.fillStyle = c;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b, al] = canvas.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, al / 255];
+  };
+  const over = (top, under) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+  const lum = (c) => {
+    const [r, g, b] = c.slice(0, 3).map((v) => ((v /= 255), v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const brand = getComputedStyle(document.documentElement).getPropertyValue('--color-brand').trim();
+  const brandRgb = brand ? parse(brand).slice(0, 3).join() : '';
+  const seen = new Set();
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const p = texts.currentNode.parentElement;
+    const text = texts.currentNode.textContent.trim();
+    if (!text || !p || seen.has(p) || !visible(p) || p.closest('button:disabled, a[aria-disabled=true], [data-apercu]')) continue;
+    seen.add(p);
+    const layers = [];
+    let image = false;
+    let opacity = 1;
+    for (let e = p; e; e = e.parentElement) {
+      const s = getComputedStyle(e);
+      if (s.backgroundImage !== 'none') image = true;
+      opacity *= Number(s.opacity);
+      const c = parse(s.backgroundColor);
+      if (c[3] > 0) layers.push(c);
+      if (c[3] === 1) break;
+    }
+    if (image || opacity < 0.95) continue;
+    const bg = layers.reverse().reduce((under, top) => over(top, under), [255, 255, 255, 1]);
+    const s = getComputedStyle(p);
+    const fg = over(parse(s.color), bg);
+    const [hi, lo] = [lum(fg), lum(bg)].sort((x, y) => y - x);
+    const ratio = (hi + 0.05) / (lo + 0.05);
+    const size = parseFloat(s.fontSize);
+    const large = size >= 24 || (size >= 18.6 && Number(s.fontWeight) >= 700);
+    const min = large ? 3 : bg.slice(0, 3).map(Math.round).join() === brandRgb ? 4.1 : 4.5;
+    if (ratio < min - 0.02) out.push(`contraste ${ratio.toFixed(1)} : « ${text.slice(0, 30)} »`);
+  }
+  for (const e of document.querySelectorAll('button, [role=tab], h1, h2, nav a, nav span')) {
+    if (!visible(e) || e.closest('[data-apercu]')) continue;
+    const s = getComputedStyle(e);
+    if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible' && s.overflowX !== 'auto' && s.display !== 'inline') out.push(`coupé : ${name(e)}`);
   }
   for (const s of small) out.push(`texte minuscule ${s}`);
   return { problems: out, words: document.body.innerText.split(/\s+/).filter(Boolean).length };

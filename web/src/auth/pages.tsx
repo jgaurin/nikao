@@ -5,15 +5,21 @@ import { Link, useNavigate, useParams } from 'react-router';
 import type { AccessInfo } from '../../../shared/api.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth } from '../lib/auth.tsx';
+import { CoachMark, useBrand, useShownBrand } from '../shared/Brand.tsx';
 import { Button, Checkbox, ErrorNote, Field, Input, Spinner } from '../ui.tsx';
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   const { state } = useAuth();
+  const brand = useBrand();
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-10">
-      <Link to="/" className="self-start" aria-label={`${state.appName}, accueil`}>
-        <img src="/icons/favicon.svg" alt={state.appName} width={56} height={56} className="size-14 rounded-2xl" />
-      </Link>
+      {brand?.logoUrl || brand?.name ? (
+        <CoachMark brand={brand} size="lg" className="self-start" />
+      ) : (
+        <Link to="/" className="self-start" aria-label={`${state.appName}, accueil`}>
+          <img src="/icons/favicon.svg" alt={state.appName} width={56} height={56} className="size-14 rounded-2xl" />
+        </Link>
+      )}
       <div className="flex flex-col gap-2">
         <h1 className="display text-[40px]">{title}</h1>
         {subtitle && <p className="text-mute">{subtitle}</p>}
@@ -219,6 +225,8 @@ export function Access() {
     await refresh();
     navigate('/espace', { replace: true });
   });
+
+  useShownBrand(info.data?.brand);
 
   if (info.isPending) {
     return (

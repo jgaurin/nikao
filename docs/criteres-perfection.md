@@ -11,7 +11,7 @@ Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node sc
 ## A. Mesuré sur chaque écran (360 × 640, 390 × 844, 1440 × 900)
 
 1. Rien ne déborde, aucun libellé coupé dans un bouton, un onglet ou un titre.
-2. Zone à toucher : 44 px minimum sur téléphone, 32 px sur ordinateur.
+2. Zone à toucher : 44 px minimum sur téléphone (40 px de large pour les 7 jours d’un calendrier), 32 px sur ordinateur.
 3. Aucun texte sous 12 px (11 px pour les onglets du bas, comme sur iOS et Android).
 4. Contraste 4,5:1 (3:1 pour les gros titres). Blanc sur la couleur de la marque : 4,1:1, pour garder son
    orange #E63C00 exact ; les couleurs choisies par un coach sont corrigées toutes seules.

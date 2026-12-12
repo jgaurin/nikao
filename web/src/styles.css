@@ -3,6 +3,22 @@
 @import "@fontsource/barlow-condensed/latin-700.css";
 @import "@fontsource/barlow-condensed/latin-800.css";
 
+/* Les deux autres styles de titres qu'un coach peut choisir, ramenés à la largeur du titre condensé d'origine. */
+@font-face {
+  font-family: "Titre Moderne";
+  src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  size-adjust: 78%;
+}
+@font-face {
+  font-family: "Titre Elegant";
+  src: url("../../node_modules/@fontsource/playfair-display/files/playfair-display-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  size-adjust: 86%;
+}
+
 /* Direction artistique : encre + terracotta (couleur du logo), titres condensés, couleurs de blocs reprises des fiches du coach. */
 @theme {
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -21,6 +37,8 @@
   --color-on-brand: #ffffff;
   --color-brand-dark: #b32f00;
   --color-brand-soft: #fde9e1;
+  /* Sur fond noir (traits, icônes, barres d'avancement). */
+  --color-brand-light: #ff5a1f;
 
   --color-warmup: #3d6fd6;
   --color-warmup-dark: #1f4fb0;
@@ -40,11 +58,29 @@
   --color-danger-soft: #fce8e6;
 }
 
+/* Le style des titres : celui de l'app, ou celui choisi par le coach pour ses clients (voir shared/Brand.tsx). */
+:root,
+[data-titres="sport"] {
+  --title-font: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --title-case: uppercase;
+  --title-spacing: 0.02em;
+}
+[data-titres="moderne"] {
+  --title-font: "Titre Moderne", "Inter Variable", sans-serif;
+  --title-case: none;
+  --title-spacing: -0.03em;
+}
+[data-titres="elegant"] {
+  --title-font: "Titre Elegant", Georgia, serif;
+  --title-case: none;
+  --title-spacing: -0.01em;
+}
+
 @utility display {
-  font-family: var(--font-display);
+  font-family: var(--title-font);
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  text-transform: var(--title-case);
+  letter-spacing: var(--title-spacing);
   line-height: 1;
 }
 

@@ -1,18 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { CalendarCog, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Play, Timer } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { MyHome, MyWorkout } from '../../../shared/api.ts';
-import { addDays, formatDayMonth, formatLongDate, isoWeekday, nextMonday, todayIso, weekdayName, type IsoDate } from '../../../shared/dates.ts';
+import { addDays, isoWeekday, nextMonday, todayIso, weekdayName, type IsoDate } from '../../../shared/dates.ts';
 import { formatMinutes, prettyDuration } from '../../../shared/parse.ts';
 import { defaultDays, estimateSeconds, scheduleSchema } from '../../../shared/schedule.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
-import { useStoreVersion } from '../lib/logStore.ts';
+import { readLocal, removeLocal, useStoreVersion } from '../lib/logStore.ts';
 import { Button, EmptyState, ErrorNote, Field, Input, Spinner, useFeedback } from '../ui.tsx';
-import { nextSession, planOf, sessionName, useHome, type PlannedSession } from './data.ts';
-import { ScreenHeader } from './Home.tsx';
-import { BLOCK_STYLE, loadText } from './WorkoutPreview.tsx';
+import { nextSession, planOf, useHome, type PlannedSession } from './data.ts';
+import { ScreenHeader, StickyAction } from './Home.tsx';
+import { BLOCK_STYLE, DoneSession, loadText } from './WorkoutPreview.tsx';
 import { ExerciseThumbButton } from './ExerciseSheet.tsx';
 import { SetTagBadge } from '../shared/SetTag.tsx';
 import { FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, lineSetCount, namedLines, setPlan, setPlanText, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
@@ -26,8 +26,13 @@ const shortDate = (iso: IsoDate) => `${weekdayName(iso).slice(0, 3)}. ${Number(i
 export function ProgramPage() {
   const home = useHome();
   useStoreVersion();
-  const [picked, setPicked] = useState<string | null>(null);
+  // La séance affichée est dans l'adresse : on peut y arriver de partout, et le retour arrière marche.
+  const [params, setParams] = useSearchParams();
+  const picked = params.get('seance');
   const [weekId, setWeekId] = useState<string | null>(null);
+  const setPicked = (id: string | null) => setParams(id ? { seance: id } : {}, { replace: true });
+  const { toast, confirm } = useFeedback();
+  const navigate = useNavigate();
 
   if (home.isPending) return <Spinner />;
   if (home.isError || !home.data) return <ErrorNote error={home.error} retry={() => home.refetch()} />;
@@ -47,8 +52,8 @@ export function ProgramPage() {
 
   const plan = planOf(home.data);
   const next = nextSession(plan);
-  const current: PlannedSession | undefined = plan.find((p) => p.workout.id === picked) ?? (weekId ? plan.find((p) => p.week.id === weekId) : undefined) ?? next ?? plan[plan.length - 1];
-  const week = program.weeks.find((w) => w.id === (weekId ?? current?.week.id)) ?? program.weeks[0];
+  const current: PlannedSession | undefined = (picked ? plan.find((p) => p.workout.id === picked) : undefined) ?? (weekId ? plan.find((p) => p.week.id === weekId) : undefined) ?? next ?? plan[plan.length - 1];
+  const week = program.weeks.find((w) => w.id === (picked ? current?.week.id : (weekId ?? current?.week.id))) ?? program.weeks[0];
   const inWeek = plan.filter((p) => p.week.id === week.id);
   const done = plan.filter((p) => p.state === 'done').length;
   const shown = current && current.week.id === week.id ? current : inWeek[0];
@@ -58,24 +63,36 @@ export function ProgramPage() {
     setWeekId(program.weeks[i].id);
     setPicked(null);
   };
+  const abandon = async (session: PlannedSession) => {
+    if (!(await confirm({ title: 'Abandonner cette séance ?', body: 'Ce que tu as noté sera effacé.', confirmLabel: 'Abandonner', danger: true }))) return;
+    try {
+      await api(`/me/workouts/${session.workout.id}/log`, { method: 'DELETE' });
+      removeLocal(session.workout.id);
+      void home.refetch();
+      navigate('/accueil', { replace: true });
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  };
 
   return (
     <>
-      <header className="flex flex-col gap-3 bg-ink px-4 pb-4 pt-6 text-white">
+      <header className="flex flex-col gap-3 bg-ink px-4 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[13px] text-white/70">Programme de {home.data.coachFirstName}</div>
             <h1 className="display truncate text-[34px]">{program.title}</h1>
           </div>
           <Link to="/planning" aria-label="Mon planning" title="Mon planning" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
             <CalendarCog className="size-5" aria-hidden="true" />
           </Link>
         </div>
-        <span className="text-[13px] text-white/80">
-          {done}/{plan.length} séances faites
-        </span>
-        <div className="h-1.5 rounded-full bg-white/15" aria-hidden="true">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${plan.length ? Math.round((done / plan.length) * 100) : 0}%` }} />
+        <div className="flex items-center gap-3">
+          <div className="h-1.5 flex-1 rounded-full bg-white/15" aria-hidden="true">
+            <div className="h-full rounded-full bg-brand-light" style={{ width: `${plan.length ? Math.round((done / plan.length) * 100) : 0}%` }} />
+          </div>
+          <span className="text-[13px] font-semibold tabular-nums" aria-label={`${done} séances faites sur ${plan.length}`}>
+            {done}/{plan.length}
+          </span>
         </div>
       </header>
 
@@ -113,23 +130,43 @@ export function ProgramPage() {
         )}
       </section>
 
-      {shown && (
-        <main className="flex flex-col gap-3 px-4 pb-6 pt-3">
-          <div className="flex items-center justify-between gap-2 text-[13px] text-mute">
-            <span className="inline-flex items-center gap-1.5">
-              {shown.state === 'done' ? <Check className="size-4 text-ok" aria-hidden="true" /> : <CalendarDays className="size-4" aria-hidden="true" />}
-              {shown.state === 'done' ? `Faite ${shown.date ? shortDate(shown.date) : ''}` : shown.date ? `Prévue ${shortDate(shown.date)}` : 'Pas encore de date'}
-              <span aria-hidden="true">·</span>
-              <Timer className="size-4" aria-hidden="true" />≈ {formatMinutes(estimateSeconds(shown.workout.content))}
-            </span>
-            <Link to={shown.state === 'done' ? `/seance/${shown.workout.id}` : `/seance/${shown.workout.id}/go`} className="inline-flex items-center gap-1 font-bold text-brand-dark">
-              {shown.state === 'done' ? 'Voir ce que j’ai fait' : shown.state === 'in_progress' ? 'Reprendre' : 'Lancer'}
-              {shown.state !== 'done' && <Play className="size-3.5 fill-current" aria-hidden="true" />}
-            </Link>
-          </div>
-          {shown.workout.title && <h2 className="display text-[24px]">{shown.workout.title}</h2>}
-          <ProgramSession workout={shown.workout} home={home.data} />
+      {shown?.state === 'done' ? (
+        <main className="flex flex-col gap-4 px-4 pb-24 pt-4">
+          <DoneSession key={shown.workout.id} workout={shown.workout} local={readLocal(shown.workout.id)} unit={home.data.unit} />
         </main>
+      ) : (
+        shown && (
+          <main className="flex flex-col gap-3 px-4 pb-24 pt-3.5">
+            <div className="flex items-center gap-3 px-1 text-[14px] font-semibold text-ink-2">
+              {shown.workout.title && <h2 className="display min-w-0 flex-1 truncate text-[22px] text-ink">{shown.workout.title}</h2>}
+              {shown.date && (
+                <span className="inline-flex shrink-0 items-center gap-1.5">
+                  <CalendarDays className="size-4" aria-label="Prévue" />
+                  {shortDate(shown.date)}
+                </span>
+              )}
+              <span className="inline-flex shrink-0 items-center gap-1.5">
+                <Timer className="size-4" aria-label="Durée" />
+                {formatMinutes(estimateSeconds(shown.workout.content))}
+              </span>
+            </div>
+            <ProgramSession workout={shown.workout} home={home.data} />
+            {shown.state === 'in_progress' && (
+              <button type="button" onClick={() => void abandon(shown)} className="min-h-11 self-center px-4 text-sm font-semibold text-danger">
+                Abandonner cette séance
+              </button>
+            )}
+          </main>
+        )
+      )}
+
+      {shown && shown.state !== 'done' && (
+        <StickyAction>
+          <Link to={`/seance/${shown.workout.id}/go`} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-brand text-base font-extrabold text-on-brand">
+            <Play className="size-5 fill-current" aria-hidden="true" />
+            {shown.state === 'in_progress' ? 'Reprendre la séance' : 'Lancer la séance'}
+          </Link>
+        </StickyAction>
       )}
     </>
   );
@@ -214,7 +251,7 @@ function PlanningForm({ home }: { home: MyHome }) {
     <>
       <ScreenHeader title="Ton planning" subtitle={`${program.title} · ${count} séance${count > 1 ? 's' : ''} par semaine`} back="/programme" />
       <main className="flex flex-col gap-4 px-4 pb-8">
-        <Field label="Je commence le" hint={`Ta semaine 1 va du ${formatLongDate(start)} au ${formatLongDate(addDays(start, 6))}.`}>
+        <Field label="Je commence le">
           <Input type="date" value={start} min={addDays(todayIso(), -60)} onChange={(e) => e.target.value && setStart(e.target.value)} />
         </Field>
         {start !== nextMonday(todayIso()) && start > todayIso() && (
@@ -224,22 +261,22 @@ function PlanningForm({ home }: { home: MyHome }) {
         )}
 
         <span className="text-xs font-bold uppercase tracking-wide text-mute">Comment tu t'entraînes ?</span>
-        {radio('fixed', 'Des jours fixes chaque semaine', 'Par exemple lundi, mercredi et vendredi.')}
+        {radio('fixed', 'Jours fixes', 'Ex. lundi, mercredi, vendredi')}
         {mode === 'fixed' && (
           <div className="-mt-1 flex flex-col gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-line">
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="-mx-1.5 grid grid-cols-7 gap-1">
               {DAYS.map((l, i) => (
-                <button key={i} type="button" aria-pressed={days.includes(i + 1)} aria-label={DAY_NAMES[i]} onClick={() => toggle(i + 1)} className={cx('h-11 rounded-xl text-[15px] font-bold', days.includes(i + 1) ? 'bg-brand text-on-brand' : 'bg-soft')}>
+                <button key={i} type="button" aria-pressed={days.includes(i + 1)} aria-label={DAY_NAMES[i]} onClick={() => toggle(i + 1)} className={cx('h-12 rounded-xl text-[15px] font-bold', days.includes(i + 1) ? 'bg-brand text-on-brand' : 'bg-soft')}>
                   {l}
                 </button>
               ))}
             </div>
             <span className={cx('text-[13px]', days.length < count ? 'font-semibold text-rest-dark' : 'text-mute')}>
-              {days.length < count ? `Choisis ${count} jours pour tes ${count} séances (ou moins : les dernières tomberont le même jour).` : `${preview.charAt(0).toUpperCase()}${preview.slice(1)}.`}
+              {days.length < count ? `Choisis ${count} jours.` : `${preview.charAt(0).toUpperCase()}${preview.slice(1)}.`}
             </span>
           </div>
         )}
-        {radio('sequence', 'À la suite, avec des jours de repos', 'Par exemple 3 séances d’affilée, 2 jours de repos, et on reprend.')}
+        {radio('sequence', 'À la suite', 'Ex. 3 séances, 2 jours de repos')}
         {mode === 'sequence' && (
           <div className="-mt-1 grid grid-cols-2 gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-line">
             <Stepper label="Séances d'affilée" value={on} min={1} max={7} onChange={setOn} />
@@ -251,7 +288,6 @@ function PlanningForm({ home }: { home: MyHome }) {
         <Button variant="primary" size="lg" busy={busy} disabled={mode === 'fixed' && !days.length} onClick={() => void save()}>
           {program.schedule ? 'Enregistrer' : "C'est parti"}
         </Button>
-        <p className="text-center text-[13px] text-mute">Tu pourras tout changer quand tu veux, et décaler une séance depuis l'accueil.</p>
       </main>
     </>
   );
@@ -285,7 +321,7 @@ function exerciseSummary(item: WorkoutItem, line: WorkoutLine, block: WorkoutBlo
   const plans = Array.from({ length: count }, (_, i) => setPlan(item, line, i));
   const reps = uniq(plans.map((p) => p.reps || prettyDuration(p.time)));
   const rest = uniq(plans.map((p) => prettyDuration(p.rest)))[0];
-  return [`${count} série${count > 1 ? 's' : ''}`, reps.length === 1 ? `${reps[0]}${/^[\d\sàa–-]+$/.test(reps[0]) ? ' rép.' : ''}` : reps.length > 1 ? 'séries détaillées' : '', rest && `récup ${rest}`].filter(Boolean).join(' · ');
+  return [reps.length === 1 ? `${count} × ${reps[0]}` : `${count} série${count > 1 ? 's' : ''}`, rest && `récup ${rest}`].filter(Boolean).join(' · ');
 }
 
 function SetsTable({ item, line, unit }: { item: WorkoutItem; line: WorkoutLine; unit: MyHome['unit'] }) {
@@ -335,7 +371,7 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
                     <div key={line.id} className="flex flex-col">
                       <div className="flex items-center gap-3 px-3 py-2.5">
                         <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-12" />
-                        <button type="button" disabled={!expandable} aria-expanded={expandable ? isOpen : undefined} onClick={() => setOpen(isOpen ? null : line.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                        <button type="button" disabled={!expandable} aria-expanded={expandable ? isOpen : undefined} onClick={() => setOpen(isOpen ? null : line.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
                           <span className="flex min-w-0 flex-1 flex-col">
                             <span className="truncate text-[16px] font-bold">
                               {item.lines.length > 1 && <span className="mr-1 text-warmup-dark">{li === 0 ? 'Biset ·' : '+'}</span>}

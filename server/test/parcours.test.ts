@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { DEFAULT_BRAND } from '../../shared/brand.ts';
 import type { FastifyInstance } from 'fastify';
 import { addDays, mondayOf, todayIso } from '../../shared/dates.ts';
 import { emptySet, type LogUpsert } from '../../shared/log.ts';
@@ -74,7 +75,7 @@ test('invitation : le client crée son compte avec le lien', async () => {
   const token = created.body.link.path.split('/').pop();
 
   const info = await visitor.get(`/api/auth/access/${token}`);
-  assert.deepEqual(info.body, { kind: 'invite', firstName: 'Jorian', coachFirstName: 'Lucas', email: null });
+  assert.deepEqual(info.body, { kind: 'invite', firstName: 'Jorian', coachFirstName: 'Lucas', email: null, brand: DEFAULT_BRAND });
 
   const noConsent = await client.post(`/api/auth/access/${token}`, { email: 'jorian@test.fr', password: PASSWORD });
   assert.equal(noConsent.body.error, 'consent');

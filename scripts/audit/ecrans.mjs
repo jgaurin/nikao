@@ -29,25 +29,28 @@ try {
         ['client-accueil', '/accueil'],
         ['client-programme', '/programme'],
         ['client-planning', '/planning'],
-        ['client-apercu', `/seance/${todo.id}`],
-        ['client-faite', `/seance/${done?.id}`],
+        ['client-faite', `/programme?seance=${done?.id}`],
+        ['client-seance', `/seance/${todo.id}/go`],
         ['client-progres', '/progres'],
+        ['client-progres-seances', '/progres?onglet=seances'],
+        ['client-progres-corps', '/progres?onglet=corps'],
+        ['client-progres-defis', '/progres?onglet=defis'],
         ['client-apprendre', '/apprendre'],
         ['client-lecon', `/apprendre/${lesson.id}`],
         ['client-profil', '/profil'],
       ];
       for (const [name, url] of pages) {
         await c.go(url);
-        await screen(name + suffix, size, 40);
+        await screen(name + suffix, size, 44);
       }
       if (suffix) continue;
       await c.go('/accueil');
       await c.ev(() => window.scrollTo(0, 900));
-      await screen('client-accueil-bas', size, 40);
+      await screen('client-accueil-bas', size, 44);
     }
   }
   if (side !== 'client') {
-    for (const [suffix, size, min] of [['', PC, 28], ['-tel', PHONE, 40]]) {
+    for (const [suffix, size, min] of [['', PC, 32], ['-tel', PHONE, 44]]) {
       await c.size(size);
       await c.login(env('DEMO_COACH_EMAIL'), env('DEMO_PASSWORD'));
       const clients = (await c.api('GET', '/coach/overview')).body.clients;
@@ -65,6 +68,7 @@ try {
         ['coach-formulaire', `/coach/formulaires/${form.id}`],
         ['coach-exercices', '/coach/exercices'],
         ['coach-apprendre', '/coach/apprendre'],
+        ['coach-marque', '/coach/marque'],
         ['coach-reglages', '/coach/reglages'],
       ];
       for (const [name, url] of pages) {

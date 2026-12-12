@@ -15,7 +15,7 @@ import { SyncBanner } from './Home.tsx';
 import { ExerciseThumbButton, useExerciseSheet } from './ExerciseSheet.tsx';
 import { exerciseImages } from '../../../shared/bank.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
-import { BLOCK_STYLE, Chips, FormatBanner, LineExtras, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
+import { BLOCK_STYLE, FormatBanner, PlanLine, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
 
 /**
  * Une étape de la séance : un exercice d'un bloc classique, ou tout un bloc circuit (AMRAP, EMOM, fractionné…)
@@ -145,7 +145,7 @@ const loadStep = (value: number | null, unit: LoadUnit): number => (unit === 'lb
 function RpePicker({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-xs font-bold uppercase tracking-wide text-mute">Ressenti · RPE (facultatif)</span>
+      <span className="text-xs font-bold uppercase tracking-wide text-mute">Effort (RPE)</span>
       <div role="group" aria-label="RPE ressenti" className="grid grid-cols-5 gap-1.5">
         {[6, 7, 8, 9, 10].map((n) => (
           <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(value === n ? null : n)} className={cx('min-h-11 rounded-[10px] border text-base font-extrabold', value === n ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink')}>
@@ -206,34 +206,32 @@ function TempoPanel({ tempo }: { tempo: string }) {
       t -= phases[i];
     }
   }
-  const labels = ['1er mouvement', 'Pause', '2e mouvement', 'Pause'];
+  const labels = ['descente', 'pause', 'montée', 'pause'];
   return (
-    <section aria-label="Tempo" className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-3.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="display text-[22px]">Tempo {tempo}</span>
-        <button
-          type="button"
-          aria-pressed={on}
-          onClick={() => {
-            unlockAudio();
-            setTick(0);
-            setOn(!on);
-          }}
-          className={cx('inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-bold', on ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white')}
-        >
-          {on ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
-          {on ? 'Bip activé' : 'Bip du tempo'}
-        </button>
-      </div>
-      <div className="grid grid-cols-4 gap-1.5">
+    <section aria-label={`Tempo ${tempo}`} className="flex items-center gap-2">
+      <span className="text-xs font-bold uppercase tracking-wide text-mute">Tempo</span>
+      <div className="grid flex-1 grid-cols-4 gap-1">
         {phases.map((seconds, i) => (
-          <span key={i} className={cx('flex flex-col items-center gap-0.5 rounded-[10px] px-0.5 py-2 transition', i === active ? 'bg-ink text-white' : 'bg-soft')}>
-            <span className="display text-[26px]">{seconds} s</span>
-            <span className="text-center text-[11px] font-bold leading-tight">{labels[i]}</span>
+          <span key={i} title={labels[i]} className={cx('flex min-h-11 flex-col items-center justify-center rounded-[10px] transition', i === active ? 'bg-ink text-white' : 'bg-soft')}>
+            <span className="display text-[20px]">{seconds}</span>
+            <span className={cx('text-[11px] font-semibold leading-tight', i === active ? 'text-white/80' : 'text-mute')}>{labels[i]}</span>
           </span>
         ))}
       </div>
-      <span className="text-xs text-mute">Durée du premier mouvement, pause, durée du second mouvement, pause.</span>
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label="Bip du tempo"
+        title="Bip du tempo"
+        onClick={() => {
+          unlockAudio();
+          setTick(0);
+          setOn(!on);
+        }}
+        className={cx('flex size-11 shrink-0 items-center justify-center rounded-[10px] border', on ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white')}
+      >
+        {on ? <Volume2 className="size-5" aria-hidden="true" /> : <VolumeX className="size-5" aria-hidden="true" />}
+      </button>
     </section>
   );
 }
@@ -681,7 +679,7 @@ export function WorkoutRun() {
                         {line.name}
                       </h2>
                     </div>
-                    <Chips item={it} line={line} home={homeData} block={step.block} />
+                    <PlanLine item={it} line={line} home={homeData} block={step.block} />
                     {it.note && li === 0 && <p className="text-sm text-ink-2">{it.note}</p>}
                   </li>
                 )),
@@ -690,27 +688,17 @@ export function WorkoutRun() {
           </section>
         ) : (
           <section aria-label="Exercice en cours" className="flex flex-col gap-3">
-            {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne les {lines.length} exercices, puis récupère</span>}
+            {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne, puis récupère</span>}
             {lines.map((line) => (
               <div key={line.id} className="flex flex-col gap-2">
-                <div className="flex items-center gap-3">
-                  <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-14">
-                    <span className="absolute bottom-0.5 right-0.5 flex size-5 items-center justify-center rounded-full bg-ink text-white">
-                      <Info className="size-3.5" aria-hidden="true" />
-                    </span>
-                  </ExerciseThumbButton>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <h1 className="display text-[32px] leading-none">{line.name}</h1>
-                    {line === lines[0] && (
-                      <span className="text-[13px] text-mute">
-                        Exercice {current + 1} sur {steps.length} · touche la photo pour la fiche
-                      </span>
-                    )}
-                  </div>
+                <div className="flex items-center gap-2">
+                  <h1 className="display min-w-0 flex-1 text-[30px] leading-none">{line.name}</h1>
+                  <button type="button" onClick={() => openSheet({ name: line.name, exerciseId: line.exerciseId, note: item.note })} aria-label={`Fiche de l'exercice : ${line.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-line">
+                    <Info className="size-5" aria-hidden="true" />
+                  </button>
                 </div>
                 {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
-                {!line.rows && <Chips item={item} line={line} home={homeData} block={step.block} />}
-                <LineExtras line={line} home={homeData} previous={false} />
+                <PlanLine item={item} line={line} home={homeData} block={step.block} />
                 {!line.rows && line.tempo && <TempoPanel tempo={line.tempo} />}
               </div>
             ))}
@@ -781,12 +769,12 @@ export function WorkoutRun() {
                     {tag && <SetTagBadge tag={tag} />}
                     <span className="flex-1" />
                     {i >= planned && i === rounds - 1 && (
-                      <button type="button" onClick={removeRound} className="text-[13px] font-semibold text-mute underline">
+                      <button type="button" onClick={removeRound} className="min-h-11 px-1 text-[14px] font-semibold text-ink-2 underline">
                         Retirer
                       </button>
                     )}
                   </div>
-                  {tag && (
+                  {tag && Array.from({ length: i }, (_, k) => setPlan(item, first, k).tag).every((t) => t !== tag) && (
                     <p className={cx('-mt-1 rounded-xl px-3 py-2 text-[13px]', TAG_BOX[tag])}>
                       <strong>{SET_TAG_LABELS[tag]}</strong> : {SET_TAG_HINTS[tag].charAt(0).toLowerCase() + SET_TAG_HINTS[tag].slice(1)}
                     </p>
@@ -800,12 +788,21 @@ export function WorkoutRun() {
                     return (
                       <div key={line.id} className="flex flex-col gap-2.5">
                         {lines.length > 1 && <span className="text-sm font-bold">{line.name}</span>}
-                        {line.rows && setPlanText(linePlanI) && <span className="rounded-lg bg-soft px-2.5 py-1.5 text-sm font-semibold">Prévu : {setPlanText({ ...linePlanI, load: loadText(linePlanI.load, unit) })}</span>}
-                        {before && (
-                          <span className="text-[13px] text-mute">
-                            La dernière fois : <strong className="font-semibold text-ink-2">{before}</strong>
-                          </span>
+                        {((line.rows && setPlanText(linePlanI)) || before) && (
+                          <div className="flex flex-col gap-0.5 rounded-xl bg-soft px-3 py-2 text-[14px]">
+                            {line.rows && setPlanText(linePlanI) && (
+                              <span>
+                                <span className="text-mute">Prévu</span> <strong>{setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) })}</strong>
+                              </span>
+                            )}
+                            {before && (
+                              <span>
+                                <span className="text-mute">Dernière fois</span> <strong>{before}</strong>
+                              </span>
+                            )}
+                          </div>
                         )}
+                        {line.rows && linePlanI.tempo && <TempoPanel key={`${line.id}-${i}`} tempo={linePlanI.tempo} />}
                         {isCounted(linePlanI) ? (
                           <div className="grid grid-cols-2 gap-2.5">
                             <Stepper label={`Charge (${unit})`} value={shownLoad(shown.load)} step={loadStep(shownLoad(shown.load), unit)} onChange={(v) => setField(line, i, { load: v === null ? null : fromUnit(v, unit), reps: shown.reps })} />
@@ -814,7 +811,6 @@ export function WorkoutRun() {
                         ) : timed ? (
                           <Countdown key={`${line.id}-${i}`} seconds={timed.max} onFinished={() => undefined} />
                         ) : null}
-                        {line.rows && linePlanI.tempo && <TempoPanel key={`${line.id}-${i}`} tempo={linePlanI.tempo} />}
                       </div>
                     );
                   })}
@@ -830,7 +826,7 @@ export function WorkoutRun() {
             })}
 
             <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" onClick={addRound} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-dashed border-line-2 px-3 text-[13px] font-semibold text-ink-2">
+              <button type="button" onClick={addRound} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-line-2 px-3 text-[13px] font-semibold text-ink-2">
                 <Plus className="size-4" aria-hidden="true" />
                 {step.circuit ? 'Ajouter un tour' : 'Ajouter une série'}
               </button>
@@ -846,11 +842,11 @@ export function WorkoutRun() {
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
           {isLast || allDone ? (
-            <button type="button" onClick={() => setFinishing(true)} className={cx('flex min-h-[52px] items-center justify-center gap-2 rounded-xl text-base font-extrabold', allDone ? 'bg-ink text-white' : 'border border-ink bg-white text-ink')}>
+            <button type="button" onClick={() => setFinishing(true)} className={cx('flex min-h-[52px] items-center justify-center gap-2 rounded-xl text-base font-extrabold', allDone ? 'bg-brand text-on-brand' : 'border border-ink bg-white text-ink')}>
               {done ? 'Voir le résumé' : 'Terminer la séance'}
             </button>
           ) : (
-            <button type="button" onClick={() => go(current + 1)} className={cx('flex min-h-[52px] items-center justify-center gap-2 rounded-xl text-base font-extrabold', stepComplete ? 'bg-ink text-white' : 'border border-line-2 bg-white text-ink')}>
+            <button type="button" onClick={() => go(current + 1)} className={cx('flex min-h-[52px] items-center justify-center gap-2 rounded-xl text-base font-extrabold', stepComplete ? 'bg-brand text-on-brand' : 'border border-line-2 bg-white text-ink')}>
               {steps[current + 1]?.circuit ? 'Bloc suivant' : 'Exercice suivant'}
               <ChevronRight className="size-5" aria-hidden="true" />
             </button>
@@ -871,7 +867,7 @@ export function WorkoutRun() {
           update(() => undefined, { status: 'done', finishedAt, durationS: local.durationS ?? (seconds > 0 && seconds < 5 * 3600 ? seconds : null), sessionRpe, clientNote });
           setFinishing(false);
           toast('Modifications enregistrées.');
-          navigate(`/seance/${workout.id}`, { replace: true });
+          navigate(`/programme?seance=${workout.id}`, { replace: true });
         }}
       />
     </div>
@@ -970,7 +966,7 @@ function StepsHeader({ steps, current, data, onGo, onInfo }: { steps: Step[]; cu
             const first = steps.findIndex((st) => st.block.kind === k);
             const allDone = steps.filter((st) => st.block.kind === k).every(complete);
             return (
-              <button key={k} type="button" aria-current={k === kind ? 'step' : undefined} onClick={() => onGo(first)} className={cx('flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl px-1 text-[13px] leading-tight', k === kind ? 'bg-white font-extrabold text-ink' : 'bg-white/10 font-bold text-white/75')}>
+              <button key={k} type="button" aria-current={k === kind ? 'step' : undefined} onClick={() => onGo(first)} className={cx('flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-1 text-[13px] leading-tight', k === kind ? 'bg-white font-extrabold text-ink' : 'bg-white/10 font-bold text-white/85')}>
                 {allDone && <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
                 {BLOCK_LABELS[k]}
               </button>
@@ -978,7 +974,7 @@ function StepsHeader({ steps, current, data, onGo, onInfo }: { steps: Step[]; cu
           })}
         </nav>
       )}
-      <nav aria-label="Exercices de la séance" className="flex gap-2 overflow-x-auto px-3 pt-0.5 [scrollbar-width:none]">
+      <nav aria-label="Exercices de la séance" className="flex gap-2 overflow-x-auto px-3.5 py-1 [scrollbar-width:none]">
         {inKind.map(({ st, i }) => {
           const line = st.circuit ? null : namedLines(st.items[0])[0];
           const name = st.circuit ? blockTitle(st.block) : namedLines(st.items[0]).map((l) => l.name).join(' + ');
@@ -1044,16 +1040,15 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
   return (
     <div className="mx-auto flex h-dvh w-full max-w-xl flex-col bg-paper">
       <header className="relative flex shrink-0 flex-col items-center gap-2 bg-brand px-6 pb-7 pt-[max(2.5rem,env(safe-area-inset-top))] text-center text-on-brand">
-        <button type="button" onClick={onBack} aria-label="Revenir à la séance" className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex size-11 items-center justify-center rounded-xl bg-black/15">
+        <button type="button" onClick={onBack} aria-label="Revenir à la séance" className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex size-11 items-center justify-center rounded-xl bg-on-brand/15">
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
-        <span className="flex size-20 items-center justify-center rounded-full bg-white/20">
+        <span className="flex size-20 items-center justify-center rounded-full bg-on-brand/15">
           <Trophy className="size-10" aria-hidden="true" />
         </span>
         <h1 className="display text-[44px]">Bravo {firstName} !</h1>
-        <p className="text-[15px] text-white/90">
-          {workoutName} bouclée.
-          {streak > 0 ? ` ${streak} semaine${streak > 1 ? 's' : ''} d'affilée, continue comme ça.` : ' Belle régularité, continue comme ça.'}
+        <p className="text-[16px] font-semibold">
+          {workoutName} bouclée{streak > 1 ? ` · ${streak} semaines de suite` : ''}
         </p>
       </header>
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
@@ -1081,7 +1076,7 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
         ))}
         {missing > 0 && (
           <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">
-            Il reste {missing} série{missing > 1 ? 's' : ''} non faite{missing > 1 ? 's' : ''} : pas grave, {home.coachFirstName} verra ce que tu as fait.
+            {missing} série{missing > 1 ? 's' : ''} pas faite{missing > 1 ? 's' : ''}
           </p>
         )}
         <div className="flex flex-col gap-1.5">
@@ -1096,7 +1091,7 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="text-[15px] font-bold">Un mot pour {home.coachFirstName} ?</span>
-          <Textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Comment ça s'est passé ? Une douleur, une série trop dure…" />
+          <Textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Une douleur, une série trop dure…" />
         </label>
       </main>
       <footer className="shrink-0 border-t border-line bg-white px-4 pt-2.5 pb-safe">

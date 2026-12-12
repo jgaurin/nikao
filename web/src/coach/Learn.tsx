@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, CircleHelp, Pencil, Plus, Trash2, Users, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleHelp, Copy, Plus, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChallengeDto, LessonDto, LessonQuiz } from '../../../shared/api.ts';
-import { addDays, formatDayMonth, todayIso } from '../../../shared/dates.ts';
+import { addDays, daysBetween, formatDayMonth, todayIso } from '../../../shared/dates.ts';
 import { LESSON_COLORS, LESSON_ICONS } from '../../../shared/lessons.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
@@ -17,7 +17,7 @@ export function CoachLearn() {
   const [tab, setTab] = useState<'lessons' | 'challenges'>('lessons');
   return (
     <>
-      <PageTitle title="Apprendre" subtitle="Ce que tes clients lisent et relèvent dans l'onglet Apprendre et Progrès de leur app." />
+      <PageTitle title="Apprendre" />
       <Pills
         label="Rubrique"
         value={tab}
@@ -43,6 +43,11 @@ function Lessons() {
   const [editing, setEditing] = useState<LessonDto | 'new' | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: lessonsKey });
   const order = useMutation({ mutationFn: (ids: string[]) => api('/coach/lessons-order', { method: 'PUT', body: { ids } }), onSuccess: refresh, onError: (e) => toast(errorMessage(e), 'error') });
+  const duplicate = useMutation({
+    mutationFn: (l: LessonDto) => api('/coach/lessons', { body: { title: `${l.title.slice(0, 72)} (copie)`, icon: l.icon, color: l.color, minutes: l.minutes, steps: l.steps, quiz: l.quiz } }),
+    onSuccess: () => (toast('Leçon dupliquée.'), refresh()),
+    onError: (e) => toast(errorMessage(e), 'error'),
+  });
   const remove = async (l: LessonDto) => {
     if (!(await confirm({ title: `Supprimer « ${l.title} » ?`, body: 'Tes clients ne la verront plus.', confirmLabel: 'Supprimer', danger: true }))) return;
     await api(`/coach/lessons/${l.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
@@ -58,8 +63,7 @@ function Lessons() {
   };
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[15px] text-mute">Courtes, en 2 ou 3 étapes, avec une petite question si tu veux.</p>
+      <div className="flex justify-end">
         <Button variant="primary" onClick={() => setEditing('new')}>
           <Plus className="size-4" aria-hidden="true" />
           Nouvelle leçon
@@ -83,8 +87,8 @@ function Lessons() {
               <IconAction label="Descendre" disabled={i === list.data.length - 1} onClick={() => move(i, 1)}>
                 <ArrowDown className="size-4" aria-hidden="true" />
               </IconAction>
-              <IconAction label={`Modifier ${l.title}`} onClick={() => setEditing(l)}>
-                <Pencil className="size-4" aria-hidden="true" />
+              <IconAction label={`Dupliquer ${l.title}`} onClick={() => duplicate.mutate(l)}>
+                <Copy className="size-4" aria-hidden="true" />
               </IconAction>
               <IconAction label={`Supprimer ${l.title}`} danger onClick={() => void remove(l)}>
                 <Trash2 className="size-4" aria-hidden="true" />
@@ -100,7 +104,7 @@ function Lessons() {
 
 function IconAction({ label, onClick, children, danger, disabled }: { label: string; onClick: () => void; children: React.ReactNode; danger?: boolean; disabled?: boolean }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cx('flex size-9 items-center justify-center rounded-lg text-ink-2 hover:bg-soft disabled:opacity-25', danger && 'hover:text-danger')}>
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cx('flex size-11 items-center justify-center rounded-lg text-ink-2 lg:size-9 hover:bg-soft disabled:opacity-25', danger && 'hover:text-danger')}>
       {children}
     </button>
   );
@@ -269,6 +273,15 @@ function Challenges() {
   const [editing, setEditing] = useState<ChallengeDto | 'new' | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: challengesKey });
   const today = todayIso();
+  /** Le même défi, le mois prochain, sur la même durée. */
+  const duplicate = useMutation({
+    mutationFn: (c: ChallengeDto) => {
+      const startsOn = addDays(endOfMonth(c.endsOn > today ? c.endsOn : today), 1);
+      return api('/coach/challenges', { body: { title: c.title, description: c.description, icon: c.icon, startsOn, endsOn: addDays(startsOn, daysBetween(c.startsOn, c.endsOn)) } });
+    },
+    onSuccess: () => (toast('Défi relancé pour le mois prochain.'), refresh()),
+    onError: (e) => toast(errorMessage(e), 'error'),
+  });
   const remove = async (c: ChallengeDto) => {
     if (!(await confirm({ title: `Supprimer « ${c.title} » ?`, body: 'Les jours cochés par tes clients seront effacés.', confirmLabel: 'Supprimer', danger: true }))) return;
     await api(`/coach/challenges/${c.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
@@ -278,8 +291,7 @@ function Challenges() {
   if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[15px] text-mute">Tes clients rejoignent le défi et cochent chaque jour tenu.</p>
+      <div className="flex justify-end">
         <Button variant="primary" onClick={() => setEditing('new')}>
           <Plus className="size-4" aria-hidden="true" />
           Nouveau défi
@@ -301,6 +313,9 @@ function Challenges() {
               <Users className="size-4" aria-hidden="true" />
               {c.members}
             </span>
+            <IconAction label={`Relancer ${c.title}`} onClick={() => duplicate.mutate(c)}>
+              <Copy className="size-4" aria-hidden="true" />
+            </IconAction>
             <IconAction label={`Supprimer ${c.title}`} danger onClick={() => void remove(c)}>
               <Trash2 className="size-4" aria-hidden="true" />
             </IconAction>

@@ -6,6 +6,35 @@ import { nextMonday, todayIso } from '../../../shared/dates.ts';
 import { api } from '../lib/api.ts';
 import { Button, ErrorNote, Field, Input, Modal, Select } from '../ui.tsx';
 
+/** Tous les programmes d'où partir : modèles et programmes en cours des clients. */
+export const sourcesQuery = { queryKey: ['coach', 'program-targets'], queryFn: () => api<ProgramSummary[]>('/coach/program-targets') } as const;
+
+/** Le choix d'un programme à recopier, rangé par origine. `empty` : le texte du premier choix. */
+export function SourceSelect({ value, onChange, sources, past = [], clientId = null, clientName, empty }: { value: string; onChange: (id: string) => void; sources: ProgramSummary[]; past?: ProgramSummary[]; clientId?: string | null; clientName?: string; empty: string }) {
+  const ready = sources.filter((p) => p.workoutsCount > 0);
+  const groups: [string, ProgramSummary[], (p: ProgramSummary) => string][] = [
+    ['Tes modèles', ready.filter((p) => p.status === 'template'), (p) => p.title],
+    [`Programmes de ${clientName ?? 'ce client'}`, past, (p) => p.title],
+    ['Programmes de tes clients', ready.filter((p) => p.status !== 'template' && p.clientId !== clientId), (p) => `${p.clientName} · ${p.title}`],
+  ];
+  return (
+    <Select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{empty}</option>
+      {groups
+        .filter(([, list]) => list.length > 0)
+        .map(([label, list, text]) => (
+          <optgroup key={label} label={label}>
+            {list.map((p) => (
+              <option key={p.id} value={p.id}>
+                {text(p)} ({p.weeksCount} sem.)
+              </option>
+            ))}
+          </optgroup>
+        ))}
+    </Select>
+  );
+}
+
 export const templatesQuery = { queryKey: ['coach', 'programs', 'templates'], queryFn: () => api<ProgramSummary[]>('/coach/programs?status=template') } as const;
 
 /**
@@ -15,15 +44,14 @@ export const templatesQuery = { queryKey: ['coach', 'programs', 'templates'], qu
 export function NewProgramModal({ open, onClose, clientId, clientName, past = [], hasActive = false }: { open: boolean; onClose: () => void; clientId: string | null; clientName?: string; past?: ProgramSummary[]; hasActive?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const templates = useQuery({ ...templatesQuery, enabled: open });
+  const all = useQuery({ ...sourcesQuery, enabled: open });
   const [title, setTitle] = useState('');
   const [startDate, setStartDate] = useState(() => nextMonday(todayIso()));
   const [source, setSource] = useState('');
   const [weeksCount, setWeeksCount] = useState(8);
   const [workoutsPerWeek, setWorkoutsPerWeek] = useState(3);
 
-  const sources = [...(templates.data ?? []), ...past];
-  const picked = sources.find((p) => p.id === source);
+  const picked = [...(all.data ?? []), ...past].find((p) => p.id === source);
   const create = useMutation({
     mutationFn: () =>
       api<{ id: string }>('/coach/programs', {
@@ -51,35 +79,15 @@ export function NewProgramModal({ open, onClose, clientId, clientName, past = []
         </>
       }
     >
-      {clientId && hasActive && <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">Le programme en cours de {clientName} passera dans son historique. Ses séances déjà faites sont conservées.</p>}
+      {clientId && hasActive && <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">Le programme en cours de {clientName} passe dans son historique.</p>}
       <Field label="Point de départ">
-        <Select value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="">Programme vide</option>
-          {(templates.data ?? []).length > 0 && (
-            <optgroup label="Tes modèles">
-              {templates.data!.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} ({t.weeksCount} sem.)
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {past.length > 0 && (
-            <optgroup label={`Anciens programmes de ${clientName ?? 'ce client'}`}>
-              {past.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} ({t.weeksCount} sem.)
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </Select>
+        <SourceSelect value={source} onChange={setSource} sources={all.data ?? []} past={past} clientId={clientId} clientName={clientName} empty="Programme vide" />
       </Field>
       <Field label="Nom du programme">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={picked?.title ?? 'Ex. Hypertrophie'} maxLength={120} />
       </Field>
       {clientId && (
-        <Field label="Début de la semaine 1" hint="Les semaines s'enchaînent de 7 jours en 7 jours à partir de cette date.">
+        <Field label="Début de la semaine 1">
           <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </Field>
       )}
@@ -93,7 +101,6 @@ export function NewProgramModal({ open, onClose, clientId, clientName, past = []
           </Field>
         </div>
       )}
-      {source && <p className="text-sm text-mute">Les semaines et les séances sont recopiées telles quelles. Tu pourras tout modifier, et rien n'est envoyé au client tant que tu ne le décides pas.</p>}
       {create.isError && <ErrorNote error={create.error} />}
     </Modal>
   );

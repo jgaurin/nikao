@@ -24,7 +24,7 @@ export function Challenges() {
 
   if (list.isPending) return <Spinner />;
   if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
-  if (!list.data.length) return <EmptyState title="Pas de défi en ce moment">{coach} lance de temps en temps des défis (un mois sans sucre, 10 000 pas…). Ils apparaîtront ici.</EmptyState>;
+  if (!list.data.length) return <EmptyState title="Pas de défi en ce moment" />;
 
   return (
     <section aria-label="Défis" className="flex flex-col gap-3">
@@ -63,7 +63,7 @@ export function Challenges() {
                 <strong className="text-[16px]">{c.title}</strong>
                 <span className="flex items-center gap-1 text-[13px] text-white/70">
                   <Users className="size-3.5" aria-hidden="true" />
-                  Proposé par {coach} · {c.members} participant{c.members > 1 ? 's' : ''}
+                  {c.members} participant{c.members > 1 ? 's' : ''}
                 </span>
               </span>
             </div>
@@ -71,7 +71,7 @@ export function Challenges() {
             <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(total, 31)}, minmax(0, 1fr))` }} aria-hidden="true">
               {Array.from({ length: Math.min(total, 31) }, (_, i) => {
                 const day = addDays(c.startsOn, i);
-                return <span key={day} className={cx('h-2.5 rounded', c.days.includes(day) ? 'bg-brand' : day <= today ? 'bg-white/35' : 'bg-white/15')} />;
+                return <span key={day} className={cx('h-2.5 rounded', c.days.includes(day) ? 'bg-brand-light' : day <= today ? 'bg-white/35' : 'bg-white/15')} />;
               })}
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -79,18 +79,18 @@ export function Challenges() {
                 {started ? `Jour ${dayIndex} sur ${total}` : `Commence le ${formatDayMonth(c.startsOn)}`} · {c.days.length} jour{c.days.length > 1 ? 's' : ''} tenu{c.days.length > 1 ? 's' : ''}
               </span>
               {started && !over && (
-                <button type="button" aria-pressed={doneToday} onClick={() => tick.mutate({ id: c.id, on: today, done: !doneToday })} className={cx('inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[14px] font-bold', doneToday ? 'bg-ok text-white' : 'bg-white text-ink')}>
+                <button type="button" aria-pressed={doneToday} onClick={() => tick.mutate({ id: c.id, on: today, done: !doneToday })} className={cx('inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[14px] font-bold', doneToday ? 'bg-ok text-white' : 'bg-white text-ink')}>
                   {doneToday && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
                   {doneToday ? "Tenu aujourd'hui" : 'Tenu aujourd’hui ?'}
                 </button>
               )}
             </div>
             {started && !over && !c.days.includes(addDays(today, -1)) && addDays(today, -1) >= c.startsOn && (
-              <button type="button" onClick={() => tick.mutate({ id: c.id, on: addDays(today, -1), done: true })} className="self-start text-[13px] font-semibold text-white/80 underline underline-offset-2">
-                J'ai oublié de cocher hier
+              <button type="button" onClick={() => tick.mutate({ id: c.id, on: addDays(today, -1), done: true })} className="min-h-11 self-start text-[14px] font-semibold underline underline-offset-2">
+                Hier aussi
               </button>
             )}
-            <button type="button" onClick={() => join.mutate({ id: c.id, joined: false })} className="self-end text-[12px] font-semibold text-white/55">
+            <button type="button" onClick={() => join.mutate({ id: c.id, joined: false })} className="min-h-11 self-end text-[13px] font-semibold text-white/75">
               Quitter le défi
             </button>
           </div>
@@ -128,8 +128,8 @@ export function MediaLibrary() {
   return (
     <section aria-label="Photos et vidéos" className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-bold uppercase tracking-wide text-mute">Photos et vidéos</span>
-        <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-ink px-3 text-[14px] font-bold text-white">
+        <h2 className="text-[15px] font-bold">Photos et vidéos</h2>
+        <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[14px] font-bold text-white">
           <ImagePlus className="size-4" aria-hidden="true" />
           Ajouter
         </button>
@@ -140,14 +140,14 @@ export function MediaLibrary() {
       ) : list.isError ? (
         <ErrorNote error={list.error} retry={() => list.refetch()} />
       ) : list.data.length === 0 ? (
-        <EmptyState title="Ta bibliothèque est vide">Ajoute une photo pour voir ton avant / après, ou une vidéo de ta technique pour {coach}.</EmptyState>
+        <EmptyState title="Aucune photo">Ton avant / après, ou une vidéo pour {coach}.</EmptyState>
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {list.data.map((m) => (
             <button key={m.id} type="button" onClick={() => setOpened(m)} className="flex flex-col gap-1 text-left">
               <span className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-ink-2">
                 {m.kind === 'photo' ? <img src={m.url} alt={m.caption || `Photo du ${formatDate(m.takenOn)}`} loading="lazy" className="size-full object-cover" /> : <Play className="absolute inset-0 m-auto size-8 fill-white text-white" aria-hidden="true" />}
-                {m.shared && <span className="absolute left-1.5 top-1.5 rounded bg-brand px-1.5 text-[10px] font-bold text-on-brand">pour {coach}</span>}
+                {m.shared && <span className="absolute left-1.5 top-1.5 rounded bg-brand px-1.5 text-[12px] font-bold text-on-brand">{coach}</span>}
               </span>
               <span className="truncate text-[12px] font-semibold">
                 {formatDayMonth(m.takenOn)}
@@ -159,7 +159,7 @@ export function MediaLibrary() {
       )}
       <p className="flex items-center gap-1.5 text-[12px] text-mute">
         <Lock className="size-3.5" aria-hidden="true" />
-        Visibles par toi seul, et par {coach} si tu les partages.
+        Privé, sauf si tu partages.
       </p>
 
       {file && <UploadModal file={file} coach={coach} onClose={() => setFile(null)} onDone={() => (setFile(null), void refresh())} />}

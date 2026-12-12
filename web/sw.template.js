@@ -60,6 +60,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Le logo du coach ne change jamais à la même adresse : gardé sur le téléphone dès la première fois.
+  if (url.pathname.startsWith('/api/brand/')) {
+    event.respondWith(
+      caches.open(API).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok) void cache.put(request, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
   if (url.pathname.startsWith('/api/')) {
     if (OFFLINE_API.some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`))) event.respondWith(networkFirst(request));
     return;

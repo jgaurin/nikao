@@ -435,3 +435,22 @@ export const clientMedia = pgTable(
   },
   (t) => [index('client_media_client_idx').on(t.clientId, t.takenOn)],
 );
+
+/* ───────── La marque du coach : ce que voient ses clients ───────── */
+
+export const coachBrands = pgTable('coach_brands', {
+  coachId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  name: text().notNull().default(''),
+  /** « #rrggbb » ; null = la couleur de l'app. */
+  color: text(),
+  titles: text({ enum: ['sport', 'moderne', 'elegant'] }).notNull().default('sport'),
+  background: text({ enum: ['creme', 'blanc', 'gris'] }).notNull().default('creme'),
+  logo: bytea(),
+  /** L'icône carrée de l'app installée, dessinée à partir du logo. */
+  icon: bytea(),
+  logoLight: boolean().notNull().default(false),
+  /** Change à chaque nouveau logo : il fait partie de l'adresse de l'image. */
+  logoAt: instant(),
+});

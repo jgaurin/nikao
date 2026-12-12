@@ -14,6 +14,7 @@ import {
   SET_TAGS,
   SET_TAG_LABELS,
   blockTitle,
+  cloneBlock,
   formatText,
   insertBlock,
   isCircuit,
@@ -95,7 +96,7 @@ function columnsOf(item: WorkoutItem, block: WorkoutBlock, line?: WorkoutLine): 
 
 function IconBtn({ label, onClick, children, danger, className }: { label: string; onClick: () => void; children: ReactNode; danger?: boolean; className?: string }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className={cx('flex size-9 shrink-0 items-center justify-center rounded-[10px] text-ink-2 hover:bg-soft', danger && 'hover:text-danger', className)}>
+    <button type="button" aria-label={label} title={label} onClick={onClick} className={cx('flex size-11 shrink-0 items-center justify-center rounded-[10px] text-ink-2 hover:bg-soft lg:size-9', danger && 'hover:text-danger', className)}>
       {children}
     </button>
   );
@@ -411,7 +412,7 @@ const PARAMS: Record<Exclude<WorkoutBlock['format'], 'classic'>, { key: ParamKey
   ],
 };
 
-function BlockModal({ block, canMove, onClose, onChange, onMove, onRemove }: { block: WorkoutBlock | null; canMove: { up: boolean; down: boolean }; onClose: () => void; onChange: (patch: Partial<WorkoutBlock>) => void; onMove: (delta: number) => void; onRemove: () => void }) {
+function BlockModal({ block, canMove, onClose, onChange, onMove, onRemove, onDuplicate }: { block: WorkoutBlock | null; canMove: { up: boolean; down: boolean }; onClose: () => void; onChange: (patch: Partial<WorkoutBlock>) => void; onMove: (delta: number) => void; onRemove: () => void; onDuplicate: () => void }) {
   const params = block && block.format !== 'classic' ? PARAMS[block.format] : [];
   return (
     <Modal
@@ -420,10 +421,15 @@ function BlockModal({ block, canMove, onClose, onChange, onMove, onRemove }: { b
       title={block ? blockTitle(block) : ''}
       footer={
         <>
-          <Button variant="danger" onClick={onRemove} className="mr-auto">
-            <Trash2 className="size-4" aria-hidden="true" />
-            Supprimer le bloc
-          </Button>
+          <div className="mr-auto flex gap-2">
+            <Button variant="danger" onClick={onRemove} aria-label="Supprimer le bloc" title="Supprimer le bloc" className="w-11 px-0">
+              <Trash2 className="size-4" aria-hidden="true" />
+            </Button>
+            <Button onClick={onDuplicate}>
+              <Copy className="size-4" aria-hidden="true" />
+              Dupliquer
+            </Button>
+          </div>
           <Button variant="primary" onClick={onClose}>
             OK
           </Button>
@@ -492,12 +498,13 @@ type RowProps = {
   update: (fn: (item: WorkoutItem) => void) => void;
   remove: () => void;
   move: (delta: number) => void;
+  duplicate: () => void;
   addToSuperset: () => void;
   openMedia: (line: WorkoutLine) => void;
   dragProps: { onGrip: () => void };
 };
 
-function ExerciseRow({ item, block, library, open, first, last, onToggle, update, remove, move, addToSuperset, openMedia, dragProps }: RowProps) {
+function ExerciseRow({ item, block, library, open, first, last, onToggle, update, remove, duplicate, move, addToSuperset, openMedia, dragProps }: RowProps) {
   const known = (line: WorkoutLine) => library.find((e) => (line.exerciseId && e.id === line.exerciseId) || e.name.toLowerCase() === line.name.trim().toLowerCase());
   const lines = item.lines;
   const main = lines[0];
@@ -537,7 +544,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       }
     });
 
-  const action = 'inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft';
+  const action = 'inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft';
   /** Une série de plus, sur le modèle de la dernière (après une top set : une back off). */
   const addSet = (only?: number) =>
     update((it) => {
@@ -669,6 +676,9 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           <IconBtn label="Descendre" onClick={() => move(1)} className={cx('sm:hidden', last && 'pointer-events-none opacity-25')}>
             <ArrowDown className="size-[18px]" aria-hidden="true" />
           </IconBtn>
+          <IconBtn label={`Dupliquer ${name}`} onClick={duplicate}>
+            <Copy className="size-[18px]" aria-hidden="true" />
+          </IconBtn>
           <IconBtn label={`Supprimer ${name}`} danger onClick={remove}>
             <Trash2 className="size-[18px]" aria-hidden="true" />
           </IconBtn>
@@ -770,7 +780,7 @@ function freshItem(pick: { name: string; exerciseId: string | null; category: st
 }
 
 export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { content: WorkoutContent; onChange: (next: WorkoutContent) => void; library: ExerciseDto[]; unit?: LoadUnit }) {
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   // Dans un bloc classique, chaque série s'écrit en entier : les anciennes séances sont dépliées à l'affichage.
   const content = useMemo(() => withRows(raw), [raw]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -864,6 +874,11 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
                     onToggle={() => setOpenId(openId === item.id ? null : item.id)}
                     update={(fn) => mutate((d) => fn(d.blocks[bi].items[i]))}
                     remove={() => mutate((d) => void d.blocks[bi].items.splice(i, 1))}
+                    duplicate={() => {
+                      const [copy] = cloneBlock({ ...block, items: [item] }).items;
+                      mutate((d) => void d.blocks[bi].items.splice(i + 1, 0, copy));
+                      setOpenId(copy.id);
+                    }}
                     move={(delta) => moveItem({ bi, i }, { bi, i: delta > 0 ? i + 2 : i - 1 })}
                     addToSuperset={() => setAdding({ bi, superset: item.id })}
                     openMedia={(line) => setMedia({ name: line.name, known: library.find((e) => (line.exerciseId && e.id === line.exerciseId) || e.name.toLowerCase() === line.name.trim().toLowerCase()) })}
@@ -945,6 +960,12 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
           setBlockEdit(blockEdit + delta);
         }}
         onRemove={() => blockEdit !== null && void removeBlock(blockEdit)}
+        onDuplicate={() => {
+          if (blockEdit === null) return;
+          mutate((d) => void d.blocks.splice(blockEdit + 1, 0, cloneBlock(d.blocks[blockEdit])));
+          setBlockEdit(null);
+          toast('Bloc dupliqué, juste en dessous.');
+        }}
       />
       <MediaModal target={media} onClose={() => setMedia(null)} />
     </UnitContext.Provider>

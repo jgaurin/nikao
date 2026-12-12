@@ -3,13 +3,14 @@ import { Check, ChevronRight, ClipboardList, Copy, Dumbbell, MessageCircle, Plus
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { AccessLink, ClientFlag, ClientRow, FlagKind, InboxItem } from '../../../shared/api.ts';
-import { formatLongDate, formatRelativeDay } from '../../../shared/dates.ts';
+import { formatLongDate, formatRelativeDay, nextMonday, todayIso } from '../../../shared/dates.ts';
 import { GOALS } from '../../../shared/forms.ts';
 import { api } from '../lib/api.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatInstant, fullName, initials } from '../lib/format.ts';
 import { Avatar, Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, Progress, SectionTitle, Select, Spinner, useFeedback } from '../ui.tsx';
 import { overviewQuery } from './Layout.tsx';
+import { SourceSelect, sourcesQuery } from './ProgramDialogs.tsx';
 
 const FLAG_TONE: Record<FlagKind, 'danger' | 'info' | 'warn' | 'neutral'> = {
   inactive: 'danger',
@@ -45,8 +46,7 @@ export function AccessLinkPanel({ link, name }: { link: AccessLink; name: string
   return (
     <div className="flex flex-col gap-3 rounded-2xl bg-soft p-4">
       <p className="text-sm text-ink-2">
-        {invite ? `Envoie ce lien à ${name} : il lui permet de créer son compte.` : `Envoie ce lien à ${name} pour choisir un nouveau mot de passe.`} Il est valable {link.expiresInDays} jours et ne sert qu'une
-        fois.
+        Envoie ce lien à {name}. Valable {link.expiresInDays} jours, une seule fois.
       </p>
       <input readOnly value={url} aria-label="Lien à envoyer" onFocus={(e) => e.target.select()} className="min-h-11 w-full rounded-[10px] border border-line-2 bg-white px-3 text-sm" />
       <div className="flex flex-wrap gap-2">
@@ -68,11 +68,12 @@ export function AccessLinkPanel({ link, name }: { link: AccessLink; name: string
 function NewClientModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const empty = { firstName: '', lastName: '', email: '', goal: '' };
+  const empty = { firstName: '', lastName: '', email: '', goal: '', sourceProgramId: '', startDate: nextMonday(todayIso()) };
   const [form, setForm] = useState(empty);
   const [created, setCreated] = useState<{ id: string; link: AccessLink; name: string } | null>(null);
+  const sources = useQuery({ ...sourcesQuery, enabled: open });
   const create = useMutation({
-    mutationFn: () => api<{ id: string; link: AccessLink }>('/coach/clients', { body: form }),
+    mutationFn: () => api<{ id: string; link: AccessLink }>('/coach/clients', { body: { ...form, sourceProgramId: form.sourceProgramId || null } }),
     onSuccess: (res) => {
       setCreated({ ...res, name: form.firstName });
       void qc.invalidateQueries({ queryKey: ['coach', 'overview'] });
@@ -107,7 +108,7 @@ function NewClientModal({ open, onClose }: { open: boolean; onClose: () => void 
         }
       >
         <AccessLinkPanel link={created.link} name={created.name} />
-        <p className="text-sm text-mute">Tu peux déjà préparer son programme : il le verra dès qu'il aura créé son compte.</p>
+        {form.sourceProgramId && <p className="text-sm text-mute">Son programme l'attend déjà.</p>}
       </Modal>
     );
   }
@@ -134,10 +135,15 @@ function NewClientModal({ open, onClose }: { open: boolean; onClose: () => void 
           <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
         </Field>
       </div>
-      <Field label="Adresse e-mail (facultatif)" hint="Sinon, ton client la saisira lui-même en créant son compte.">
-        <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+      <Field label="Programme">
+        <SourceSelect value={form.sourceProgramId} onChange={(id) => setForm({ ...form, sourceProgramId: id })} sources={sources.data ?? []} empty="Plus tard" />
       </Field>
-      <Field label="Objectif (facultatif)" hint="Il se mettra à jour tout seul avec son bilan initial.">
+      {form.sourceProgramId && (
+        <Field label="Début">
+          <Input type="date" value={form.startDate} onChange={(e) => e.target.value && setForm({ ...form, startDate: e.target.value })} />
+        </Field>
+      )}
+      <Field label="Objectif (facultatif)">
         <Select value={form.goal} onChange={(e) => setForm({ ...form, goal: e.target.value })}>
           <option value="">À définir</option>
           {GOALS.map((g) => (
@@ -195,7 +201,7 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
           <span className="truncate text-[13px] text-mute">{client.goal || 'Objectif à définir'}</span>
         </span>
       </span>
-      <ChevronRight className="size-4 text-mute md:order-last" aria-hidden="true" />
+      <ChevronRight className="size-4 justify-self-end text-mute md:order-last" aria-hidden="true" />
       <span className="col-span-2 flex min-w-0 flex-col md:col-span-1">
         {client.program ? (
           <>
@@ -220,7 +226,7 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
           <span className="text-[13px] text-mute">—</span>
         )}
       </span>
-      <span className="text-right text-[13px] text-ink-2 md:text-left">{client.lastSessionOn ? formatRelativeDay(client.lastSessionOn, today).replace(/^./, (c) => c.toUpperCase()) : 'Aucune séance'}</span>
+      <span className="whitespace-nowrap text-right text-[13px] text-ink-2 md:text-left">{client.lastSessionOn ? formatRelativeDay(client.lastSessionOn, today).replace(/^./, (c) => c.toUpperCase()) : 'Aucune séance'}</span>
       <span className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1">
         {client.flags.map((f) => (
           <FlagBadge key={f.kind + f.label} flag={f} />
@@ -276,7 +282,7 @@ export function Dashboard() {
     <>
       <PageTitle
         title="Clients"
-        subtitle={`Bonjour ${user.firstName}. Nous sommes ${formatLongDate(data.today)}.`}
+        subtitle={`Bonjour ${user.firstName}, ${formatLongDate(data.today)}`}
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden="true" />

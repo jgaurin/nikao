@@ -7,6 +7,7 @@ import { ApiFailure } from './lib/api.ts';
 import { AuthProvider } from './lib/auth.tsx';
 import { onSynced } from './lib/logStore.ts';
 import './styles.css';
+import { BrandProvider } from './shared/Brand.tsx';
 import { FeedbackProvider } from './ui.tsx';
 
 const queryClient = new QueryClient({
@@ -30,7 +31,9 @@ createRoot(document.getElementById('root') as HTMLElement).render(
       <BrowserRouter>
         <FeedbackProvider>
           <AuthProvider>
-            <App />
+            <BrandProvider>
+              <App />
+            </BrandProvider>
           </AuthProvider>
         </FeedbackProvider>
       </BrowserRouter>

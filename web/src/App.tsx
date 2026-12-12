@@ -5,14 +5,15 @@ import { Access, Login, Privacy, Setup, Signup } from './auth/pages.tsx';
 import { ExerciseSheetProvider } from './client/ExerciseSheet.tsx';
 import { ClientLayout, Home } from './client/Home.tsx';
 import { PlanningPage, ProgramPage } from './client/Program.tsx';
-import { FormFill, History, MyLog, Profile, ProgressPage } from './client/Pages.tsx';
+import { FormFill, MyLog, Profile, ProgressPage } from './client/Pages.tsx';
 import { Learn, LessonPage, OneRmTool } from './client/Learn.tsx';
-import { WorkoutPreview } from './client/WorkoutPreview.tsx';
+import { SessionRedirect } from './client/WorkoutPreview.tsx';
 import { WorkoutRun } from './client/WorkoutRun.tsx';
 import { ClientOverview, ClientPage } from './coach/ClientPage.tsx';
 import { ClientFormAnswers, ClientForms, ClientLog, ClientLogs, ClientProgress } from './coach/ClientTabs.tsx';
 import { Dashboard } from './coach/Dashboard.tsx';
 import { FormEditor, Forms } from './coach/Forms.tsx';
+import { BrandPage } from './coach/BrandPage.tsx';
 import { CoachLayout } from './coach/Layout.tsx';
 import { CoachLearn } from './coach/Learn.tsx';
 import { CoachSettings, Exercises, Templates } from './coach/Library.tsx';
@@ -138,6 +139,7 @@ export function App() {
           <Route path="formulaires/:formId" element={<FormEditor />} />
           <Route path="exercices" element={<Exercises />} />
           <Route path="apprendre" element={<CoachLearn />} />
+          <Route path="marque" element={<BrandPage />} />
           <Route path="reglages" element={<CoachSettings />} />
         </Route>
 
@@ -158,8 +160,8 @@ export function App() {
           <Route path="accueil" element={<Home />} />
           <Route path="programme" element={<ProgramPage />} />
           <Route path="planning" element={<PlanningPage />} />
-          <Route path="seance/:workoutId" element={<WorkoutPreview />} />
-          <Route path="historique" element={<History />} />
+          <Route path="seance/:workoutId" element={<SessionRedirect />} />
+          <Route path="historique" element={<Navigate to="/progres?onglet=seances" replace />} />
           <Route path="historique/:logId" element={<MyLog />} />
           <Route path="progres" element={<ProgressPage />} />
           <Route path="formulaires/:assignmentId" element={<FormFill />} />

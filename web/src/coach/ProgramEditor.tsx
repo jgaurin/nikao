@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CircleAlert, CopyPlus, FolderInput, Layers, LoaderCircle, Plus, Send, Trash2, Undo2 } from 'lucide-react';
+import { Check, CircleAlert, CopyPlus, FolderInput, Layers, LoaderCircle, Plus, Send, Trash2, Undo2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ProgramDto, ProgramSummary, WeekDto, WorkoutDto } from '../../../shared/api.ts';
@@ -7,8 +7,9 @@ import { formatDayMonth, todayIso, weekDates, weekPositionAt } from '../../../sh
 import { FORMAT_LABELS, blockTitle, cloneBlock, countItems, emptyContent, filledBlocks, insertBlock, isFilledItem, type WorkoutBlock, type WorkoutContent } from '../../../shared/workout.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
-import { Badge, Button, ErrorNote, Field, Input, Modal, Select, Spinner, useFeedback } from '../ui.tsx';
+import { Badge, Button, Checkbox, ErrorNote, Field, Input, Modal, Select, Spinner, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
+import { GiveModal } from './GiveModal.tsx';
 import { WorkoutGrid } from './WorkoutGrid.tsx';
 
 const programKey = (id: string) => ['coach', 'program', id];
@@ -379,6 +380,53 @@ function CopyWeekModal({ open, onClose, program, week, filled, busy, onCopy }: {
   );
 }
 
+/* ───────── Copier une séance vers d'autres semaines ───────── */
+
+function CopySessionModal({ open, onClose, program, week, workout, busy, onCopy }: { open: boolean; onClose: () => void; program: ProgramDto; week: WeekDto; workout: WorkoutDto; busy: boolean; onCopy: (targets: string[], addNew: boolean) => void }) {
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [addNew, setAddNew] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    // Par défaut : toutes les semaines suivantes encore à venir, le cas le plus courant.
+    setChosen(program.weeks.filter((w) => w.position === week.position + 1).map((w) => w.id));
+    setAddNew(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  const later = program.weeks.filter((w) => w.position > week.position).map((w) => w.id);
+  const all = later.length > 1 && later.every((id) => chosen.includes(id));
+  const count = chosen.length + (addNew ? 1 : 0);
+  const cell = (on: boolean) => cx('flex h-12 items-center justify-center gap-1 rounded-xl text-[15px] font-bold transition', on ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2 hover:ring-ink');
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Copier « ${workout.title || `Séance ${workout.position}`} »`}
+      footer={
+        <Button variant="primary" className="w-full" busy={busy} disabled={!count} onClick={() => onCopy(chosen, addNew)}>
+          <CopyPlus className="size-4" aria-hidden="true" />
+          {count > 1 ? `Copier dans ${count} semaines` : 'Copier'}
+        </Button>
+      }
+    >
+      <div role="group" aria-label="Semaines" className="grid grid-cols-4 gap-2">
+        {program.weeks.map((w) => {
+          const on = chosen.includes(w.id);
+          return (
+            <button key={w.id} type="button" aria-pressed={on} aria-label={`Semaine ${w.position}${w.id === week.id ? ' (la même)' : ''}`} onClick={() => setChosen(on ? chosen.filter((id) => id !== w.id) : [...chosen, w.id])} className={cell(on)}>
+              S{w.position}
+            </button>
+          );
+        })}
+        <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} aria-label="Une nouvelle semaine" className={cell(addNew)}>
+          <Plus className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+      {later.length > 1 && <Checkbox checked={all} onChange={(e) => setChosen(e.target.checked ? later : [])} label="Toutes les semaines suivantes" />}
+      <p className="text-sm text-mute">Rien n'est remplacé : la copie s'ajoute.</p>
+    </Modal>
+  );
+}
+
 /* ───────── L'éditeur ───────── */
 
 export function ProgramEditor() {
@@ -395,6 +443,8 @@ export function ProgramEditor() {
   const [slot, setSlot] = useState(1);
   const [importing, setImporting] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [copyingSession, setCopyingSession] = useState(false);
+  const [giving, setGiving] = useState(false);
   const [title, setTitle] = useState<string | null>(null);
   const [templateName, setTemplateName] = useState<string | null>(null);
 
@@ -533,7 +583,25 @@ export function ProgramEditor() {
       toast(`Semaine ${week.position} copiée dans la semaine ${positions.join(', ')}.`);
     });
 
-  const icon = 'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-ink-2 hover:bg-soft disabled:opacity-30';
+  /** Copie la séance ouverte dans les semaines choisies : une place vide, sinon à la fin. Rien n'est remplacé. */
+  const copySession = (targets: string[], addNew: boolean) =>
+    action.mutate(async () => {
+      const ids = [...targets];
+      if (addNew) ids.push((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id);
+      const res = await api<{ weekId: string; position: number }[]>(`/coach/workouts/${workout.id}/copy`, { body: { weekIds: ids } });
+      setCopyingSession(false);
+      const here = res.find((r) => r.weekId === week.id);
+      if (here) setSlot(here.position);
+      toast(res.length > 1 ? `Séance copiée dans ${res.length} semaines.` : 'Séance copiée.');
+    });
+
+  /** On donne toujours la dernière version : les brouillons sont enregistrés avant. */
+  const openGive = async () => {
+    if (await flush()) setGiving(true);
+    else toast("Certaines modifications n'ont pas pu être enregistrées. Vérifie ta connexion puis réessaie.", 'error');
+  };
+
+  const icon = 'flex size-11 shrink-0 items-center justify-center rounded-[10px] text-ink-2 hover:bg-soft disabled:opacity-30 lg:size-9';
   const sessionName = (w: WorkoutDto) => (drafts[w.id]?.title ?? w.title) || `Séance ${w.position}`;
   const back = program.clientId ? `/coach/clients/${program.clientId}` : '/coach/modeles';
 
@@ -542,7 +610,7 @@ export function ProgramEditor() {
       {/* ── Le programme : semaines, séances de la semaine, envoi ── */}
       <aside aria-label="Programme" className="flex flex-col border-b border-line bg-white lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0">
         <div className="flex items-start gap-2.5 border-b border-line p-4">
-          <Link to={back} aria-label="Retour" className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
+          <Link to={back} aria-label="Retour" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
             {program.clientName ? program.clientName.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() : <Layers className="size-4" aria-hidden="true" />}
           </Link>
           <div className="flex min-w-0 flex-1 flex-col">
@@ -561,18 +629,24 @@ export function ProgramEditor() {
               />
             </label>
           </div>
-          <div className="flex shrink-0 flex-col">
-            {!isTemplate && (
-              <button type="button" onClick={() => setTemplateName(program.title)} aria-label="Enregistrer comme modèle" title="Enregistrer comme modèle" className={icon}>
-                <Layers className="size-[18px]" aria-hidden="true" />
-              </button>
-            )}
-            {!isTemplate && (
-              <button type="button" onClick={removeProgram} aria-label="Supprimer ce programme" title="Supprimer ce programme" className={cx(icon, 'hover:text-danger')}>
-                <Trash2 className="size-[18px]" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+        </div>
+        {/* Dupliquer tout le programme : pour d'autres clients, ou comme modèle. */}
+        <div className="flex gap-2 border-b border-line px-4 py-3">
+          <Button variant={isTemplate ? 'primary' : 'outline'} onClick={() => void openGive()} className="flex-1 whitespace-nowrap">
+            <UserPlus className="size-4" aria-hidden="true" />
+            {isTemplate ? 'Donner à un client' : 'Donner'}
+          </Button>
+          {!isTemplate && (
+            <>
+              <Button onClick={() => setTemplateName(program.title)} title="Enregistrer comme modèle" className="flex-1 whitespace-nowrap">
+                <Layers className="size-4" aria-hidden="true" />
+                Modèle
+              </Button>
+              <Button onClick={removeProgram} aria-label="Supprimer ce programme" title="Supprimer ce programme" className="w-11 shrink-0 px-0 hover:text-danger">
+                <Trash2 className="size-4" aria-hidden="true" />
+              </Button>
+            </>
+          )}
         </div>
 
         <div className="flex flex-col gap-2.5 p-4">
@@ -593,7 +667,7 @@ export function ProgramEditor() {
                   title={`Semaine ${w.position} · ${STATE_LABEL[st]}`}
                   onClick={() => setWeekId(w.id)}
                   className={cx(
-                    'relative flex h-10 items-center justify-center rounded-[10px] text-[14px] font-bold transition',
+                    'relative flex h-11 items-center justify-center rounded-[10px] text-[14px] lg:h-10 font-bold transition',
                     on ? 'bg-ink text-white' : st === 'done' ? 'bg-ok-soft text-ok' : st === 'empty' ? 'border border-dashed border-line-2 text-mute' : 'bg-soft hover:bg-line',
                   )}
                 >
@@ -601,7 +675,7 @@ export function ProgramEditor() {
                 </button>
               );
             })}
-            <button type="button" aria-label="Ajouter une semaine" title="Ajouter une semaine" disabled={action.isPending} onClick={() => action.mutate(async () => setWeekId((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id))} className="flex h-10 items-center justify-center rounded-[10px] border border-dashed border-line-2 text-mute hover:border-ink hover:text-ink disabled:opacity-50">
+            <button type="button" aria-label="Ajouter une semaine" title="Ajouter une semaine" disabled={action.isPending} onClick={() => action.mutate(async () => setWeekId((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id))} className="flex h-11 items-center justify-center rounded-[10px] border border-dashed lg:h-10 border-line-2 text-mute hover:border-ink hover:text-ink disabled:opacity-50">
               <Plus className="size-4" aria-hidden="true" />
             </button>
           </nav>
@@ -609,8 +683,10 @@ export function ProgramEditor() {
 
         <div className="flex flex-col gap-3 border-t border-line p-4">
           <div className="flex items-center gap-2">
-            <h2 className="display text-[24px]">Semaine {week.position}</h2>
-            {dates && <span className="text-[12px] text-mute">{formatDayMonth(dates.from)} → {formatDayMonth(dates.to)}</span>}
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h2 className="display whitespace-nowrap text-[24px]">Semaine {week.position}</h2>
+              {dates && <span className="text-[12px] text-mute">{formatDayMonth(dates.from)} → {formatDayMonth(dates.to)}</span>}
+            </div>
             <div className="ml-auto flex">
               <button type="button" onClick={() => setCopying(true)} aria-label="Copier cette semaine" title="Copier cette semaine vers…" disabled={weekEmpty || action.isPending} className={icon}>
                 <CopyPlus className="size-[18px]" aria-hidden="true" />
@@ -648,8 +724,13 @@ export function ProgramEditor() {
                       />
                       {detail}
                     </span>
+                    {filled(workout) && (
+                      <button type="button" onClick={() => setCopyingSession(true)} aria-label={`Copier la séance ${w.position}`} title="Copier la séance vers…" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-white lg:size-9">
+                        <CopyPlus className="size-4" aria-hidden="true" />
+                      </button>
+                    )}
                     {week.workouts.length > 1 && workout.logStatus === null && (
-                      <button type="button" onClick={removeWorkout} aria-label={`Supprimer la séance ${w.position}`} title="Supprimer la séance" className="-mr-1 flex size-8 shrink-0 items-center justify-center rounded-lg text-mute hover:bg-white hover:text-danger">
+                      <button type="button" onClick={removeWorkout} aria-label={`Supprimer la séance ${w.position}`} title="Supprimer la séance" className="-mr-1 flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-white lg:size-9 hover:text-danger">
                         <Trash2 className="size-4" aria-hidden="true" />
                       </button>
                     )}
@@ -680,7 +761,7 @@ export function ProgramEditor() {
               <div className="flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2">
                 <Send className="size-4 text-ok" aria-hidden="true" />
                 <span className="flex-1 text-[13px] font-bold text-ok">Envoyée à {clientFirstName}</span>
-                <button type="button" onClick={() => publish(false)} title={`Retirer : ${clientFirstName} ne la verra plus`} aria-label="Retirer la semaine" className="flex size-8 items-center justify-center rounded-lg text-ok hover:bg-white/60">
+                <button type="button" onClick={() => publish(false)} title={`Retirer : ${clientFirstName} ne la verra plus`} aria-label="Retirer la semaine" className="flex size-11 items-center justify-center rounded-lg text-ok hover:bg-white/60 lg:size-9">
                   <Undo2 className="size-4" aria-hidden="true" />
                 </button>
               </div>
@@ -740,6 +821,8 @@ export function ProgramEditor() {
           toast(`Séance importée dans la séance ${workout.position}.`);
         }}
       />
+      <CopySessionModal open={copyingSession} onClose={() => setCopyingSession(false)} program={program} week={week} workout={workout} busy={action.isPending} onCopy={copySession} />
+      <GiveModal source={giving ? { id: program.id, title: program.title, clientId: program.clientId } : null} onClose={() => setGiving(false)} />
       <CopyWeekModal open={copying} onClose={() => setCopying(false)} program={program} week={week} filled={filled} busy={action.isPending} onCopy={copyWeek} />
       <Modal
         open={templateName !== null}

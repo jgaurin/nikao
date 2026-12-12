@@ -140,14 +140,14 @@ export function LineChart({ points, unit, title, columns, height = 170 }: ChartP
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} />
-                <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={11} fill={MUTE}>
+                <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={12} fill={MUTE}>
                   {formatNumber(t)}
                 </text>
               </g>
             ))}
             {points.map((p, i) =>
               i % every === (last % every) ? (
-                <text key={p.label} x={x(i)} y={height - 5} textAnchor={i === last && n > 1 ? 'end' : i === 0 && n > 1 ? 'start' : 'middle'} fontSize={11} fill={MUTE}>
+                <text key={p.label} x={x(i)} y={height - 5} textAnchor={i === last && n > 1 ? 'end' : i === 0 && n > 1 ? 'start' : 'middle'} fontSize={12} fill={MUTE}>
                   {p.label}
                 </text>
               ) : null,
@@ -169,7 +169,7 @@ export function LineChart({ points, unit, title, columns, height = 170 }: ChartP
             <span className="block text-sm font-bold tabular-nums">
               {formatNumber(points[shown].value)} {unit}
             </span>
-            <span className="block text-[11px] text-white/75">{points[shown].detail ?? points[shown].label}</span>
+            <span className="block text-[12px] text-white/75">{points[shown].detail ?? points[shown].label}</span>
           </Tooltip>
         )}
       </div>
@@ -216,7 +216,7 @@ export function ColumnChart({ points, unit, title, columns, height = 150, format
             {ticks.map((t) => (
               <g key={t}>
                 <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke={GRID} strokeWidth={1} />
-                <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={11} fill={MUTE}>
+                <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" fontSize={12} fill={MUTE}>
                   {format(t)}
                 </text>
               </g>
@@ -241,7 +241,7 @@ export function ColumnChart({ points, unit, title, columns, height = 150, format
                   onBlur={() => setActive(null)}
                 />
                 {i % every === last % every && (
-                  <text x={cx0(i)} y={height - 5} textAnchor="middle" fontSize={11} fill={MUTE}>
+                  <text x={cx0(i)} y={height - 5} textAnchor="middle" fontSize={12} fill={MUTE}>
                     {p.label}
                   </text>
                 )}
@@ -259,7 +259,7 @@ export function ColumnChart({ points, unit, title, columns, height = 150, format
             <span className="block text-sm font-bold tabular-nums">
               {format(points[active].value)} {unit}
             </span>
-            <span className="block text-[11px] text-white/75">{points[active].detail ?? points[active].label}</span>
+            <span className="block text-[12px] text-white/75">{points[active].detail ?? points[active].label}</span>
           </Tooltip>
         )}
       </div>

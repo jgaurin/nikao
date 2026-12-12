@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Sparkles, Trash2, Trophy } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Trash2, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { ClientStats, CommentDto, FormAssignmentDto, HistoryItem, LogDetail, LogListItem, RecordDto } from '../../../shared/api.ts';
 import { dateOfInstant, formatDayMonth, formatLongDate, formatRelativeDay, todayIso } from '../../../shared/dates.ts';
 import { missingRequired, type Answer, type Answers } from '../../../shared/forms.ts';
@@ -13,52 +13,19 @@ import { cx, formatDate } from '../lib/format.ts';
 import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { SectionFields, visibleInSection } from '../shared/FormFields.tsx';
 import { LogView } from '../shared/LogView.tsx';
-import { StatsView } from '../shared/StatsView.tsx';
+import { ColumnChart, LineChart } from '../shared/charts.tsx';
 import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
 import { homeQuery, useHome } from './data.ts';
 import { Challenges, MediaLibrary } from './Extras.tsx';
 import { ScreenHeader } from './Home.tsx';
 
-/* ───────── Historique ───────── */
-
-export function History() {
-  const logs = useQuery({ queryKey: ['me', 'logs'], queryFn: () => api<LogListItem[]>('/me/logs') });
-  return (
-    <>
-      <ScreenHeader title="Mes séances" back="/accueil" />
-      <main className="flex flex-col gap-3 px-4">
-        {logs.isPending ? (
-          <Spinner />
-        ) : logs.isError ? (
-          <ErrorNote error={logs.error} retry={() => logs.refetch()} />
-        ) : logs.data.length === 0 ? (
-          <EmptyState title="Aucune séance pour l'instant">Tes séances terminées apparaîtront ici, avec le détail de ce que tu as fait et tes échanges avec ton coach.</EmptyState>
-        ) : (
-          <Card className="divide-y divide-line overflow-hidden">
-            {logs.data.map((log) => (
-              <Link key={log.id} to={log.id} className="flex items-center gap-3 px-3.5 py-3 active:bg-soft">
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate font-bold">{log.title}</span>
-                  <span className="truncate text-[13px] text-mute">
-                    {log.programTitle} · sem. {log.weekPosition} · {log.status === 'done' ? formatRelativeDay(dateOfInstant(log.finishedAt ?? log.startedAt)) : 'en cours'}
-                  </span>
-                </span>
-                {log.unread > 0 && <Badge tone="info">{log.unread} message{log.unread > 1 ? 's' : ''}</Badge>}
-                <ChevronRight className="size-4 shrink-0 text-mute" aria-hidden="true" />
-              </Link>
-            ))}
-          </Card>
-        )}
-      </main>
-    </>
-  );
-}
+/* ───────── Une séance faite (historique) ───────── */
 
 export function MyLog() {
   const { logId = '' } = useParams();
   return (
     <>
-      <ScreenHeader title="Séance" back="/historique" />
+      <ScreenHeader title="Séance" back="/progres?onglet=seances" />
       <main className="px-4">
         <LogPanel logId={logId} />
       </main>
@@ -112,9 +79,9 @@ function WeightForm({ weights }: { weights: ClientStats['weights'] }) {
   const recent = [...weights].reverse().slice(0, 4);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-3">
-      <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-        <Field label="Poids (kg)">
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-[1fr_1.3fr_auto] items-end gap-2">
+        <Field label="kg">
           <Input inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="76,5" />
         </Field>
         <Field label="Date">
@@ -132,7 +99,7 @@ function WeightForm({ weights }: { weights: ClientStats['weights'] }) {
               <span className="text-mute">{formatDate(w.on)}</span>
               <span className="flex items-center gap-1 font-semibold tabular-nums">
                 {formatKg(w.kg)}
-                <button type="button" aria-label={`Supprimer la pesée du ${formatDate(w.on)}`} onClick={() => remove.mutate(w.on)} className="flex size-9 items-center justify-center rounded-lg text-mute hover:text-danger">
+                <button type="button" aria-label={`Supprimer la pesée du ${formatDate(w.on)}`} onClick={() => remove.mutate(w.on)} className="-mr-2 flex size-11 items-center justify-center rounded-lg text-mute hover:text-danger">
                   <Trash2 className="size-4" aria-hidden="true" />
                 </button>
               </span>
@@ -140,18 +107,19 @@ function WeightForm({ weights }: { weights: ClientStats['weights'] }) {
           ))}
         </ul>
       )}
-      <p className="text-[13px] text-mute">Facultatif. Pèse-toi toujours dans les mêmes conditions (au réveil, à jeun) pour que la courbe ait du sens.</p>
     </div>
   );
 }
 
-type ProgressTab = 'records' | 'history' | 'challenges' | 'media' | 'curves';
+const statsQuery = { queryKey: ['me', 'stats'], queryFn: () => api<ClientStats>('/me/stats') } as const;
+
+type ProgressTab = 'records' | 'seances' | 'corps' | 'defis';
 
 const TREND: Record<HistoryItem['exercises'][number]['trend'], { icon: typeof ArrowUpRight; cls: string; label: string }> = {
   up: { icon: ArrowUpRight, cls: 'text-ok', label: 'en progrès' },
   same: { icon: Equal, cls: 'text-mute', label: 'comme la dernière fois' },
   down: { icon: ArrowDownRight, cls: 'text-brand-dark', label: 'en dessous de la dernière fois' },
-  new: { icon: Sparkles, cls: 'text-warmup-dark', label: 'première fois' },
+  new: { icon: Equal, cls: 'text-ink-2', label: 'première fois' },
 };
 
 function delta(e: HistoryItem['exercises'][number], unit: LoadUnit): string {
@@ -163,31 +131,82 @@ function delta(e: HistoryItem['exercises'][number], unit: LoadUnit): string {
 
 function Records({ unit }: { unit: LoadUnit }) {
   const records = useQuery({ queryKey: ['me', 'records'], queryFn: () => api<RecordDto[]>('/me/records') });
+  const stats = useQuery(statsQuery);
+  const [open, setOpen] = useState<string | null>(null);
   if (records.isPending) return <Spinner />;
   if (records.isError) return <ErrorNote error={records.error} retry={() => records.refetch()} />;
-  if (!records.data.length) return <EmptyState title="Pas encore de record">Tes records apparaîtront ici dès tes premières séries avec une charge.</EmptyState>;
+  if (!records.data.length) return <EmptyState title="Pas encore de record">Ils arrivent dès tes premières séries avec une charge.</EmptyState>;
   return (
-    <>
-      <Card className="flex flex-col divide-y divide-line overflow-hidden">
-        {records.data.map((r) => (
-          <div key={r.key} className="flex items-center gap-3 p-3.5">
-            <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', r.kind === 'real' ? 'bg-rest text-rest-dark' : 'bg-soft text-mute')}>{r.kind === 'real' ? <Trophy className="size-5" aria-hidden="true" /> : <Calculator className="size-5" aria-hidden="true" />}</span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <strong className="truncate">
-                {r.name}
-                {r.isNew && <span className="ml-1.5 rounded bg-brand px-1.5 py-0.5 align-middle text-[11px] font-extrabold text-on-brand">nouveau</span>}
-              </strong>
-              <span className="text-[12px] text-mute">{r.kind === 'real' ? `réel · 1 rép. le ${formatDayMonth(r.on)}` : `estimé · d'après ${formatLoad(r.loadKg, unit)} × ${r.reps}`}</span>
-            </span>
-            <span className="display shrink-0 text-[24px]">
-              {r.kind === 'estimated' ? '≈ ' : ''}
-              {formatLoad(r.valueKg, unit)}
-            </span>
+    <Card className="flex flex-col divide-y divide-line overflow-hidden">
+      {records.data.map((r) => {
+        const series = stats.data?.exercises.find((e) => e.key === r.key)?.series ?? [];
+        const expanded = open === r.key;
+        return (
+          <div key={r.key} className="flex flex-col">
+            <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.key)} className="flex min-h-16 items-center gap-3 px-3.5 py-2.5 text-left">
+              <span className={cx('flex size-10 shrink-0 items-center justify-center rounded-xl', r.kind === 'real' ? 'bg-rest text-rest-dark' : 'bg-soft text-ink-2')}>
+                <Trophy className="size-5" aria-hidden="true" />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <strong className="truncate">{r.name}</strong>
+                <span className="text-[13px] text-mute">
+                  {r.kind === 'real' ? `le ${formatDayMonth(r.on)}` : `${formatLoad(r.loadKg, unit)} × ${r.reps}`}
+                  {r.isNew && <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[12px] font-bold text-brand-dark">nouveau</span>}
+                </span>
+              </span>
+              <span className="display shrink-0 text-[24px]" aria-label={`${formatLoad(r.valueKg, unit)}${r.kind === 'estimated' ? ', estimé' : ''}`}>
+                {r.kind === 'estimated' ? '≈ ' : ''}
+                {formatLoad(r.valueKg, unit)}
+              </span>
+              <ChevronDown className={cx('size-5 shrink-0 text-mute transition', expanded && 'rotate-180')} aria-hidden="true" />
+            </button>
+            {expanded && (
+              <div className="px-3.5 pb-3.5">
+                {stats.isPending ? (
+                  <Spinner />
+                ) : series.length > 1 ? (
+                  <LineChart title={`Max estimé, ${r.name}, par semaine`} unit={unit} columns={['Semaine du', 'Max estimé']} points={series.map((p) => ({ label: formatDayMonth(p.week), value: toUnit(p.e1rm, unit), detail: `Semaine du ${formatDayMonth(p.week)}` }))} />
+                ) : (
+                  <p className="text-[14px] text-mute">La courbe arrive à ta prochaine séance.</p>
+                )}
+              </div>
+            )}
           </div>
-        ))}
-      </Card>
-      <p className="px-1 text-[13px] text-mute">Réel : la charge la plus lourde que tu as soulevée une fois. Estimé : ton max calculé à partir d'une série de 2 à 12 répétitions.</p>
-    </>
+        );
+      })}
+    </Card>
+  );
+}
+
+/** Le poids total soulevé chaque semaine, au-dessus des séances. */
+function VolumeCard() {
+  const stats = useQuery(statsQuery);
+  if (!stats.data || stats.data.totals.sessions === 0) return null;
+  return (
+    <Card className="flex flex-col gap-2 p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[15px] font-bold">Tonnes par semaine</h2>
+        <span className="text-[13px] font-semibold text-mute">{stats.data.totals.sessions} séances</span>
+      </div>
+      <ColumnChart title="Volume soulevé par semaine, en tonnes" unit="t" columns={['Semaine du', 'Volume']} points={stats.data.weeks.map((w) => ({ label: formatDayMonth(w.week), value: Math.round(w.volumeKg / 100) / 10, detail: `Semaine du ${formatDayMonth(w.week)} · ${w.sessions} séance${w.sessions > 1 ? 's' : ''}` }))} />
+    </Card>
+  );
+}
+
+function WeightCard() {
+  const stats = useQuery(statsQuery);
+  if (stats.isPending) return <Spinner />;
+  if (stats.isError) return <ErrorNote error={stats.error} retry={() => stats.refetch()} />;
+  const weights = stats.data.weights;
+  return (
+    <Card className="flex flex-col gap-3 p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[15px] font-bold">Poids</h2>
+        {weights.length > 0 && <span className="display text-2xl">{formatKg(weights[weights.length - 1].kg)}</span>}
+      </div>
+      {weights.length > 1 && <LineChart title="Poids de corps" unit="kg" columns={['Date', 'Poids']} height={150} points={weights.map((w) => ({ label: formatDayMonth(w.on), value: w.kg, detail: `Le ${formatDate(w.on)}` }))} />}
+      <WeightForm weights={weights} />
+    </Card>
   );
 }
 
@@ -196,7 +215,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
   const [open, setOpen] = useState<string | null>(null);
   if (history.isPending) return <Spinner />;
   if (history.isError) return <ErrorNote error={history.error} retry={() => history.refetch()} />;
-  if (!history.data.length) return <EmptyState title="Aucune séance faite">Tes séances terminées apparaîtront ici, avec ce qui a progressé.</EmptyState>;
+  if (!history.data.length) return <EmptyState title="Aucune séance faite">Ta première séance terminée arrivera ici.</EmptyState>;
   return (
     <section aria-label="Séances faites" className="flex flex-col gap-2">
       {history.data.map((h, n) => {
@@ -204,7 +223,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
         const expanded = open === h.logId || (open === null && n === 0);
         return (
           <Card key={h.logId} className="flex flex-col gap-2 p-3.5">
-            <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : h.logId)} className="flex items-center justify-between gap-2 text-left">
+            <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : h.logId)} className="flex min-h-11 items-center justify-between gap-2 text-left">
               <span className="flex min-w-0 flex-col">
                 <strong className="truncate">{h.title}</strong>
                 <span className="text-[13px] text-mute first-letter:uppercase">
@@ -230,7 +249,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
                     <li key={i} className="flex items-center justify-between gap-2 text-[14px]">
                       <span className="min-w-0 truncate">{e.name}</span>
                       <span className={cx('flex shrink-0 items-center gap-1 font-semibold tabular-nums', t.cls, e.trend !== 'same' && 'font-bold')} title={t.label}>
-                        <Icon className="size-4" aria-label={t.label} />
+                        {e.trend !== 'new' && <Icon className="size-4" aria-label={t.label} />}
                         {e.loadKg !== null ? `${formatLoad(e.loadKg, unit)} × ${e.reps}` : `${e.reps} rép.`}
                         <span className="font-semibold">{delta(e, unit)}</span>
                       </span>
@@ -238,7 +257,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
                   );
                 })}
                 <li>
-                  <Link to={`/historique/${h.logId}`} className="inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-brand-dark">
+                  <Link to={`/historique/${h.logId}`} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-brand-dark">
                     Détail et messages
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </Link>
@@ -252,34 +271,42 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
   );
 }
 
+const TABS: { value: ProgressTab; label: string }[] = [
+  { value: 'records', label: 'Records' },
+  { value: 'seances', label: 'Séances' },
+  { value: 'corps', label: 'Corps' },
+  { value: 'defis', label: 'Défis' },
+];
+
 export function ProgressPage() {
-  const home = useHome();
-  const unit = home.data?.unit ?? 'kg';
-  const [tab, setTab] = useState<ProgressTab>('records');
-  const stats = useQuery({ queryKey: ['me', 'stats'], queryFn: () => api<ClientStats>('/me/stats'), enabled: tab === 'curves' });
-  const tabs: { value: ProgressTab; label: string }[] = [
-    { value: 'records', label: 'Records' },
-    { value: 'history', label: 'Historique' },
-    { value: 'challenges', label: 'Défis' },
-    { value: 'media', label: 'Photos' },
-    { value: 'curves', label: 'Courbes' },
-  ];
+  const unit = useHome().data?.unit ?? 'kg';
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((t) => t.value === params.get('onglet'))?.value ?? 'records';
   return (
     <>
-      <ScreenHeader title="Tes progrès" />
+      <ScreenHeader title="Progrès" />
       <main className="flex flex-col gap-4 px-4">
-        <div role="tablist" aria-label="Progrès" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
-          {tabs.map((t) => (
-            <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)} className={cx('min-h-10 shrink-0 rounded-full px-4 text-[14px] font-bold', tab === t.value ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
+        <div role="tablist" aria-label="Progrès" className="grid grid-cols-4 gap-1 rounded-2xl bg-line/70 p-1">
+          {TABS.map((t) => (
+            <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setParams({ onglet: t.value }, { replace: true })} className={cx('min-h-11 rounded-xl text-[14px] font-bold', tab === t.value ? 'bg-white text-ink shadow-sm' : 'text-ink-2')}>
               {t.label}
             </button>
           ))}
         </div>
         {tab === 'records' && <Records unit={unit} />}
-        {tab === 'history' && <HistoryList unit={unit} />}
-        {tab === 'challenges' && <Challenges />}
-        {tab === 'media' && <MediaLibrary />}
-        {tab === 'curves' && (stats.isPending ? <Spinner /> : stats.isError ? <ErrorNote error={stats.error} retry={() => stats.refetch()} /> : <StatsView stats={stats.data} you weightSlot={<WeightForm weights={stats.data.weights} />} />)}
+        {tab === 'seances' && (
+          <>
+            <VolumeCard />
+            <HistoryList unit={unit} />
+          </>
+        )}
+        {tab === 'corps' && (
+          <>
+            <WeightCard />
+            <MediaLibrary />
+          </>
+        )}
+        {tab === 'defis' && <Challenges />}
       </main>
     </>
   );
@@ -481,18 +508,18 @@ export function InstallBanner() {
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white">
           <Smartphone className="size-5" aria-hidden="true" />
         </span>
-        <span className="flex-1 text-[14px] font-semibold leading-snug">Installe Niikao sur ton téléphone : une icône, comme une vraie app, et ça marche sans réseau.</span>
+        <span className="flex-1 text-[15px] font-bold leading-snug">Installe l'app sur ton téléphone</span>
       </div>
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={later} className="min-h-10 rounded-xl px-3 text-[14px] font-semibold">
+        <button type="button" onClick={later} className="min-h-11 rounded-xl px-3 text-[14px] font-semibold">
           Plus tard
         </button>
         {deferredInstall ? (
-          <button type="button" onClick={() => void deferredInstall?.prompt()} className="min-h-10 rounded-xl bg-white px-4 text-[14px] font-bold">
+          <button type="button" onClick={() => void deferredInstall?.prompt()} className="min-h-11 rounded-xl bg-white px-4 text-[14px] font-bold">
             Installer
           </button>
         ) : (
-          <Link to="/profil" className="flex min-h-10 items-center rounded-xl bg-white px-4 text-[14px] font-bold">
+          <Link to="/profil" className="flex min-h-11 items-center rounded-xl bg-white px-4 text-[14px] font-bold">
             Comment faire
           </Link>
         )}
@@ -511,7 +538,6 @@ function InstallCard() {
         <Smartphone className="size-5" aria-hidden="true" />
         Installer l'app
       </SectionTitle>
-      <p className="text-sm text-ink-2">Ajoute l'app à ton écran d'accueil : elle s'ouvre en plein écran, comme une vraie app, et marche aussi sans réseau à la salle.</p>
       {deferredInstall ? (
         <Button variant="dark" className="self-start" onClick={() => void deferredInstall?.prompt()}>
           Installer
@@ -592,7 +618,6 @@ export function Profile() {
 
         <Card className="flex flex-col gap-3 p-4">
           <SectionTitle>Mes charges</SectionTitle>
-          <p className="text-[15px] text-ink-2">L'unité de tes séances : charges proposées, saisie et historique.</p>
           <Pills
             label="Unité des charges"
             value={home.data?.unit ?? 'kg'}
@@ -624,7 +649,7 @@ export function Profile() {
             <ul className="divide-y divide-line">
               {answered.map((f) => (
                 <li key={f.id}>
-                  <Link to={`/formulaires/${f.id}`} className="flex items-center justify-between gap-3 py-2.5">
+                  <Link to={`/formulaires/${f.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
                     <span className="font-semibold">{f.name}</span>
                     <span className="flex items-center gap-1.5 text-[13px] text-mute">
                       {f.submittedAt ? formatDate(dateOfInstant(f.submittedAt)) : ''}

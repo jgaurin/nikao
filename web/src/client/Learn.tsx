@@ -21,7 +21,7 @@ export function Learn() {
   const total = lessons.data?.length ?? 0;
   return (
     <>
-      <ScreenHeader title="Apprendre" subtitle={`Les leçons de ${coach}`} />
+      <ScreenHeader title="Apprendre" />
       <main className="flex flex-col gap-3 px-4">
         {lessons.isPending ? (
           <Spinner />
@@ -40,7 +40,7 @@ export function Learn() {
                     {read}/{total}
                   </span>
                 </span>
-                <span className="flex-1 text-[14px] font-semibold text-brand-dark">{read === total ? 'Tu as tout lu. Relis-les quand tu veux !' : `Encore ${total - read} leçon${total - read > 1 ? 's' : ''} pour tout comprendre de ton programme.`}</span>
+                <span className="flex-1 text-[16px] font-bold text-brand-dark">{read === total ? 'Tout est lu !' : `${total - read} leçon${total - read > 1 ? 's' : ''} à lire`}</span>
               </div>
             )}
             {total === 0 && <EmptyState title="Pas encore de leçon">{coach} n'a pas encore écrit de leçon.</EmptyState>}
@@ -51,7 +51,7 @@ export function Learn() {
                   <strong className="text-[15px] leading-tight">{l.title}</strong>
                   <span className={cx('mt-auto flex items-center gap-1 text-[12px] font-semibold', l.read ? 'text-ok' : 'text-mute')}>
                     {l.read && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
-                    {l.read ? 'Lu' : 'À lire'} · {l.minutes} min
+                    {l.read ? 'Lu' : `${l.minutes} min`}
                   </span>
                 </Link>
               ))}
@@ -162,7 +162,6 @@ export function OneRmTool() {
       <ScreenHeader title="Calcule ton max" back="/apprendre" />
       <main className="flex flex-col gap-4 px-4">
         <Card className="flex flex-col gap-3 p-4">
-          <p className="text-ink-2">Ton 1RM est la charge que tu pourrais soulever une seule fois. Il s'estime à partir d'une série de 1 à 12 répétitions.</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label={`Charge (${unit})`}>
               <Input inputMode="decimal" value={load} onChange={(e) => setLoad(e.target.value.replace(/[^\d.,]/g, ''))} />
@@ -178,7 +177,6 @@ export function OneRmTool() {
             </span>
             <span className="display text-[34px]">{estimate !== null ? `${formatNumber(estimate)} ${unit}` : '—'}</span>
           </div>
-          <p className="text-[13px] text-mute">Poids ÷ (1,0278 − 0,0278 × répétitions), la formule de ton coach.</p>
         </Card>
       </main>
     </>
