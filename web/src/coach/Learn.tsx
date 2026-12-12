@@ -116,7 +116,7 @@ function IconPicker({ value, onChange, color }: { value: string; onChange: (v: s
       {LESSON_ICONS.map((k) => {
         const Icon = ICONS[k];
         return (
-          <button key={k} type="button" aria-pressed={value === k} aria-label={k} onClick={() => onChange(k)} className={cx('flex size-10 items-center justify-center rounded-xl', value === k ? COLORS[color as keyof typeof COLORS] : 'bg-soft text-ink-2')}>
+          <button key={k} type="button" aria-pressed={value === k} aria-label={k} onClick={() => onChange(k)} className={cx('flex size-11 items-center justify-center rounded-xl', value === k ? COLORS[color as keyof typeof COLORS] : 'bg-soft text-ink-2')}>
             <Icon className="size-5" aria-hidden="true" />
           </button>
         );
@@ -191,7 +191,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
         <Field label="Couleur">
           <div role="group" aria-label="Couleur" className="flex gap-1.5">
             {LESSON_COLORS.map((c) => (
-              <button key={c} type="button" aria-pressed={color === c} aria-label={c} onClick={() => setColor(c)} className={cx('size-9 rounded-full', COLORS[c], color === c && 'ring-2 ring-ink ring-offset-2')} />
+              <button key={c} type="button" aria-pressed={color === c} aria-label={c} onClick={() => setColor(c)} className={cx('size-11 rounded-full lg:size-9', COLORS[c], color === c && 'ring-2 ring-ink ring-offset-2')} />
             ))}
           </div>
         </Field>
@@ -213,7 +213,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
           </div>
         ))}
         {steps.length < 8 && (
-          <button type="button" onClick={() => setSteps([...steps, ''])} className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-soft">
+          <button type="button" onClick={() => setSteps([...steps, ''])} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-soft">
             <Plus className="size-4" aria-hidden="true" />
             Une étape
           </button>
@@ -231,7 +231,9 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
           </span>
           {quiz.options.map((o, i) => (
             <div key={i} className="flex items-center gap-2">
+              <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
               <input type="radio" name="bonne-reponse" aria-label={`Réponse ${i + 1} : la bonne`} checked={quiz.answer === i} onChange={() => setQuiz({ ...quiz, answer: i })} className="size-5 accent-[var(--color-brand)]" />
+              </label>
               <Input value={o} maxLength={80} onChange={(e) => setQuiz({ ...quiz, options: quiz.options.map((x, j) => (j === i ? e.target.value : x)) })} placeholder={`Réponse ${i + 1}`} className="flex-1" />
               {quiz.options.length > 2 && (
                 <IconAction label={`Retirer la réponse ${i + 1}`} danger onClick={() => setQuiz({ ...quiz, options: quiz.options.filter((_, j) => j !== i), answer: quiz.answer >= i && quiz.answer > 0 ? quiz.answer - 1 : quiz.answer })}>
@@ -241,7 +243,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
             </div>
           ))}
           {quiz.options.length < 4 && (
-            <button type="button" onClick={() => setQuiz({ ...quiz, options: [...quiz.options, ''] })} className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-white">
+            <button type="button" onClick={() => setQuiz({ ...quiz, options: [...quiz.options, ''] })} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-white">
               <Plus className="size-4" aria-hidden="true" />
               Une réponse
             </button>

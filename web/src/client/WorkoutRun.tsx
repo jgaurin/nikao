@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Dumbbell, Info, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Info, Link2, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
@@ -128,7 +128,7 @@ function Stepper({ label, value, step, unit, onChange, compact }: { label: strin
             className="display w-full min-w-0 rounded-lg bg-white py-1 text-center text-2xl focus:outline-none"
           />
         ) : (
-          <button type="button" aria-label={`${label} : ${text}. Appuie pour saisir une valeur`} onClick={() => setTyping(value === null ? '' : formatNumber(value))} className="display min-w-0 flex-1 truncate py-1 text-center text-[26px]">
+          <button type="button" aria-label={`${label} : ${text}. Appuie pour saisir une valeur`} onClick={() => setTyping(value === null ? '' : formatNumber(value))} className="display min-h-11 min-w-0 flex-1 truncate text-center text-[26px]">
             {text}
           </button>
         )}
@@ -208,13 +208,13 @@ function TempoPanel({ tempo }: { tempo: string }) {
   }
   const labels = ['descente', 'pause', 'montée', 'pause'];
   return (
-    <section aria-label={`Tempo ${tempo}`} className="flex items-center gap-2">
-      <span className="text-xs font-bold uppercase tracking-wide text-mute">Tempo</span>
-      <div className="grid flex-1 grid-cols-4 gap-1">
+    <section aria-label={`Tempo ${tempo}`} className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1.5">
+      <span className="col-span-2 text-xs font-bold uppercase tracking-wide text-mute">Tempo</span>
+      <div className="grid grid-cols-4 gap-1">
         {phases.map((seconds, i) => (
           <span key={i} title={labels[i]} className={cx('flex min-h-11 flex-col items-center justify-center rounded-[10px] transition', i === active ? 'bg-ink text-white' : 'bg-soft')}>
             <span className="display text-[20px]">{seconds}</span>
-            <span className={cx('text-[11px] font-semibold leading-tight', i === active ? 'text-white/80' : 'text-mute')}>{labels[i]}</span>
+            <span className={cx('text-[12px] font-semibold leading-tight', i === active ? 'text-white/80' : 'text-mute')}>{labels[i]}</span>
           </span>
         ))}
       </div>
@@ -590,6 +590,12 @@ export function WorkoutRun() {
     document.getElementById('seance-contenu')?.scrollTo({ top: 0 });
   };
 
+  const infoButton = (line: WorkoutLine) => (
+    <button type="button" onClick={() => openSheet({ name: line.name, exerciseId: line.exerciseId, note: item.note })} aria-label={`Fiche de l'exercice : ${line.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-line">
+      <Info className="size-5" aria-hidden="true" />
+    </button>
+  );
+
   const elapsed = done ? null : Math.max(0, (clock - new Date(local.startedAt).getTime()) / 1000);
   const progress = stepProgress(data, step);
   const stepComplete = progress.skipped || progress.done >= progress.total;
@@ -688,20 +694,25 @@ export function WorkoutRun() {
           </section>
         ) : (
           <section aria-label="Exercice en cours" className="flex flex-col gap-3">
-            {lines.length > 1 && <span className="self-start rounded-md bg-warmup px-2 py-0.5 text-xs font-extrabold text-white">Biset : enchaîne, puis récupère</span>}
-            {lines.map((line) => (
-              <div key={line.id} className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <h1 className="display min-w-0 flex-1 text-[30px] leading-none">{line.name}</h1>
-                  <button type="button" onClick={() => openSheet({ name: line.name, exerciseId: line.exerciseId, note: item.note })} aria-label={`Fiche de l'exercice : ${line.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-line">
-                    <Info className="size-5" aria-hidden="true" />
-                  </button>
+            {lines.length > 1 ? (
+              // Biset : le nom et la fiche de chaque exercice sont dans la série, juste au-dessus de ses réglages.
+              <h1 className="display flex items-center gap-2 text-[26px]">
+                <Link2 className="size-6 text-warmup" aria-hidden="true" />
+                {lines.length === 2 ? 'Biset' : 'Enchaînement'}
+              </h1>
+            ) : (
+              lines.map((line) => (
+                <div key={line.id} className="flex flex-col gap-2">
+                  <div className="flex items-center gap-2">
+                    <h1 className="display min-w-0 flex-1 text-[30px] leading-none">{line.name}</h1>
+                    {infoButton(line)}
+                  </div>
+                  {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
+                  <PlanLine item={item} line={line} home={homeData} block={step.block} />
+                  {!line.rows && line.tempo && <TempoPanel tempo={line.tempo} />}
                 </div>
-                {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
-                <PlanLine item={item} line={line} home={homeData} block={step.block} />
-                {!line.rows && line.tempo && <TempoPanel tempo={line.tempo} />}
-              </div>
-            ))}
+              ))
+            )}
             {item.note && (
               <p className="flex items-start gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm ring-1 ring-line">
                 <MessageSquareText className="mt-0.5 size-4 shrink-0 text-mute" aria-hidden="true" />
@@ -714,7 +725,6 @@ export function WorkoutRun() {
         {itemLog?.skipped && !step.circuit ? (
           <div className="flex flex-col items-start gap-2.5 rounded-2xl border border-line bg-white p-4">
             <span className="font-bold">Exercice passé</span>
-            <span className="text-sm text-mute">{homeData.coachFirstName} verra que tu ne l'as pas fait. Dis-lui pourquoi dans ton message de fin de séance.</span>
             <Button onClick={toggleSkip}>Finalement, je le fais</Button>
           </div>
         ) : step.block.format === 'amrap' ? (
@@ -787,8 +797,16 @@ export function WorkoutRun() {
                     const before = previousSets(line.exerciseId ? homeData.previous[line.exerciseId] : undefined, unit)?.sets[i];
                     return (
                       <div key={line.id} className="flex flex-col gap-2.5">
-                        {lines.length > 1 && <span className="text-sm font-bold">{line.name}</span>}
-                        {((line.rows && setPlanText(linePlanI)) || before) && (
+                        {lines.length > 1 && (
+                          <div className="flex items-center gap-2 border-t border-line pt-2.5">
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <strong className="truncate text-[16px]">{line.name}</strong>
+                              <span className="text-[13px] text-ink-2">{[setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) }), before && `avant ${before}`].filter(Boolean).join(' · ')}</span>
+                            </div>
+                            {infoButton(line)}
+                          </div>
+                        )}
+                        {lines.length === 1 && ((line.rows && setPlanText(linePlanI)) || before) && (
                           <div className="flex flex-col gap-0.5 rounded-xl bg-soft px-3 py-2 text-[14px]">
                             {line.rows && setPlanText(linePlanI) && (
                               <span>
@@ -802,7 +820,7 @@ export function WorkoutRun() {
                             )}
                           </div>
                         )}
-                        {line.rows && linePlanI.tempo && <TempoPanel key={`${line.id}-${i}`} tempo={linePlanI.tempo} />}
+                        {(line.rows || lines.length > 1) && linePlanI.tempo && <TempoPanel key={`${line.id}-${i}`} tempo={linePlanI.tempo} />}
                         {isCounted(linePlanI) ? (
                           <div className="grid grid-cols-2 gap-2.5">
                             <Stepper label={`Charge (${unit})`} value={shownLoad(shown.load)} step={loadStep(shownLoad(shown.load), unit)} onChange={(v) => setField(line, i, { load: v === null ? null : fromUnit(v, unit), reps: shown.reps })} />
@@ -817,10 +835,13 @@ export function WorkoutRun() {
 
                   {linesAt(i).some((l) => isCounted(setPlan(item, l, i))) && <RpePicker value={rpeOf(i)} onChange={(v) => update((draft) => linesAt(i).forEach((line) => void (entryOf(draft, item, line, i).rpe = v)))} />}
 
-                  <button type="button" onClick={() => validate(i)} className="flex min-h-[54px] items-center justify-center gap-2 rounded-xl bg-brand text-base font-extrabold text-on-brand active:brightness-90">
-                    <Check className="size-5" strokeWidth={3} aria-hidden="true" />
-                    {linesAt(i).some((l) => isCounted(setPlan(item, l, i))) ? `Valider la série ${i + 1}` : `Fait`}
-                  </button>
+                  {/* Toujours à l'écran, même quand la série est longue (biset, tempo). */}
+                  <div className="sticky -bottom-3.5 z-10 -mx-3 -mb-3 rounded-b-2xl bg-white px-3 pb-3 pt-1">
+                    <button type="button" onClick={() => validate(i)} className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-brand text-base font-extrabold text-on-brand active:brightness-90">
+                      <Check className="size-5" strokeWidth={3} aria-hidden="true" />
+                      {linesAt(i).some((l) => isCounted(setPlan(item, l, i))) ? `Valider la série ${i + 1}` : `Fait`}
+                    </button>
+                  </div>
                 </div>
               );
             })}

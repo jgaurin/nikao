@@ -330,7 +330,7 @@ function SetsTable({ item, line, unit }: { item: WorkoutItem; line: WorkoutLine;
   const hasLoad = plans.some((p) => p.load || p.pctRm);
   const hasRpe = plans.some((p) => p.rpe || p.rir);
   const cols = `56px 1fr${hasLoad ? ' 1fr' : ''}${hasRpe ? ' 1fr' : ''}`;
-  const head = 'text-[11px] font-bold uppercase tracking-wide text-mute';
+  const head = 'text-[12px] font-bold uppercase tracking-wide text-mute';
   return (
     <div className="grid items-center gap-x-2 gap-y-2 text-[15px] tabular-nums" style={{ gridTemplateColumns: cols }}>
       <span className={head}>Série</span>

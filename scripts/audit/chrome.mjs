@@ -15,6 +15,15 @@ export const env = (key) => {
   return line ? line.slice(key.length + 1).trim() : '';
 };
 
+const SESSIONS = path.join(tmpdir(), 'niikao-audit-sessions.json');
+const sessions = () => {
+  try {
+    return JSON.parse(readFileSync(SESSIONS, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+
 export const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
 export const SMALL_PHONE = { width: 360, height: 640, deviceScaleFactor: 2, mobile: true };
 export const PC = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
@@ -83,15 +92,24 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
     );
   const login = async (email, password) => {
     await send('Network.clearBrowserCookies');
+    // La session est gardée d'un audit à l'autre : le serveur limite (à raison) les connexions répétées.
+    const kept = sessions()[`${base} ${email}`];
+    if (kept) {
+      await send('Network.setCookie', { ...kept, url: base });
+      await go('/espace', 900);
+      if ((await api('GET', '/auth/state')).body?.user?.email === email) return;
+    }
     await go('/connexion', 1200);
     const r = await api('POST', '/auth/login', { email, password });
     if (r.status !== 200) throw new Error(`connexion ${email} : ${r.status}`);
+    const sid = (await send('Network.getCookies', { urls: [base] })).result.cookies.find((k) => k.name === 'sid');
+    if (sid) writeFileSync(SESSIONS, JSON.stringify({ ...sessions(), [`${base} ${email}`]: { name: 'sid', value: sid.value, httpOnly: true, path: '/' } }));
   };
   /** Clique le premier élément visible dont le texte (ou le nom accessible) contient `text`. */
   const click = async (text, selector = 'button, a, [role=button], [role=tab], label') => {
     const ok = await ev(
       (t, s) => {
-        const el = [...document.querySelectorAll(s)].find((e) => e.offsetParent !== null && ((e.innerText ?? '').trim().includes(t) || (e.getAttribute('aria-label') ?? '').includes(t)));
+        const el = [...document.querySelectorAll(s)].find((e) => e.offsetParent !== null && ((e.innerText ?? '').trim().toLowerCase().includes(t.toLowerCase()) || (e.getAttribute('aria-label') ?? '').includes(t)));
         if (!el) return false;
         el.scrollIntoView({ block: 'center' });
         el.click();
@@ -130,10 +148,11 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
 
 /** Mesures d'un écran : ce qui déborde, ce qui est trop petit à toucher, ce qui n'a pas de nom, ce qui est illisible. */
 export function measure(minTarget) {
+  const modal = document.querySelector('dialog[open]');
   const visible = (e) => {
     const r = e.getBoundingClientRect();
     const s = getComputedStyle(e);
-    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[aria-hidden=true]') && !e.closest('.sr-only');
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[aria-hidden=true]') && !e.closest('.sr-only') && (!modal || modal.contains(e));
   };
   const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
   const out = [];

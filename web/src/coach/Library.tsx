@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Copy, Layers, LogOut, Pencil, Plus, Search, Trash2, Undo2, UserPlus } from 'lucide-react';
+import { Archive, Copy, Layers, LogOut, Pencil, Play, Plus, Search, Trash2, Undo2, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { ExerciseDto, ProgramSummary } from '../../../shared/api.ts';
@@ -196,7 +196,6 @@ export function Exercises() {
     <>
       <PageTitle
         title="Exercices"
-        subtitle="Ta bibliothèque. Elle se complète toute seule : un exercice écrit dans une séance s'y ajoute."
         actions={
           <Button variant="primary" onClick={() => openModal(null)}>
             <Plus className="size-4" aria-hidden="true" />
@@ -218,6 +217,7 @@ export function Exercises() {
             </label>
             <Pills
               label="Filtrer par groupe"
+              scroll
               value={category}
               onChange={setCategory}
               options={[{ value: 'all', label: `Tous · ${all.length - archivedCount}` }, ...categories.map((c) => ({ value: c, label: c })), ...(archivedCount ? [{ value: 'archived', label: `Archivés · ${archivedCount}` }] : [])]}
@@ -235,23 +235,22 @@ export function Exercises() {
                   <Badge>{e.category || 'Non classé'}</Badge>
                 </span>
                 {e.videoUrl ? (
-                  <a href={e.videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${e.name}`} className="shrink-0 rounded px-1 text-sm font-semibold text-brand-dark underline-offset-2 hover:underline max-sm:hidden">
-                    Vidéo
+                  <a href={e.videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${e.name}`} title="Voir la vidéo" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft max-sm:hidden">
+                    <Play className="size-4" aria-hidden="true" />
                   </a>
                 ) : (
                   <span className="size-9 shrink-0 max-sm:hidden" />
                 )}
-                <button type="button" onClick={() => openModal(e)} aria-label={`Modifier ${e.name}`} title="Modifier" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft">
+                <button type="button" onClick={() => openModal(e)} aria-label={`Modifier ${e.name}`} title="Modifier" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft lg:size-9">
                   <Pencil className="size-4" aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => archive.mutate(e)} aria-label={e.archived ? `Remettre ${e.name} dans la bibliothèque` : `Archiver ${e.name}`} title={e.archived ? 'Remettre dans la bibliothèque' : 'Archiver (ne sera plus proposé)'} className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft">
+                <button type="button" onClick={() => archive.mutate(e)} aria-label={e.archived ? `Remettre ${e.name} dans la bibliothèque` : `Archiver ${e.name}`} title={e.archived ? 'Remettre dans la bibliothèque' : 'Archiver (ne sera plus proposé)'} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft lg:size-9">
                   {e.archived ? <Undo2 className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
                 </button>
               </div>
             ))}
             {rows.length === 0 && <p className="px-4 py-8 text-center text-mute">Aucun exercice ne correspond.</p>}
           </Card>
-          <p className="text-[13px] text-mute">Archiver un exercice le retire des suggestions sans rien effacer : les séances et les statistiques qui l'utilisent restent intactes.</p>
         </>
       )}
       <ExerciseModal exercise={editing} open={open} onClose={() => setOpen(false)} />

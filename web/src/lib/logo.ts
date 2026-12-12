@@ -56,11 +56,13 @@ const hex = (r: number, g: number, b: number) => `#${[r, g, b].map((v) => Math.r
 
 /** Les couleurs vives les plus présentes (les gris, noirs et blancs ne font pas une couleur de marque). */
 function mainColors(data: Uint8ClampedArray): string[] {
+  let total = 0;
   const bins = new Map<number, { n: number; r: number; g: number; b: number }>();
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 200) continue;
     const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-    if (Math.max(r, g, b) - Math.min(r, g, b) < 60) continue;
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 40) continue;
+    total++;
     const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
     const bin = bins.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
     bin.n++;
@@ -71,6 +73,8 @@ function mainColors(data: Uint8ClampedArray): string[] {
   }
   const out: { r: number; g: number; b: number }[] = [];
   for (const bin of [...bins.values()].sort((a, b) => b.n - a.n)) {
+    // Moins de 4 % du dessin : un bord adouci, pas une couleur du logo.
+    if (bin.n < total * 0.04) break;
     const c = { r: bin.r / bin.n, g: bin.g / bin.n, b: bin.b / bin.n };
     if (out.every((o) => Math.abs(o.r - c.r) + Math.abs(o.g - c.g) + Math.abs(o.b - c.b) > 110)) out.push(c);
     if (out.length === 3) break;

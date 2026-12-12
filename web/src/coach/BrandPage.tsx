@@ -24,7 +24,7 @@ export function BrandPage() {
   const query = useQuery(brandQuery);
   return (
     <>
-      <PageTitle title="Ma marque" subtitle="L'app de tes clients, à tes couleurs." />
+      <PageTitle title="Ma marque" />
       {query.isPending ? <Spinner /> : query.isError ? <ErrorNote error={query.error} retry={() => query.refetch()} /> : <Editor saved={query.data} />}
     </>
   );
@@ -166,8 +166,8 @@ function Editor({ saved }: { saved: Brand }) {
         {save.isError && <ErrorNote error={save.error} />}
       </Card>
 
-      <aside aria-label="Aperçu" className="flex flex-col items-center gap-3 lg:sticky lg:top-6">
-        <div role="group" aria-label="Écran de l'aperçu" className="flex rounded-full bg-soft p-1">
+      <aside aria-label="Aperçu" className="z-10 flex flex-col items-center gap-3 max-lg:sticky max-lg:top-0 max-lg:order-first max-lg:-mx-4 max-lg:border-b max-lg:border-line max-lg:bg-soft max-lg:pt-3 lg:sticky lg:top-6">
+        <div role="group" aria-label="Écran de l'aperçu" className="flex rounded-full bg-soft p-1 max-lg:hidden">
           {(['accueil', 'seance'] as const).map((s) => (
             <button key={s} type="button" aria-pressed={screen === s} onClick={() => setScreen(s)} className={cx('min-h-11 rounded-full px-4 text-[14px] font-bold lg:min-h-9', screen === s ? 'bg-white shadow-sm' : 'text-mute')}>
               {s === 'accueil' ? 'Accueil' : 'Séance'}
@@ -177,7 +177,7 @@ function Editor({ saved }: { saved: Brand }) {
         <PhonePreview brand={shown} screen={screen} />
       </aside>
 
-      <div className="fixed inset-x-0 bottom-[68px] z-20 flex items-center justify-end gap-2 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur lg:static lg:col-span-2 lg:border-0 lg:bg-transparent lg:p-0">
+      <div className="fixed inset-x-0 bottom-[68px] z-20 flex items-center justify-end gap-2 border-t border-line bg-white px-4 py-2.5 lg:static lg:border-0 lg:bg-transparent lg:p-0">
         {custom && (
           <Button
             onClick={() => {
@@ -202,7 +202,7 @@ function PhonePreview({ brand, screen }: { brand: Brand; screen: 'accueil' | 'se
   const coach = useUser();
   const scope = brandScope(brand);
   return (
-    <div aria-hidden="true" data-apercu className="w-[300px] select-none rounded-[40px] bg-ink p-2.5 shadow-xl">
+    <div aria-hidden="true" data-apercu className="w-[300px] select-none rounded-[40px] bg-ink p-2.5 shadow-xl max-lg:h-[232px] max-lg:overflow-hidden max-lg:rounded-b-none max-lg:pb-0 max-lg:shadow-none max-lg:[zoom:.86]">
       <div {...scope} className="relative flex h-[580px] flex-col overflow-hidden rounded-[31px] bg-paper text-ink">
         {screen === 'accueil' ? (
           <>

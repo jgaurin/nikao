@@ -252,7 +252,7 @@ function ProgramCard({ client }: { client: ClientDetail }) {
           <ul className="divide-y divide-line">
             {client.pastPrograms.map((p) => (
               <li key={p.id}>
-                <Link to={`/coach/programmes/${p.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-brand-dark">
+                <Link to={`/coach/programmes/${p.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5 hover:text-brand-dark">
                   <span className="font-semibold">{p.title}</span>
                   <span className="flex items-center gap-2 text-[13px] text-mute">
                     {p.weeksCount} semaines{p.startDate ? ` · dès le ${formatDate(p.startDate)}` : ''}
@@ -461,7 +461,7 @@ export function ClientOverview() {
           <div className="flex items-center justify-between gap-3">
             <SectionTitle>Dernières séances</SectionTitle>
             {(logs.data?.length ?? 0) > 5 && (
-              <Link to="seances" className="text-sm font-semibold text-brand-dark hover:underline">
+              <Link to="seances" className="-my-2 inline-flex min-h-11 items-center px-1 text-[15px] font-bold text-brand-dark hover:underline">
                 Tout voir
               </Link>
             )}

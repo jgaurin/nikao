@@ -23,7 +23,7 @@ const SIZES: Record<Size, string> = {
 };
 
 export const buttonClass = (variant: Variant = 'outline', size: Size = 'md', extra?: string): string =>
-  cx('inline-flex items-center justify-center font-semibold transition select-none disabled:opacity-50 disabled:pointer-events-none', VARIANTS[variant], SIZES[size], extra);
+  cx('inline-flex items-center justify-center font-semibold transition select-none [&>svg]:shrink-0 disabled:opacity-50 disabled:pointer-events-none', VARIANTS[variant], SIZES[size], extra);
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; busy?: boolean };
 
@@ -60,12 +60,12 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
 
 export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <h1 className="display text-[40px] sm:text-[46px]">{title}</h1>
-        {subtitle && <p className="text-mute">{subtitle}</p>}
+    <header className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="display min-w-0 text-[36px] sm:text-[46px]">{title}</h1>
+        {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2.5">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2.5">{actions}</div>}
+      {subtitle && <p className="text-mute">{subtitle}</p>}
     </header>
   );
 }
@@ -158,8 +158,8 @@ export const Select = ({ className, children, ...rest }: SelectHTMLAttributes<HT
 
 export function Checkbox({ label, hint, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode; hint?: ReactNode }) {
   return (
-    <label className={cx('flex cursor-pointer items-start gap-2.5', className)}>
-      <input type="checkbox" className="mt-0.5 size-[18px] shrink-0 accent-brand" {...rest} />
+    <label className={cx('flex min-h-11 cursor-pointer gap-2.5 lg:min-h-9', hint ? 'items-start py-1' : 'items-center', className)}>
+      <input type="checkbox" className={cx('size-5 shrink-0 accent-brand', hint ? 'mt-px' : '')} {...rest} />
       <span className="flex flex-col gap-0.5">
         <span className="text-sm font-semibold">{label}</span>
         {hint && <span className="text-[13px] text-mute">{hint}</span>}
@@ -169,16 +169,16 @@ export function Checkbox({ label, hint, className, ...rest }: InputHTMLAttribute
 }
 
 /** Onglets en « pilules » : un seul choix actif. */
-export function Pills<T extends string>({ label, options, value, onChange, className }: { label: string; options: { value: T; label: ReactNode }[]; value: T; onChange: (value: T) => void; className?: string }) {
+export function Pills<T extends string>({ label, options, value, onChange, className, scroll }: { label: string; options: { value: T; label: ReactNode }[]; value: T; onChange: (value: T) => void; className?: string; /** Téléphone : une seule ligne qui défile. */ scroll?: boolean }) {
   return (
-    <div role="group" aria-label={label} className={cx('flex flex-wrap gap-2', className)}>
+    <div role="group" aria-label={label} className={cx('flex gap-2', scroll ? 'max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] sm:flex-wrap' : 'flex-wrap', className)}>
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-11 rounded-full border px-3.5 text-[14px] lg:min-h-9 lg:text-[13px] font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
+          className={cx('min-h-11 shrink-0 rounded-full border px-3.5 text-[14px] lg:min-h-9 lg:text-[13px] font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
         >
           {o.label}
         </button>
@@ -352,7 +352,7 @@ export function ActionMenu({ label = "Plus d'actions", actions, className, trigg
   return (
     <div ref={root} className={cx('relative', className)}>
       {trigger ? (
-        <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={triggerClass ?? buttonClass('outline', 'md')}>
+        <button type="button" aria-label={typeof trigger === 'string' ? undefined : label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={triggerClass ?? buttonClass('outline', 'md')}>
           {trigger}
         </button>
       ) : (

@@ -533,6 +533,8 @@ export function ProgramEditor() {
     }
   };
 
+  const addWorkout = () => action.mutate(async () => void (await api(`/coach/weeks/${week.id}/workouts`, { body: {} }), setSlot(week.workouts.length + 1)));
+
   const saveTitle = () => {
     const next = (title ?? '').trim();
     setTitle(null);
@@ -614,9 +616,7 @@ export function ProgramEditor() {
             {program.clientName ? program.clientName.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() : <Layers className="size-4" aria-hidden="true" />}
           </Link>
           <div className="flex min-w-0 flex-1 flex-col">
-            <Link to={back} className="truncate text-[13px] text-mute hover:text-ink">
-              {program.clientName ?? 'Modèle'}
-            </Link>
+            <span className="truncate px-0 text-[13px] text-mute">{program.clientName ?? 'Modèle'}</span>
             <label className="min-w-0">
               <span className="sr-only">Nom du programme</span>
               <input
@@ -625,20 +625,20 @@ export function ProgramEditor() {
                 onBlur={saveTitle}
                 onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                 maxLength={120}
-                className="display -ml-1 w-full rounded-md border border-transparent bg-transparent px-1 text-[22px] hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
+                className="display -ml-1 h-11 w-full rounded-md border border-transparent bg-transparent px-1 text-[22px] lg:h-8 hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
               />
             </label>
           </div>
         </div>
         {/* Dupliquer tout le programme : pour d'autres clients, ou comme modèle. */}
         <div className="flex gap-2 border-b border-line px-4 py-3">
-          <Button variant={isTemplate ? 'primary' : 'outline'} onClick={() => void openGive()} className="flex-1 whitespace-nowrap">
+          <Button variant={isTemplate ? 'primary' : 'outline'} onClick={() => void openGive()} className="min-w-0 flex-1 whitespace-nowrap px-2">
             <UserPlus className="size-4" aria-hidden="true" />
             {isTemplate ? 'Donner à un client' : 'Donner'}
           </Button>
           {!isTemplate && (
             <>
-              <Button onClick={() => setTemplateName(program.title)} title="Enregistrer comme modèle" className="flex-1 whitespace-nowrap">
+              <Button onClick={() => setTemplateName(program.title)} title="Enregistrer comme modèle" className="min-w-0 flex-1 whitespace-nowrap px-2">
                 <Layers className="size-4" aria-hidden="true" />
                 Modèle
               </Button>
@@ -698,7 +698,21 @@ export function ProgramEditor() {
               )}
             </div>
           </div>
-          <div role="tablist" aria-label="Séances" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] lg:flex-col">
+          {/* Téléphone : des numéros, comme chez le client ; la séance ouverte est juste en dessous. */}
+          <div role="group" aria-label="Choisir la séance" className="grid grid-cols-5 gap-1.5 lg:hidden">
+            {week.workouts.map((w) => (
+              <button key={w.id} type="button" aria-pressed={w.id === workout.id} aria-label={`Séance ${w.position}${w.logStatus === 'done' ? ', faite' : filled(w) ? '' : ', vide'}`} onClick={() => setSlot(w.position)} className={cx('relative flex h-11 items-center justify-center rounded-[10px] text-[15px] font-bold', w.id === workout.id ? 'bg-brand text-on-brand' : w.logStatus === 'done' ? 'bg-ok-soft text-ok' : filled(w) ? 'bg-soft' : 'border border-dashed border-line-2 text-mute')}>
+                {w.position}
+                {w.logStatus === 'done' && <Check className="absolute right-1 top-1 size-3.5" strokeWidth={3} aria-hidden="true" />}
+              </button>
+            ))}
+            {week.workouts.length < 14 && (
+              <button type="button" onClick={addWorkout} aria-label="Ajouter une séance" className="flex h-11 items-center justify-center rounded-[10px] border border-dashed border-line-2 text-mute">
+                <Plus className="size-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <div role="tablist" aria-label="Séances" className="flex flex-col gap-1.5">
             {week.workouts.map((w) => {
               const on = w.id === workout.id;
               const count = drafts[w.id] ? countItems(drafts[w.id].content) : w.itemCount;
@@ -707,11 +721,11 @@ export function ProgramEditor() {
                   {w.logStatus === 'done' ? <Check className="size-4" strokeWidth={3} /> : w.position}
                 </span>
               );
-              const detail = <span className="truncate text-[12px] text-mute">{w.logStatus === 'done' ? 'faite' : w.logStatus === 'in_progress' ? 'en cours' : count ? `${count} exercice${count > 1 ? 's' : ''}` : 'vide'}</span>;
+              const status = w.logStatus === 'done' ? 'faite' : w.logStatus === 'in_progress' ? 'en cours' : count ? `${count} exercice${count > 1 ? 's' : ''}` : 'vide';
               // La séance ouverte : son nom se modifie ici même.
               if (on) {
                 return (
-                  <div key={w.id} role="tab" aria-selected className="flex min-w-[170px] shrink-0 items-center gap-2.5 rounded-xl bg-soft px-2.5 py-1.5 ring-1 ring-line-2 lg:min-w-0">
+                  <div key={w.id} role="tab" aria-selected className="flex min-w-0 items-center gap-2.5 rounded-xl bg-soft px-2.5 py-1.5 ring-1 ring-line-2">
                     {circle}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <input
@@ -720,9 +734,9 @@ export function ProgramEditor() {
                         placeholder={`Séance ${w.position}`}
                         aria-label="Nom de la séance"
                         maxLength={80}
-                        className="-mx-1 w-full rounded-md border border-transparent bg-transparent px-1 py-0.5 text-[14px] font-semibold placeholder:text-ink hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none focus:placeholder:text-mute"
+                        className="-mx-1 h-11 w-full rounded-md border border-transparent bg-transparent px-1 text-[15px] font-semibold lg:h-8 lg:text-[14px] placeholder:text-ink hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none focus:placeholder:text-mute"
                       />
-                      {detail}
+                      <span className="truncate text-[12px] text-mute max-lg:hidden">{status}</span>
                     </span>
                     {filled(workout) && (
                       <button type="button" onClick={() => setCopyingSession(true)} aria-label={`Copier la séance ${w.position}`} title="Copier la séance vers…" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-white lg:size-9">
@@ -738,21 +752,21 @@ export function ProgramEditor() {
                 );
               }
               return (
-                <button key={w.id} type="button" role="tab" aria-selected={false} onClick={() => setSlot(w.position)} className="flex min-w-[150px] shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-paper lg:min-w-0">
+                <button key={w.id} type="button" role="tab" aria-selected={false} onClick={() => setSlot(w.position)} className="flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-paper max-lg:hidden">
                   {circle}
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-[14px] font-semibold">{sessionName(w)}</span>
-                    {detail}
+                    <span className="truncate text-[12px] text-mute">{status}</span>
                   </span>
                 </button>
               );
             })}
             {week.workouts.length < 14 && (
-              <button type="button" onClick={() => action.mutate(async () => void (await api(`/coach/weeks/${week.id}/workouts`, { body: {} }), setSlot(week.workouts.length + 1)))} className="flex shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-mute hover:bg-paper hover:text-ink">
+              <button type="button" onClick={addWorkout} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-mute hover:bg-paper hover:text-ink max-lg:hidden">
                 <span className="flex size-7 items-center justify-center rounded-full border border-dashed border-line-2">
                   <Plus className="size-4" aria-hidden="true" />
                 </span>
-                <span className="max-lg:sr-only">Ajouter une séance</span>
+                Ajouter une séance
               </button>
             )}
           </div>
@@ -787,7 +801,7 @@ export function ProgramEditor() {
 
         <div className="mx-auto flex w-full max-w-[960px] flex-col gap-4 px-4 pt-5 pb-28 sm:px-8 lg:pb-12">
           {/* Pas de bande en haut : juste le bouton Importer (et l'enregistrement en cours, s'il y en a un). */}
-          <div className="-mb-1 flex min-h-9 items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2 empty:hidden">
             <SaveBadge state={state} onRetry={() => void retry()} />
             {workout.logStatus === null && (
               <Button size="sm" onClick={() => setImporting(true)} title="Importer une séance entière ou un morceau">
@@ -797,8 +811,8 @@ export function ProgramEditor() {
             )}
           </div>
           {workout.logStatus && (
-            <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">
-              {workout.logStatus === 'done' ? `${clientFirstName} a déjà fait cette séance. Tu peux la modifier, mais ce qu'il a fait reste noté avec la prescription de ce jour-là.` : `${clientFirstName} a commencé cette séance : évite de la bouleverser maintenant.`}
+            <p className="rounded-xl bg-rest-soft px-3.5 py-2.5 text-[14px] font-semibold text-rest-dark">
+              {workout.logStatus === 'done' ? `Déjà faite par ${clientFirstName} : tes changements ne touchent pas ce qui est noté.` : `${clientFirstName} est en train de la faire.`}
             </p>
           )}
           {draft?.error && <ErrorNote error={new Error(draft.error)} retry={() => void retry()} />}

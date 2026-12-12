@@ -6,7 +6,7 @@ import type { MyHome, MyWorkout, PreviousPerf } from '../../../shared/api.ts';
 import { formatDayMonth } from '../../../shared/dates.ts';
 import { emptySet, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatLoad, formatNumber, fromUnit, parseLoad, parseLoadKg, parsePct, prettyDuration, roundLoad, toUnit, type LoadUnit } from '../../../shared/parse.ts';
-import { FORMAT_HINTS, FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, namedLines, plannedRounds, type BlockKind, type SetPlan, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { FORMAT_HINTS, FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, namedLines, plannedRounds, setPlan, type BlockKind, type SetPlan, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
 import { cx } from '../lib/format.ts';
 import { removeLocal, syncNow, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
@@ -142,6 +142,10 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
                   <input type="checkbox" checked={set.done} onChange={(e) => change(item, line, i, { done: e.target.checked })} className="size-5 accent-[var(--color-ink)]" />
                   {isCircuit(block) ? 'Tour' : 'Série'} {i + 1}
                 </label>
+                {!setPlan(item, line, i).reps.trim() && set.reps === null ? (
+                  <span className="col-span-2 text-right text-[14px] text-mute">{prettyDuration(setPlan(item, line, i).time)}</span>
+                ) : (
+                <>
                 <label className="flex items-center gap-1.5">
                   <input
                     inputMode="decimal"
@@ -172,6 +176,8 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
                   />
                   <span className="text-sm text-mute">rép.</span>
                 </label>
+                </>
+                )}
               </div>
             ))}
           </Card>

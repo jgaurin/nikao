@@ -158,7 +158,7 @@ export function LineChart({ points, unit, title, columns, height = 170 }: ChartP
               i === last || i === shown ? <circle key={p.label} cx={x(i)} cy={y(p.value)} r={i === shown ? 5.5 : 4.5} fill={SERIES} stroke="#ffffff" strokeWidth={2} /> : null,
             )}
             {shown === null && (
-              <text x={Math.min(x(last), width - PAD.right)} y={y(points[last].value) - 11} textAnchor="end" fontSize={12} fontWeight={700} fill={INK}>
+              <text x={Math.min(x(last), width - PAD.right)} y={y(points[last].value) + (last > 0 && points[last - 1].value > points[last].value ? 20 : -11)} textAnchor="end" fontSize={12} fontWeight={700} fill={INK}>
                 {formatNumber(points[last].value)} {unit}
               </text>
             )}

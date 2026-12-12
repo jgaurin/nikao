@@ -120,7 +120,7 @@ const newQuestion = (type: QuestionType): Question => ({ id: uid(), label: '', h
 /** Petit bouton à icône, avec son nom en infobulle et pour les lecteurs d'écran. */
 function IconButton({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cx('flex size-10 items-center justify-center rounded-lg text-ink-2 hover:bg-soft disabled:opacity-30', danger && 'hover:text-danger')}>
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className={cx('flex size-11 items-center justify-center rounded-lg text-ink lg:size-9-2 hover:bg-soft disabled:opacity-30', danger && 'hover:text-danger')}>
       {children}
     </button>
   );
@@ -208,7 +208,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
                 </span>
               ))}
               {q.options.length < 30 && (
-                <button type="button" onClick={() => onChange({ options: [...q.options, ''] })} className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-soft">
+                <button type="button" onClick={() => onChange({ options: [...q.options, ''] })} className="inline-flex min-h-11 items-center gap-1.5 self-start lg:min-h-9 rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-soft">
                   <Plus className="size-4" aria-hidden="true" />
                   Ajouter une réponse
                 </button>
@@ -522,7 +522,7 @@ export function FormEditor() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <label className="min-w-0 flex-1">
           <span className="sr-only">Nom du formulaire</span>
-          <input value={draft.name} onChange={(e) => patch({ name: e.target.value })} maxLength={120} placeholder="Nom du formulaire" className="display -ml-1 w-full max-w-2xl rounded-lg border border-transparent bg-transparent px-1 text-[32px] hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none sm:text-[44px]" />
+          <input value={draft.name} onChange={(e) => patch({ name: e.target.value })} maxLength={120} placeholder="Nom du formulaire" className="display -ml-1 min-h-11 w-full max-w-2xl rounded-lg border border-transparent bg-transparent px-1 text-[32px] hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none sm:text-[44px]" />
         </label>
         <div className="flex items-center gap-2.5 pt-2">
           {state === 'error' ? (
@@ -565,7 +565,7 @@ export function FormEditor() {
               <div className="flex items-center gap-2">
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">Titre de la partie {si + 1}</span>
-                  <input value={section.title} onChange={(e) => setSchema((s) => void (s.sections[si].title = e.target.value))} maxLength={120} placeholder={`Partie ${si + 1} : donne-lui un titre`} className="display -ml-1 w-full rounded-lg border border-transparent bg-transparent px-1 text-[24px] placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none" />
+                  <input value={section.title} onChange={(e) => setSchema((s) => void (s.sections[si].title = e.target.value))} maxLength={120} placeholder={`Partie ${si + 1} : donne-lui un titre`} className="display -ml-1 h-11 w-full rounded-lg border border-transparent bg-transparent px-1 text-[24px] placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none" />
                 </label>
                 <span className="flex shrink-0 items-center">
                   <IconButton label={`Monter la partie ${si + 1}`} disabled={si === 0} onClick={() => moveSection(si, -1)}>

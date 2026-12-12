@@ -2,12 +2,18 @@
 // Usage : node scripts/audit/ecrans.mjs <dossier de sortie> [client|coach|tout]
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { PC, PHONE, SMALL_PHONE, env, measure, open } from './chrome.mjs';
+import { PC, PHONE, SMALL_PHONE, env, measure, open, sleep } from './chrome.mjs';
 
 const out = path.resolve(process.argv[2] ?? 'audit');
 const side = process.argv[3] ?? 'tout';
 const c = await open({ out });
 const report = [];
+// MARQUE=couleur,titres,fond : l'audit se fait avec cette marque (remise à zéro à la fin).
+const brand = process.env.MARQUE?.split(',');
+const setBrand = async (b) => {
+  await c.login(env('DEMO_COACH_EMAIL'), env('DEMO_PASSWORD'));
+  await c.api('PUT', '/coach/brand', b);
+};
 
 async function screen(name, size, min) {
   const m = await c.ev(measure, min);
@@ -16,6 +22,7 @@ async function screen(name, size, min) {
 }
 
 try {
+  if (brand) await setBrand({ name: 'Martins Coaching', color: brand[0], titles: brand[1], background: brand[2] });
   if (side !== 'coach') {
     for (const [suffix, size] of [['', PHONE], ['-petit', SMALL_PHONE]]) {
       await c.size(size);
@@ -47,6 +54,25 @@ try {
       await c.go('/accueil');
       await c.ev(() => window.scrollTo(0, 900));
       await screen('client-accueil-bas', size, 44);
+      // Les fenêtres et les états ouverts.
+      const states = [
+        ['client-f-decaler', '/accueil', async () => c.click('Décaler')],
+        ['client-f-fiche', '/programme', async () => c.click('Fiche de l')],
+        ['client-f-exercice-ouvert', '/programme', async () => c.click('récup', 'main button[aria-expanded]')],
+        ['client-f-corriger', `/programme?seance=${done?.id}`, async () => c.click('Corriger')],
+        ['client-f-record', '/progres', async () => c.click('≈', 'main button[aria-expanded]')],
+        ['client-f-calcul', '/apprendre/calcul-1rm', async () => undefined],
+        ['client-f-seance-corps', `/seance/${todo.id}/go`, async () => c.click('Corps de séance')],
+        ['client-f-seance-detail', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Exercice suivant'), await c.click('Exercice suivant'))],
+        ['client-f-seance-biset', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Exercice suivant'), await c.click('Exercice suivant'), await c.click('Exercice suivant'))],
+        ['client-f-seance-circuit', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Exercice suivant'), await c.click('Exercice suivant'), await c.click('Exercice suivant'), await c.click('suivant', 'footer button'))],
+      ];
+      for (const [name, url, act] of states) {
+        await c.go(url);
+        if ((await act()) === false) report.push({ name, words: 0, problems: ['état introuvable'] });
+        await sleep(400);
+        await screen(name, size, 44);
+      }
     }
   }
   if (side !== 'client') {
@@ -75,11 +101,33 @@ try {
         await c.go(url, 2200);
         await screen(name + suffix, size, min);
       }
+      const prog = `/coach/programmes/${jorian.program.id}`;
+      const states = [
+        ['coach-f-nouveau-client', '/coach', async () => c.click('Nouveau client')],
+        ['coach-f-nouveau-programme', `/coach/clients/${jorian.id}`, async () => c.click('Nouveau programme')],
+        ['coach-f-donner', prog, async () => c.click('Donner')],
+        ['coach-f-modele', prog, async () => c.click('Modèle', 'aside button')],
+        ['coach-f-copier-seance', prog, async () => c.click('Copier la séance')],
+        ['coach-f-copier-semaine', prog, async () => c.click('Copier cette semaine')],
+        ['coach-f-exercice', prog, async () => c.click('', 'section[aria-label="Corps de séance"] [role=button]')],
+        ['coach-f-bloc', prog, async () => c.click('Corps de séance', 'section[aria-label="Corps de séance"] button')],
+        ['coach-f-ajouter', prog, async () => c.click('Ajouter un exercice')],
+        ['coach-f-lecon', '/coach/apprendre', async () => c.click('Lire un tempo')],
+        ['coach-f-defi', '/coach/apprendre', async () => (await c.click('Défis'), await c.click('Nouveau défi'))],
+        ['coach-f-exo', '/coach/exercices', async () => c.click('Modifier')],
+      ];
+      for (const [name, url, act] of states) {
+        await c.go(url, 2200);
+        if ((await act()) === false) report.push({ name: name + suffix, words: 0, problems: ['état introuvable'] });
+        await sleep(600);
+        await screen(name + suffix, size, min);
+      }
     }
   }
 } catch (err) {
   console.log('ÉCHEC', err.stack);
 } finally {
+  if (brand) await setBrand({}).catch(() => undefined);
   const total = report.reduce((n, r) => n + r.problems.length, 0);
   for (const r of report) console.log(`${r.problems.length ? '✗' : '✓'} ${r.name} (${r.words} mots)${r.problems.length ? '\n    ' + [...new Set(r.problems)].slice(0, 8).join('\n    ') : ''}`);
   console.log(`\n${report.length} écrans, ${total} problèmes, erreurs : ${JSON.stringify([...new Set(c.errors)])}`);

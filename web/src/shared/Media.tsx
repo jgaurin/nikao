@@ -152,7 +152,7 @@ export function PhotoPicker({ current, value, onChange, name }: { current: { ima
             />
           </label>
           {shown.length > 0 && (
-            <button type="button" onClick={() => onChange(had ? 'remove' : null)} className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-2 hover:bg-soft hover:text-danger">
+            <button type="button" onClick={() => onChange(had ? 'remove' : null)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink-2 hover:bg-soft hover:text-danger">
               <Trash2 className="size-4" aria-hidden="true" />
               Retirer
             </button>
