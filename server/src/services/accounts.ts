@@ -1,9 +1,9 @@
 import { brandOf } from './brand.ts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { UserDto } from '../../../shared/api.ts';
-import { todayIso, weekKey, isoWeekday } from '../../../shared/dates.ts';
+import { daysBetween, todayIso, weekKey, isoWeekday } from '../../../shared/dates.ts';
 import { db, type DbOrTx } from '../db/client.ts';
-import { clients, exercises, formAssignments, formTemplates, users } from '../db/schema.ts';
+import { clients, exercises, formAssignments, formTemplates, users, workoutLogs } from '../db/schema.ts';
 import { hashPassword, type AuthUser } from '../lib/auth.ts';
 import { conflict } from '../lib/errors.ts';
 import { bankIdFor } from '../../../shared/bank.ts';
@@ -84,6 +84,19 @@ export async function assignAutomaticForms(tx: DbOrTx, coachId: string, clientId
     .where(and(eq(formTemplates.coachId, coachId), eq(formTemplates.autoAssign, mode), isNull(formTemplates.archivedAt)));
   if (!templates.length) return;
   const today = todayIso();
+  if (mode === 'weekly') {
+    // Pas de bilan de semaine à quelqu'un qui vient d'arriver et n'a encore rien fait.
+    const [client] = await tx.select({ createdAt: clients.createdAt }).from(clients).where(eq(clients.userId, clientId));
+    const recent = client ? daysBetween(todayIso(client.createdAt), today) < 5 : false;
+    if (recent) {
+      const [done] = await tx
+        .select({ id: workoutLogs.id })
+        .from(workoutLogs)
+        .where(and(eq(workoutLogs.clientId, clientId), eq(workoutLogs.status, 'done')))
+        .limit(1);
+      if (!done) return;
+    }
+  }
   const rows = templates
     .filter((t) => mode === 'on_join' || isoWeekday(today) >= t.weeklyDay)
     .map((t) => ({

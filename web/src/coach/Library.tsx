@@ -228,7 +228,7 @@ export function Exercises() {
               <div key={e.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
                 <ExerciseThumb exercise={e} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{e.name}</span>
+                  <span className="line-clamp-2 font-semibold leading-tight">{e.name}</span>
                   {(e.cues || e.category) && <span className="truncate text-[13px] text-mute">{e.cues || <span className="sm:hidden">{e.category}</span>}</span>}
                 </span>
                 <span className="max-sm:hidden">

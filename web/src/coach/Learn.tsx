@@ -72,15 +72,15 @@ function Lessons() {
       {list.data.length === 0 && <EmptyState title="Aucune leçon">Écris ta première leçon : tes clients la verront dans l'onglet Apprendre.</EmptyState>}
       <Card className="divide-y divide-line overflow-hidden">
         {list.data.map((l, i) => (
-          <div key={l.id} className="flex items-center gap-3 px-3.5 py-3">
+          <div key={l.id} className="flex flex-wrap items-center gap-x-3 px-3.5 py-3 max-sm:pb-1">
             <LessonIcon icon={l.icon} color={l.color} />
-            <button type="button" onClick={() => setEditing(l)} className="flex min-w-0 flex-1 flex-col text-left">
+            <button type="button" onClick={() => setEditing(l)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
               <strong className="truncate">{l.title}</strong>
               <span className="text-[13px] text-mute">
                 {l.steps.length} étape{l.steps.length > 1 ? 's' : ''} · {l.minutes} min{l.quiz ? ' · une question' : ''}
               </span>
             </button>
-            <div className="flex shrink-0">
+            <div className="flex shrink-0 max-sm:w-full max-sm:justify-end">
               <IconAction label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>
                 <ArrowUp className="size-4" aria-hidden="true" />
               </IconAction>
@@ -304,7 +304,7 @@ function Challenges() {
         {[...list.data].reverse().map((c) => (
           <div key={c.id} className="flex items-center gap-3 px-3.5 py-3">
             <LessonIcon icon={c.icon} color={c.endsOn < today ? 'ink' : 'warmup'} />
-            <button type="button" onClick={() => setEditing(c)} className="flex min-w-0 flex-1 flex-col text-left">
+            <button type="button" onClick={() => setEditing(c)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
               <strong className="truncate">{c.title}</strong>
               <span className="text-[13px] text-mute">
                 Du {formatDayMonth(c.startsOn)} au {formatDayMonth(c.endsOn)}

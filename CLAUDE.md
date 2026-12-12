@@ -11,7 +11,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
 - **Pas de nutrition** pour l'instant (ni calories ni macros) : coaching sportif uniquement.
 - **Formulaires entièrement modifiables** par le coach (demande explicite), envoyables à qui il veut.
 - **Le tempo** (ex. 3010) ne doit jamais être oublié : affiché partout + bip en mode séance.
-- **Direction artistique** validée sur maquettes : encre `#151515`, orange `#FF6A13`, fond crème,
+- **Direction artistique** validée sur maquettes : encre `#151515`, orange `#E63C00` (sa couleur depuis le 16/11), fond crème,
   titres Barlow Condensed 800 en capitales, texte Inter ; blocs bleu (échauffement), orange (corps
   de séance), violet (retour au calme), jaune (récup), vert (dégressive D), bleu (biset S).
   Il a dit : libre de s'écarter des maquettes tant que le style reste le même.
@@ -35,7 +35,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
 - Vidéos : un lien YouTube se lit **dans l'app** (`web/src/shared/Video.tsx`, youtube-nocookie, CSP `frame-src`) ;
   les autres liens (GOWOD…) s'ouvrent à part.
 - Une séance terminée garde la prescription du jour (snapshot).
-- **Pas de copie de semaine** (« Copier la semaine N avec +2,5 kg » retiré le 14/11, son choix) ni de « Copier vers » :
+- (Remplacé depuis : on copie semaines, séances, blocs et exercices, voir « Branche perfection ».) À l'origine,
   un seul geste, **« Importer une séance »** dans la séance ouverte (depuis ce programme, un autre ou un modèle ; refusé
   si le client l'a commencée). Côté serveur, c'est un simple enregistrement de la séance (routes `fill` / `copy-to` supprimées).
 - **Modèles et formulaires se dupliquent / suppriment depuis leur liste**, pas depuis l'élément ouvert.
@@ -50,7 +50,7 @@ premier client test. Il n'est pas développeur : répondre en français, simplem
   Pas de bouton « Depuis ma liste » ni « Ajouter un biset » sous les blocs (seulement « Ajouter un exercice » ; le biset
   se fait avec « Enchaîner un exercice »). **« + Vidéo »** à droite du nom pour un exercice sans vidéo (le crée dans la
   liste ou complète celui qui existe). « + Champ » juste après les champs ; consigne / dégressive / biset en bas.
-- **Côté client (revue du 14/11, « simple, efficace, pas d'action inutile »)** : 3 onglets (Accueil, Progrès, Infos ;
+- **Côté client (revue du 14/11, « simple, efficace, pas d'action inutile »)**, aujourd'hui 4 onglets (voir « App client v2 ») : 3 onglets (Accueil, Progrès, Infos ;
   « Programme » supprimé car en double avec l'accueil, `/programme` renvoie à l'accueil) ; les séances encore vides
   ne sont pas montrées au client ; une séance faite affiche **ce qui a été fait** + les messages, avec un seul bouton
   **« Corriger mes séries »** (tableau charge × répétitions, plus le mode séance pas à pas) ; Infos = RPE + 4 mots
@@ -120,7 +120,7 @@ l'app et de l'onglet (`web/public/icons/`, `favicon.svg`) : **temporaire**, en a
 
 ## Page d'accueil et couleur (16/11/2026)
 
-- **Couleur principale : terracotta** `#b85c38` (`--color-brand`), texte blanc dessus (`--color-on-brand`) ; l'orange est fini.
+- **Couleur principale : orange `#E63C00`** (`--color-brand`), texte blanc dessus (`--color-on-brand`) ; le terracotta n'a pas duré.
 - La page d'accueil (`/`) reste visible **connecté** (bouton « Mon espace » → `/espace`, qui mène à son espace).
   **L'accueil du client est à `/accueil`** (plus à `/`). L'app installée (standalone) va directement à son espace.
 - Accueil refait (ses retours) : titre « Ton prochain programme mérite mieux qu'un PDF » sur tout le premier écran,
@@ -164,7 +164,7 @@ Importer : **toute la séance** (remplace) ou **un morceau** (exercices ou blocs
 - Lancer : `docker compose up -d --build` → http://localhost:8080 (base sur le port 5439 de ce PC).
 - Repartir de zéro (démo recréée) : `docker compose down -v` puis `up -d --build`.
 - Tests : `npm test` (36 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
-- Hors-ligne dans un vrai Chrome : `node scripts/test-hors-ligne.mjs <dossier vide> <DEMO_PASSWORD> .`
+- Audits à l'écran (app lancée) : `scripts/audit/` — `ecrans.mjs`, `parcours.mjs`, `premier-jour.mjs`, `hors-ligne.mjs` <dossier>
   (le navigateur intégré de Claude **ne sait pas** enregistrer un service worker : ne pas s'y fier pour ça).
 - Nouvelle migration après modification de `server/src/db/schema.ts` : `npm run db:generate`.
 - Identifiants de démo : dans `.env` (ne pas les écrire dans la conversation).
@@ -268,3 +268,22 @@ tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légen
 - Non fait, **à décider avec Lucas** : la banque de programmes vendus par abonnement (paiement Stripe à brancher).
 
 **Règle (sa demande, 28/11/2026)** : pas de texte en trop, surtout dans les sélecteurs (semaine, séance) : des numéros, des icônes (coche, point « en cours »), pas de phrases ni de dates répétées.
+
+## Branche perfection (12-13/12/2026)
+
+Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
+`APP_PORT=8083 DB_PORT=5442 docker compose -p niikao-perfection up -d --build` → http://localhost:8083.
+- **Ma marque** (`coach/BrandPage.tsx`, `shared/brand.ts`, table `coach_brands`) : logo, nom, couleur, style des titres
+  (Sport, Moderne, Élégant), fond. Appliquée à toute l'app des clients par `BrandProvider` (`shared/Brand.tsx`) : elle
+  voyage dans `/api/auth/state` (donc hors réseau), l'invitation (`/auth/access`), la page de connexion (dernier client
+  connecté) et le manifeste (nom et icône de l'app installée). L'espace coach et le site public restent Niikao.
+  Les teintes sont calculées pour rester lisibles : ne jamais écrire `text-white` sur `bg-brand` (→ `text-on-brand`),
+  ni `bg-brand` sur du noir (→ `bg-brand-light`). Le logo est redessiné en PNG dans le navigateur (`lib/logo.ts`).
+- **Duplications** : « Donner » un programme ou un modèle à plusieurs clients (`GiveModal`, `/programs/:id/give`), nouveau
+  client avec un programme prêt, copier une séance vers des semaines (`/workouts/:id/copy`, n'écrase jamais), dupliquer un
+  exercice, un bloc, une leçon, un défi (relancé le mois suivant).
+- **Client** : une séance ne s'affiche que dans Programme (`/programme?seance=<id>` ; les anciens liens redirigent), avec le
+  gros bouton collé en bas ; Progrès = Records (la courbe au toucher), Séances, Corps (poids + photos), Défis ;
+  « Choisis tes jours » tant que le planning n'est pas réglé ; biset compact, « Valider » toujours à l'écran.
+- Historique : plus lourd = progrès, même avec moins de répétitions (`compareTops`).
+- Pas de bilan de la semaine pendant les 5 premiers jours d'un client qui n'a rien fait.

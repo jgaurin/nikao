@@ -119,5 +119,5 @@ ailleurs que sur le VPS. L'app et sa base sont limitées à 512 Mo chacune pour 
 - `web/` : interface React (Vite, Tailwind), installable (PWA) avec service worker.
 - Tests : `npm test` (la base doit tourner : `docker compose up -d db`).
 - Vérification des types : `npm run typecheck`.
-- Test du mode hors-ligne dans un vrai Chrome : `node scripts/test-hors-ligne.mjs <dossier-temporaire> <mot de passe de démo> .`
+- Audits à l'écran dans un vrai Chrome (parcours, mesures, hors réseau) : `scripts/audit/`, voir `docs/criteres-perfection.md`.
 - Outils d'administration : `npm run cli` (créer un coach, lien de nouveau mot de passe).

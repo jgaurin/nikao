@@ -229,8 +229,12 @@ try {
     check('Valider une série : le bouton est visible sans défiler', hidden.length === 0, hidden.join(', ') || `${n} exercices`);
     await c.ev(() => document.querySelectorAll('nav[aria-label="Blocs de la séance"] button')[1]?.click());
     await sleep(400);
-    await tap('Valider la série 1', '#seance-contenu button');
-    const done = await c.ev(() => !!document.querySelector('[aria-label^="Série 1 :"]'));
+    // Le premier exercice qui a encore une série à valider.
+    const left = () => c.ev(() => [...document.querySelectorAll('#seance-contenu button')].find((b) => b.innerText.trim().startsWith('Valider la série'))?.innerText.trim());
+    for (let i = 0; i < 12 && !(await left()); i++) await c.click('suivant', 'footer button');
+    const label = await left();
+    await tap(label, '#seance-contenu button');
+    const done = await c.ev((n) => !!document.querySelector(`[aria-label^="Série ${n} :"]`), label.match(/\d+/)[0]);
     check('Valider une série : 1 touche', done && taps === 1);
     await c.shot('client-serie-validee');
   });

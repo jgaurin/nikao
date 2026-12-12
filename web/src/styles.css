@@ -81,6 +81,8 @@
   font-weight: 800;
   text-transform: var(--title-case);
   letter-spacing: var(--title-spacing);
+  /* Des chiffres tous à la même hauteur, quel que soit le style choisi. */
+  font-feature-settings: "lnum";
   line-height: 1;
 }
 

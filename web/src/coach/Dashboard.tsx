@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronRight, ClipboardList, Copy, Dumbbell, MessageCircle, Plus, Search, Share2, Users } from 'lucide-react';
+import { Check, ChevronRight, ClipboardList, Copy, Dumbbell, Layers, MessageCircle, Palette, Plus, Search, Share2, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import type { Brand } from '../../../shared/brand.ts';
 import type { AccessLink, ClientFlag, ClientRow, FlagKind, InboxItem } from '../../../shared/api.ts';
 import { formatLongDate, formatRelativeDay, nextMonday, todayIso } from '../../../shared/dates.ts';
 import { GOALS } from '../../../shared/forms.ts';
 import { api } from '../lib/api.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatInstant, fullName, initials } from '../lib/format.ts';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, Progress, SectionTitle, Select, Spinner, useFeedback } from '../ui.tsx';
+import { Avatar, Badge, Button, Card, ErrorNote, Field, Input, Modal, PageTitle, Pills, Progress, SectionTitle, Select, Spinner, useFeedback } from '../ui.tsx';
 import { overviewQuery } from './Layout.tsx';
 import { SourceSelect, sourcesQuery } from './ProgramDialogs.tsx';
 
@@ -236,6 +237,45 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
   );
 }
 
+/** Un coach qui arrive : trois gestes, dans l'ordre, et il est lancé. */
+function FirstSteps({ onClient }: { onClient: () => void }) {
+  const brand = useQuery({ queryKey: ['coach', 'brand'], queryFn: () => api<Brand>('/coach/brand') });
+  const sources = useQuery(sourcesQuery);
+  const steps = [
+    { icon: Palette, title: 'Mets ta marque', text: 'Logo, couleur, style', to: '/coach/marque', done: !!brand.data && (brand.data.logoUrl !== null || brand.data.color !== null || brand.data.name !== '') },
+    { icon: Layers, title: 'Écris un modèle', text: 'Un programme à donner à tous', to: '/coach/modeles', done: (sources.data ?? []).some((p) => p.status === 'template') },
+    { icon: UserPlus, title: 'Invite un client', text: 'Un lien à envoyer', to: null, done: false },
+  ];
+  const next = steps.findIndex((s) => !s.done);
+  return (
+    <ol className="grid gap-3 sm:grid-cols-3">
+      {steps.map((s, i) => {
+        const inner = (
+          <>
+            <span className={cx('flex size-11 items-center justify-center rounded-xl', s.done ? 'bg-ok-soft text-ok' : i === next ? 'bg-brand text-on-brand' : 'bg-soft text-ink')}>{s.done ? <Check className="size-5" strokeWidth={3} aria-label="fait" /> : <s.icon className="size-5" aria-hidden="true" />}</span>
+            <strong className="text-[17px]">{s.title}</strong>
+            <span className="text-[14px] text-mute">{s.text}</span>
+          </>
+        );
+        const cls = cx('flex w-full flex-col items-start gap-2 rounded-2xl bg-white p-4 text-left transition hover:bg-soft', i === next ? 'ring-2 ring-ink' : 'ring-1 ring-line');
+        return (
+          <li key={s.title}>
+            {s.to ? (
+              <Link to={s.to} className={cls}>
+                {inner}
+              </Link>
+            ) : (
+              <button type="button" onClick={onClient} className={cls}>
+                {inner}
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 type Filter = 'active' | 'todo' | 'invited' | 'archived';
 
 export function Dashboard() {
@@ -292,17 +332,7 @@ export function Dashboard() {
       />
 
       {all.length === 0 ? (
-        <EmptyState
-          icon={<Users className="size-5" aria-hidden="true" />}
-          title="Invite ton premier client"
-          action={
-            <Button variant="dark" onClick={() => setCreating(true)}>
-              Nouveau client
-            </Button>
-          }
-        >
-          Crée sa fiche, envoie-lui son lien d'invitation, puis prépare son programme. Il recevra automatiquement ton bilan initial.
-        </EmptyState>
+        <FirstSteps onClient={() => setCreating(true)} />
       ) : (
         <>
           <Inbox items={data.inbox} />

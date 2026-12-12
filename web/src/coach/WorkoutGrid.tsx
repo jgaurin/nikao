@@ -287,11 +287,10 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
       title={`Ajouter à « ${target?.title ?? ''} »`}
       footer={
         <>
-          <span className="mr-auto self-center text-[13px] text-mute">{chosen.size ? `${chosen.size} exercice${chosen.size > 1 ? 's' : ''} choisi${chosen.size > 1 ? 's' : ''}` : 'Choisis un ou plusieurs exercices'}</span>
           <Button onClick={onClose}>Annuler</Button>
           <Button variant="primary" disabled={!chosen.size} busy={add.isPending} onClick={() => add.mutate()}>
             <Plus className="size-4" aria-hidden="true" />
-            Ajouter
+            Ajouter{chosen.size > 1 ? ` (${chosen.size})` : ''}
           </Button>
         </>
       }
@@ -299,12 +298,12 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
       <label className="relative flex items-center">
         <span className="sr-only">Chercher un exercice</span>
         <Search className="pointer-events-none absolute left-3 size-4 text-mute" aria-hidden="true" />
-        <Input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Chercher : squat, développé couché, curl…" className="pl-9" />
+        <Input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Squat, développé couché…" className="pl-9" />
       </label>
       {categories.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex gap-1.5 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none] sm:flex-wrap">
           {['', ...categories].map((c) => (
-            <button key={c || 'tous'} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={cx('min-h-11 rounded-full px-3.5 text-[13px] lg:min-h-8 font-semibold', category === c ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
+            <button key={c || 'tous'} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={cx('min-h-11 shrink-0 rounded-full px-3.5 text-[13px] lg:min-h-8 font-semibold', category === c ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
               {c || 'Tous'}
             </button>
           ))}

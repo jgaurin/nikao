@@ -197,3 +197,18 @@ test('historique : plus lourd est toujours un progrès', async () => {
   assert.equal(compareTops(t(50, 8), t(50, 8)), 'same');
 });
 
+
+test('premier jour : le bilan initial, mais pas encore le bilan de la semaine', async () => {
+  const coach = new Agent(app);
+  await coach.post('/api/auth/login', { email: 'coach@demo.test', password: 'mot-de-passe-demo' });
+  const weekly = (await coach.get('/api/coach/forms')).body.find((f: any) => f.autoAssign === 'weekly');
+  const full = (await coach.get(`/api/coach/forms/${weekly.id}`)).body;
+  assert.equal((await coach.put(`/api/coach/forms/${weekly.id}`, { name: full.name, description: full.description, schema: full.schema, autoAssign: 'weekly', weeklyDay: 1 })).status, 200);
+  const { link } = (await coach.post('/api/coach/clients', { firstName: 'Paul' })).body;
+  const paul = new Agent(app);
+  const token = link.path.split('/').pop();
+  assert.equal((await paul.post(`/api/auth/access/${token}`, { email: 'paul@demo.test', password: 'mot-de-passe-paul', consent: true })).status, 200);
+  const forms = (await paul.get('/api/me/home')).body.pendingForms;
+  assert.equal(forms.length, 1);
+  assert.notEqual(forms[0].name, full.name);
+});

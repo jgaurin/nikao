@@ -226,6 +226,11 @@ export function measure(minTarget) {
     const s = getComputedStyle(e);
     if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible' && s.overflowX !== 'auto' && s.display !== 'inline') out.push(`coupé : ${name(e)}`);
   }
+  // Un texte coupé par « … » reste acceptable s'il n'en manque qu'un bout (plus du tiers caché : illisible).
+  for (const e of document.querySelectorAll('.truncate')) {
+    if (!visible(e) || e.closest('[data-apercu]')) continue;
+    if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth * 1.5 && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
+  }
   for (const s of small) out.push(`texte minuscule ${s}`);
   return { problems: out, words: document.body.innerText.split(/\s+/).filter(Boolean).length };
 }

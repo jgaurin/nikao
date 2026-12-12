@@ -44,7 +44,7 @@ try {
   await screen('9-bilan');
 
   const email = `coach-${stamp}@demo.test`;
-  const res = execSync(`docker compose -p ${project} exec -T app node server/src/cli.ts creer-coach ${email} Paul Durand`, { encoding: 'utf8', cwd: path.resolve(import.meta.dirname, '../..'), env: { ...process.env, DB_PORT: '5442', APP_PORT: '8083' } });
+  const res = execSync(`docker compose -p ${project} exec -T app node server/src/cli.ts creer-coach Paul Durand ${email}`, { encoding: 'utf8', cwd: path.resolve(import.meta.dirname, '../..'), env: { ...process.env, DB_PORT: '5442', APP_PORT: '8083' } });
   const link = /\/nouveau-mot-de-passe\/\S+|\/invitation\/\S+/.exec(res)?.[0];
   await c.size(PC);
   await c.send('Network.clearBrowserCookies');

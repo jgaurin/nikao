@@ -373,7 +373,7 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
                         <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-12" />
                         <button type="button" disabled={!expandable} aria-expanded={expandable ? isOpen : undefined} onClick={() => setOpen(isOpen ? null : line.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
                           <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-[16px] font-bold">
+                            <span className="line-clamp-2 text-[16px] font-bold leading-tight">
                               {item.lines.length > 1 && <span className="mr-1 text-warmup-dark">{li === 0 ? 'Biset ·' : '+'}</span>}
                               {line.name}
                             </span>

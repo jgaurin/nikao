@@ -6,7 +6,7 @@ audit complet** tant qu'un critère n'est pas tenu, et on s'arrête quand **deux
 plus rien**.
 
 Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node scripts/audit/parcours.mjs <dossier>`
-(les parcours, avec le nombre de touches). L'app doit tourner (`BASE=http://localhost:8083` par défaut).
+(les parcours, avec le nombre de touches) ; `MARQUE="#f2b705,moderne,blanc"` devant la commande audite avec une marque. L'app doit tourner (`BASE=http://localhost:8083` par défaut).
 
 ## A. Mesuré sur chaque écran (360 × 640, 390 × 844, 1440 × 900)
 
@@ -24,7 +24,7 @@ Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node sc
 8. Finir la séance avec un mot pour le coach : 3 touches (Terminer, message, Enregistrer).
 9. Décaler une séance : 3 touches depuis l'accueil. Choisir ses jours : proposé dès le premier jour.
 10. Une séance ne s'affiche qu'à un seul endroit (onglet Programme), avec un gros bouton pour la lancer.
-11. Pas de phrase qui explique un bouton. Au plus 120 mots sur l'accueil.
+11. Pas de phrase qui explique un bouton ; aucun titre coupé de plus d'un tiers.
 
 ## C. Coach : dupliquer sans y penser
 
@@ -44,7 +44,7 @@ Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node sc
 ## E. Solidité
 
 20. `npm run typecheck` et `npm test` passent, avec des tests pour la marque et les copies.
-21. La séance marche sans réseau (`scripts/test-hors-ligne.mjs`).
+21. La séance marche sans réseau (`scripts/audit/hors-ligne.mjs`) ; le premier jour est testé (`premier-jour.mjs`).
 22. Relecture visuelle de toutes les captures : aéré, peu de texte, des icônes, pas de menu « ⋯ ».
 
 ## Ce qui ne peut pas être vérifié d'ici

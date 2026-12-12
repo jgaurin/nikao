@@ -467,7 +467,7 @@ export function Home() {
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <strong className="text-[14px]">{home.data.coachFirstName} t'a répondu</strong>
-                  <span className="truncate text-[13px] text-ink-2">{reply.body}</span>
+                  <span data-extrait className="truncate text-[13px] text-ink-2">{reply.body}</span>
                 </span>
                 <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden="true" />
               </Link>

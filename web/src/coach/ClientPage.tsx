@@ -279,7 +279,7 @@ export function LogRow({ log, to }: { log: LogListItem; to: string }) {
           {log.title}
           <span className="font-normal text-mute"> · sem. {log.weekPosition}</span>
         </span>
-        <span className="truncate text-[13px] text-mute">
+        <span className="line-clamp-2 text-[13px] text-mute">
           {log.status === 'done' ? `${formatRelativeDay(day)} · ${log.setsDone} séries sur ${log.setsPlanned}` : `commencée ${formatRelativeDay(day)}, pas terminée`}
           {log.clientNote ? ` · « ${log.clientNote} »` : ''}
         </span>
@@ -325,10 +325,9 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
 
   return (
     <Card className="flex flex-col gap-3 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1">
           <SectionTitle>Tests de 1RM</SectionTitle>
-          <p className="text-sm text-mute">Sa charge max sur une répétition. L'app s'en sert pour calculer sa charge quand une séance indique un « %1RM ».</p>
         </div>
         <Button size="sm" onClick={() => setAdding(true)} className="shrink-0 whitespace-nowrap">
           <Plus className="size-4" aria-hidden="true" />
@@ -341,7 +340,8 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
             <li key={r.id} className="flex items-center gap-3 py-2 text-sm">
               <span className="min-w-0 flex-1 truncate font-semibold">{r.exerciseName}</span>
               <span className="shrink-0 text-mute">
-                {r.testLoadKg !== null ? `${formatKg(r.testLoadKg)} × ${r.testReps}` : ''} · {formatDayMonth(r.measuredOn)}
+                <span className="max-sm:hidden">{r.testLoadKg !== null ? `${formatKg(r.testLoadKg)} × ${r.testReps} · ` : ''}</span>
+                {formatDayMonth(r.measuredOn)}
               </span>
               <strong className="shrink-0 tabular-nums">{formatKg(r.valueKg)}</strong>
               <button type="button" aria-label={`Supprimer le test de ${r.exerciseName}`} onClick={() => remove.mutate(r.id)} className="flex size-11 items-center justify-center rounded-lg text-mute hover:bg-soft hover:text-danger lg:size-9">
@@ -351,7 +351,7 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-mute">Aucun test : l'app estime son 1RM avec sa meilleure série récente.</p>
+        <p className="text-sm text-mute">Sans test, l'app estime ses max.</p>
       )}
 
       <Modal
