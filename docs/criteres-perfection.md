@@ -1,0 +1,52 @@
+# Branche « perfection » : les critères
+
+Demande de Jorian (12/12/2026) : une app simple, intuitive et ergonomique pour le client ; un coach qui duplique
+tout facilement ; un coach qui met l'app à ses couleurs (logo, couleur, style). On boucle **audit → corrections →
+audit complet** tant qu'un critère n'est pas tenu, et on s'arrête quand **deux tours complets de suite ne trouvent
+plus rien**.
+
+Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node scripts/audit/parcours.mjs <dossier>`
+(les parcours, avec le nombre de touches). L'app doit tourner (`BASE=http://localhost:8083` par défaut).
+
+## A. Mesuré sur chaque écran (360 × 640, 390 × 844, 1440 × 900)
+
+1. Rien ne déborde, aucun libellé coupé dans un bouton, un onglet ou un titre.
+2. Zone à toucher : 44 px minimum sur téléphone, 32 px sur ordinateur.
+3. Aucun texte sous 12 px (11 px pour les onglets du bas, comme sur iOS et Android).
+4. Contraste 4,5:1 (3:1 pour les gros titres). Blanc sur la couleur de la marque : 4,1:1, pour garder son
+   orange #E63C00 exact ; les couleurs choisies par un coach sont corrigées toutes seules.
+5. Chaque bouton a un nom, aucune erreur JavaScript ni réponse en erreur du serveur.
+
+## B. Client : on ne réfléchit pas
+
+6. Lancer la séance du jour : 1 touche depuis l'accueil.
+7. Valider une série : 1 touche, les valeurs sont déjà remplies ; le bouton est visible sans défiler (390 × 844).
+8. Finir la séance avec un mot pour le coach : 3 touches (Terminer, message, Enregistrer).
+9. Décaler une séance : 3 touches depuis l'accueil. Choisir ses jours : proposé dès le premier jour.
+10. Une séance ne s'affiche qu'à un seul endroit (onglet Programme), avec un gros bouton pour la lancer.
+11. Pas de phrase qui explique un bouton. Au plus 120 mots sur l'accueil.
+
+## C. Coach : dupliquer sans y penser
+
+12. Donner un programme ou un modèle à un ou plusieurs clients : 3 clics.
+13. Nouveau client avec un programme déjà prêt (modèle ou programme d'un autre client) : une seule fenêtre.
+14. Copier une séance vers d'autres semaines : 3 clics. Copier une semaine : 3 clics.
+15. Dupliquer un exercice, un bloc, une leçon, un défi, un formulaire : 1 clic.
+16. Une copie est indépendante : modifier l'une ne change jamais l'autre.
+
+## D. La marque du coach
+
+17. Logo, couleur, style de titre, fond et nom : un seul écran de réglage, avec l'aperçu en direct.
+18. Appliquée partout chez ses clients : accueil, séance (même hors réseau), invitation, connexion, icône et nom de
+    l'app installée. Rien ne change pour les clients d'un autre coach, ni sur le site public.
+19. Toujours lisible, quelle que soit la couleur choisie (texte clair ou foncé calculé).
+
+## E. Solidité
+
+20. `npm run typecheck` et `npm test` passent, avec des tests pour la marque et les copies.
+21. La séance marche sans réseau (`scripts/test-hors-ligne.mjs`).
+22. Relecture visuelle de toutes les captures : aéré, peu de texte, des icônes, pas de menu « ⋯ ».
+
+## Ce qui ne peut pas être vérifié d'ici
+
+Un vrai téléphone (installation, vibrations, bips), Safari / iPhone, et l'abonnement payant (à décider avec Lucas).

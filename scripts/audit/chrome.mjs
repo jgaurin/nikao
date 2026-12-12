@@ -1,0 +1,162 @@
+// Petit pilote Chrome sans fenêtre pour les vérifications à l'écran (captures, mesures, parcours).
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Une valeur du fichier .env du projet (mot de passe de démo…), jamais écrite dans les journaux. */
+export const env = (key) => {
+  const line = readFileSync(path.resolve(import.meta.dirname, '../../.env'), 'utf8')
+    .split(/\r?\n/)
+    .find((l) => l.startsWith(`${key}=`));
+  return line ? line.slice(key.length + 1).trim() : '';
+};
+
+export const PHONE = { width: 390, height: 844, deviceScaleFactor: 2, mobile: true };
+export const SMALL_PHONE = { width: 360, height: 640, deviceScaleFactor: 2, mobile: true };
+export const PC = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
+
+export async function open({ base = process.env.BASE ?? 'http://localhost:8083', out }) {
+  mkdirSync(out, { recursive: true });
+  const port = 9300 + Math.floor(Math.random() * 600);
+  const profile = mkdtempSync(path.join(tmpdir(), 'audit-'));
+  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+  let ws;
+  for (let i = 0; i < 60 && !ws; i++) {
+    try {
+      const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
+      if (page) {
+        ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((r) => (ws.onopen = r));
+      }
+    } catch {
+      ws = undefined;
+    }
+    if (!ws) await sleep(250);
+  }
+  let seq = 0;
+  const waiting = new Map();
+  const errors = [];
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (waiting.has(m.id)) {
+      waiting.get(m.id)(m);
+      waiting.delete(m.id);
+    }
+    if (m.method === 'Runtime.exceptionThrown') errors.push(`JS ${m.params.exceptionDetails.exception?.description?.slice(0, 200) ?? m.params.exceptionDetails.text}`);
+    if (m.method === 'Network.responseReceived' && m.params.response.status >= 400 && m.params.response.url.includes('/api/')) errors.push(`HTTP ${m.params.response.status} ${m.params.response.url.replace(base, '')}`);
+  };
+  const send = (method, params = {}) =>
+    new Promise((res) => {
+      const id = ++seq;
+      waiting.set(id, res);
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+  /** Exécute une fonction (ou un texte) dans la page et rend son résultat. */
+  const ev = async (fn, ...args) => {
+    const expression = typeof fn === 'function' ? `(${fn})(${args.map((a) => JSON.stringify(a)).join(',')})` : fn;
+    const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression });
+    if (r.result?.exceptionDetails) errors.push(`script ${r.result.exceptionDetails.exception?.description?.slice(0, 200)}`);
+    return r.result?.result?.value;
+  };
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  const size = (s) => send('Emulation.setDeviceMetricsOverride', s);
+  const go = async (p, wait = 1800) => {
+    await send('Page.navigate', { url: base + p });
+    await sleep(wait);
+  };
+  const shot = async (name) => {
+    const r = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(path.join(out, `${name}.png`), Buffer.from(r.result.data, 'base64'));
+  };
+  const api = (method, p, body) =>
+    ev(
+      (m, u, b) => fetch(`/api${u}`, { method: m, headers: b === null ? {} : { 'Content-Type': 'application/json' }, body: b === null ? undefined : JSON.stringify(b) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) })),
+      method,
+      p,
+      body ?? null,
+    );
+  const login = async (email, password) => {
+    await send('Network.clearBrowserCookies');
+    await go('/connexion', 1200);
+    const r = await api('POST', '/auth/login', { email, password });
+    if (r.status !== 200) throw new Error(`connexion ${email} : ${r.status}`);
+  };
+  /** Clique le premier élément visible dont le texte (ou le nom accessible) contient `text`. */
+  const click = async (text, selector = 'button, a, [role=button], [role=tab], label') => {
+    const ok = await ev(
+      (t, s) => {
+        const el = [...document.querySelectorAll(s)].find((e) => e.offsetParent !== null && ((e.innerText ?? '').trim().includes(t) || (e.getAttribute('aria-label') ?? '').includes(t)));
+        if (!el) return false;
+        el.scrollIntoView({ block: 'center' });
+        el.click();
+        return true;
+      },
+      text,
+      selector,
+    );
+    await sleep(500);
+    return ok;
+  };
+  const fill = async (selector, value) => {
+    const ok = await ev(
+      (s, v) => {
+        const el = document.querySelector(s);
+        if (!el) return false;
+        el.focus();
+        const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement : el.tagName === 'SELECT' ? HTMLSelectElement : HTMLInputElement;
+        Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      },
+      selector,
+      value,
+    );
+    await sleep(250);
+    return ok;
+  };
+  const close = () => {
+    ws.close();
+    chrome.kill();
+  };
+  return { send, ev, size, go, shot, api, login, click, fill, errors, close };
+}
+
+/** Mesures d'un écran : ce qui déborde, ce qui est trop petit à toucher, ce qui n'a pas de nom, ce qui est illisible. */
+export function measure(minTarget) {
+  const visible = (e) => {
+    const r = e.getBoundingClientRect();
+    const s = getComputedStyle(e);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[aria-hidden=true]') && !e.closest('.sr-only');
+  };
+  const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const out = [];
+  const overflow = document.documentElement.scrollWidth - window.innerWidth;
+  if (overflow > 1) out.push(`la page déborde de ${overflow} px en largeur`);
+  for (const e of document.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select')) {
+    if (!visible(e) || e.disabled) continue;
+    const labelled = name(e) || e.labels?.length || e.getAttribute('aria-labelledby') || e.querySelector('img[alt]:not([alt=""])');
+    if (!labelled) out.push(`sans nom : <${e.tagName.toLowerCase()} class="${(e.className || '').toString().slice(0, 50)}">`);
+    const r = e.getBoundingClientRect();
+    const box = e.labels?.[0]?.getBoundingClientRect();
+    const h = Math.max(r.height, box?.height ?? 0);
+    const w = Math.max(r.width, box?.width ?? 0);
+    if ((h < minTarget || w < minTarget) && getComputedStyle(e).display !== 'inline' && e.type !== 'file') out.push(`trop petit (${Math.round(w)}×${Math.round(h)}) : ${name(e) || e.tagName}`);
+  }
+  const small = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const p = walker.currentNode.parentElement;
+    if (!walker.currentNode.textContent.trim() || !p || !visible(p)) continue;
+    const size = parseFloat(getComputedStyle(p).fontSize);
+    if (size < 11) small.add(`${size}px : ${walker.currentNode.textContent.trim().slice(0, 30)}`);
+  }
+  for (const s of small) out.push(`texte minuscule ${s}`);
+  return { problems: out, words: document.body.innerText.split(/\s+/).filter(Boolean).length };
+}
