@@ -73,6 +73,8 @@ export function PlanLine({ item, line, home, block }: { item: WorkoutItem; line:
     line.pctRm && `${line.pctRm.replace(/\s*%$/, '')} %1RM${computed !== null ? ` ≈ ${formatLoad(computed, home.unit)}` : ''}`,
     line.rpe && `RPE ${line.rpe}`,
     line.rir && `RIR ${line.rir}`,
+    // Hors circuit, le tempo a son propre panneau (avec le bip).
+    circuit && line.tempo && `tempo ${line.tempo}`,
     !circuit && item.rest && `récup ${prettyDuration(item.rest)}`,
   ].filter(Boolean);
   return parts.length ? <p className="text-[15px] font-semibold text-ink-2">{parts.join(' · ')}</p> : null;

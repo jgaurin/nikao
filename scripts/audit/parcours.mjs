@@ -288,6 +288,30 @@ try {
     check('Une séance s’affiche à un seul endroit', a === `/programme?seance=${w.id}` && (await where()).startsWith('/progres'));
   });
 
+  await step('Le tempo ne manque jamais', async () => {
+    // Une règle du projet : dès que le coach écrit un tempo, le client le voit dans Programme et pendant la séance.
+    const w = before.weeks.flatMap((x) => x.workouts).find((x) => x.content.blocks.some((b) => b.format === 'classic' && b.items.some((i) => i.lines.some((l) => l.tempo || l.rows?.some((r) => r.tempo)))));
+    const home = (await c.api('GET', '/me/home')).body;
+    const mine = home.program.weeks.flatMap((x) => x.workouts).find((x) => x.log?.status !== 'done' && JSON.stringify(x.content).includes('"tempo":"3010"'));
+    if (!w || !mine) throw new Error('aucune séance avec un tempo à vérifier');
+    await c.go(`/programme?seance=${mine.id}`, 2000);
+    const rows = await c.ev(() => document.querySelectorAll('main button[aria-expanded]').length);
+    let seen = false;
+    for (let i = 0; i < rows && !seen; i++) {
+      await c.ev((n) => document.querySelectorAll('main button[aria-expanded]')[n].click(), i);
+      await sleep(150);
+      seen = await c.ev(() => /Tempo 3010/.test(document.body.innerText));
+    }
+    await c.go(`/seance/${mine.id}/go`, 2500);
+    await c.ev(() => document.querySelectorAll('nav[aria-label="Blocs de la séance"] button')[0]?.click());
+    let run = false;
+    for (let i = 0; i < 20 && !run; i++) {
+      run = await c.ev(() => !!document.querySelector('[aria-label="Tempo 3010"]'));
+      if (!run && !(await c.click('suivant', 'footer button'))) break;
+    }
+    check('Le tempo ne manque jamais', seen && run, `programme ${seen}, séance ${run}`);
+  });
+
   await step('La connexion garde la marque du coach', async () => {
     await c.send('Network.clearBrowserCookies');
     await c.go('/connexion', 2000);

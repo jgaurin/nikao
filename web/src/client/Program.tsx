@@ -316,12 +316,18 @@ const uniq = (values: string[]) => [...new Set(values.map((v) => v.trim()).filte
 
 /** « 4 séries · 5 à 8 rép. · récup 2 à 3 min » */
 function exerciseSummary(item: WorkoutItem, line: WorkoutLine, block: WorkoutBlock): string {
-  if (isCircuit(block)) return setPlanText({ ...line, rpe: line.rpe, rir: '', pctRm: '', tempo: '', intensity: '', distance: line.distance, load: line.load, reps: line.reps, time: line.time });
+  if (isCircuit(block)) return setPlanText({ ...line, rpe: line.rpe, rir: '', pctRm: '', intensity: '', distance: line.distance, load: line.load, reps: line.reps, time: line.time });
   const count = lineSetCount(item, line);
   const plans = Array.from({ length: count }, (_, i) => setPlan(item, line, i));
   const reps = uniq(plans.map((p) => p.reps || prettyDuration(p.time)));
   const rest = uniq(plans.map((p) => prettyDuration(p.rest)))[0];
   return [reps.length === 1 ? `${count} × ${reps[0]}` : `${count} série${count > 1 ? 's' : ''}`, rest && `récup ${rest}`].filter(Boolean).join(' · ');
+}
+
+/** Le tempo du coach (il ne doit jamais manquer) : « Tempo 3010 », ou un par série s'il change. */
+function TempoLine({ item, line }: { item: WorkoutItem; line: WorkoutLine }) {
+  const tempos = uniq(Array.from({ length: lineSetCount(item, line) }, (_, i) => setPlan(item, line, i).tempo));
+  return tempos.length ? <p className="text-[14px] font-semibold text-ink-2">Tempo {tempos.join(' puis ')}</p> : null;
 }
 
 function SetsTable({ item, line, unit }: { item: WorkoutItem; line: WorkoutLine; unit: MyHome['unit'] }) {
@@ -385,6 +391,7 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
                       {isOpen && (
                         <div className="flex flex-col gap-2.5 px-3 pb-3.5">
                           <SetsTable item={item} line={line} unit={home.unit} />
+                          <TempoLine item={item} line={line} />
                           {item.note && li === 0 && <p className="rounded-xl bg-rest-soft px-3 py-2 text-[14px] text-rest-dark">{item.note}</p>}
                         </div>
                       )}
