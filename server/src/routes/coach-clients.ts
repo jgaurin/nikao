@@ -68,7 +68,15 @@ export async function coachClientRoutes(app: FastifyInstance): Promise<void> {
     if (sourceProgramId) await ownedProgram(coach.id, sourceProgramId);
     const id = await createClient(coach.id, { ...identity, email: body.email || null });
     // Un programme déjà prêt (modèle, ou celui d'un autre client) : sa copie l'attend à sa première connexion.
-    if (sourceProgramId) await giveProgram(coach.id, sourceProgramId, { clientIds: [id], startDate: startDate ?? nextMonday(todayIso()), publish: true });
+    if (sourceProgramId) {
+      try {
+        await giveProgram(coach.id, sourceProgramId, { clientIds: [id], startDate: startDate ?? nextMonday(todayIso()), publish: true });
+      } catch (err) {
+        // Pas de client à moitié créé : un nouvel essai ferait un doublon.
+        await db.delete(users).where(eq(users.id, id));
+        throw err;
+      }
+    }
     const token = await issueAccessToken(id, 'invite');
     return { id, link: { path: accessPath('invite', token), kind: 'invite', expiresInDays: 30 } };
   });

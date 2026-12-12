@@ -37,6 +37,8 @@ try {
   await c.size(PC);
   await coach();
   const overview = (await c.api('GET', '/coach/overview')).body;
+  // Un tour précédent interrompu a pu laisser son client d'essai.
+  for (const x of overview.clients.filter((y) => y.firstName === 'Zoé' && y.id)) await c.api('DELETE', `/coach/clients/${x.id}`);
   const byName = (n) => overview.clients.find((x) => x.firstName === n);
   const jorian = byName('Jorian');
   const before = await program(jorian.program.id);
@@ -53,8 +55,10 @@ try {
     await sleep(300);
     await c.shot('coach-nouveau-client');
     await tap('Créer et obtenir le lien');
-    await sleep(900);
+    // On attend le lien : c'est lui qui dit que le client est créé (le premier appel après un démarrage est plus long).
+    for (let i = 0; i < 25 && !(await c.ev(() => document.querySelector('dialog[open] input[readonly]')?.value)); i++) await sleep(200);
     const zoe = (await c.api('GET', '/coach/overview')).body.clients.find((x) => x.firstName === 'Zoé');
+    if (!zoe) throw new Error('client pas créé après 5 s');
     cleanup.push(() => c.api('DELETE', `/coach/clients/${zoe.id}`));
     globalThis.invite = await c.ev(() => document.querySelector('dialog[open] input[readonly]')?.value);
     check('Nouveau client avec un programme prêt, une seule fenêtre', zoe?.program?.title === before.title && !!globalThis.invite, `${taps} clics`);
