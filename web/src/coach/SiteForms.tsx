@@ -66,17 +66,30 @@ const short = 'min-h-[64px]';
 
 const ICON_NAMES: Record<SiteIcon, string> = { dumbbell: 'Haltère', target: 'Cible', heart: 'Cœur', flame: 'Flamme', calendar: 'Calendrier', phone: 'Téléphone', message: 'Message', chart: 'Progrès', timer: 'Chrono', apple: 'Pomme', home: 'Maison', users: 'Groupe', medal: 'Médaille', shield: 'Bouclier' };
 
-export function IconPicker({ value, onChange }: { value: SiteIcon; onChange: (icon: SiteIcon) => void }) {
+/** Le pictogramme choisi, à côté de son titre (`children`) ; le toucher montre les autres. */
+export function IconPicker({ value, onChange, children }: { value: SiteIcon; onChange: (icon: SiteIcon) => void; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const Current = SITE_ICON[value];
   return (
-    <div role="group" aria-label="Pictogramme" className="flex flex-wrap gap-1.5">
-      {SITE_ICONS.map((k) => {
-        const Icon = SITE_ICON[k];
-        return (
-          <button key={k} type="button" aria-label={ICON_NAMES[k]} title={ICON_NAMES[k]} aria-pressed={value === k} onClick={() => onChange(k)} className={cx('flex size-11 items-center justify-center rounded-xl lg:size-9', value === k ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
-            <Icon className="size-[18px]" aria-hidden="true" />
-          </button>
-        );
-      })}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
+        <button type="button" aria-expanded={open} aria-label={`Changer le pictogramme : ${ICON_NAMES[value]}`} title="Changer le pictogramme" onClick={() => setOpen(!open)} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand">
+          <Current className="size-5" aria-hidden="true" />
+        </button>
+        {children}
+      </div>
+      {open && (
+        <div role="group" aria-label="Pictogramme" className="flex flex-wrap gap-1.5">
+          {SITE_ICONS.map((k) => {
+            const Icon = SITE_ICON[k];
+            return (
+              <button key={k} type="button" aria-label={ICON_NAMES[k]} title={ICON_NAMES[k]} aria-pressed={value === k} onClick={() => (onChange(k), setOpen(false))} className={cx('flex size-11 items-center justify-center rounded-xl', value === k ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
+                <Icon className="size-[18px]" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -91,8 +104,9 @@ export function SectionForm({ s, set, content, setContent }: { s: SiteSection; s
         <Items items={s.items} onChange={(items) => set({ ...s, items })} make={() => ({ icon: 'dumbbell' as const, title: '', text: '' })} name="Atout" add="Ajouter un atout" max={6}>
           {(it, put) => (
             <>
-              <IconPicker value={it.icon} onChange={(icon) => put({ ...it, icon })} />
-              <Input aria-label="Titre de l'atout" placeholder="Titre" value={it.title} maxLength={60} onChange={(e) => put({ ...it, title: e.target.value })} />
+              <IconPicker value={it.icon} onChange={(icon) => put({ ...it, icon })}>
+                <Input aria-label="Titre de l'atout" placeholder="Titre" value={it.title} maxLength={60} onChange={(e) => put({ ...it, title: e.target.value })} />
+              </IconPicker>
               <Textarea aria-label="Texte de l'atout" placeholder="Une phrase" value={it.text} maxLength={200} onChange={(e) => put({ ...it, text: e.target.value })} className={short} />
             </>
           )}

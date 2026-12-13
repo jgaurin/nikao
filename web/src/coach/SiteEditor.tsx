@@ -280,7 +280,11 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
                 <Textarea value={content.hero.text} maxLength={300} onChange={(e) => set({ hero: { ...content.hero, text: e.target.value } })} />
               </Field>
               <ImageField label="Photo" value={content.hero.image} onChange={(image) => set({ hero: { ...content.hero, image } })} />
-              {!content.hero.image && content.layout !== 'centre' && <IconPicker value={content.hero.icon} onChange={(icon) => set({ hero: { ...content.hero, icon } })} />}
+              {!content.hero.image && content.layout !== 'centre' && (
+                <IconPicker value={content.hero.icon} onChange={(icon) => set({ hero: { ...content.hero, icon } })}>
+                  <span className="text-[14px] font-semibold text-mute">À la place de la photo</span>
+                </IconPicker>
+              )}
             </Part>
             {content.sections.map((s, i) => {
               const label = SECTION_LABELS[s.kind];

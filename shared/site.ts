@@ -75,7 +75,7 @@ export type SiteContent = z.infer<typeof siteContent>;
 
 /* ───────── L'adresse ───────── */
 
-const RESERVED = new Set(['www', 'api', 'app', 'admin', 'administrateur', 'mail', 'smtp', 'imap', 'pop', 'ftp', 'ns', 'ns1', 'ns2', 'mx', 'webmail', 'autodiscover', 'autoconfig', 'cpanel', 'coach', 'client', 'clients', 'niikao', 'nikao', 'support', 'aide', 'help', 'contact', 'blog', 'status', 'static', 'cdn', 'assets', 'dev', 'test', 'staging', 'demo', 'connexion', 'inscription', 'espace', 'compte', 'paiement', 'facture', 'securite', 'security', 'localhost']);
+const RESERVED = new Set(['www', 'api', 'app', 'admin', 'administrateur', 'mail', 'smtp', 'imap', 'pop', 'pop3', 'ftp', 'sftp', 'ssh', 'vpn', 'webdisk', 'calendar', 'email', 'server', 'coachs', 'ns', 'ns1', 'ns2', 'mx', 'webmail', 'autodiscover', 'autoconfig', 'cpanel', 'coach', 'client', 'clients', 'niikao', 'nikao', 'support', 'aide', 'help', 'contact', 'blog', 'status', 'static', 'cdn', 'assets', 'dev', 'test', 'staging', 'demo', 'connexion', 'inscription', 'espace', 'compte', 'paiement', 'facture', 'securite', 'security', 'localhost']);
 
 /** « Élodie Dupré-Martin » → « elodie-dupre-martin ». */
 export const slugify = (text: string): string =>

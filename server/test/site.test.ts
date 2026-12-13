@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import type { FastifyInstance } from 'fastify';
 import { starterSite } from '../../shared/site.ts';
@@ -90,14 +91,26 @@ test('un lien piégé ou du code dans un texte ne passe pas', async () => {
   bad.contact.link = 'javascript:alert(1)';
   assert.equal((await lucas.call('PUT', '/api/coach/site', { slug: 'lucas-martins', published: true, content: bad })).status, 400);
 
+  bad.contact.link = '';
+  const video = bad.sections.find((s) => s.kind === 'video');
+  assert.ok(video?.kind === 'video');
+  for (const url of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'youtube.com/x']) {
+    video.url = url;
+    assert.equal((await lucas.call('PUT', '/api/coach/site', { slug: 'lucas-martins', published: true, content: bad })).status, 400, url);
+  }
+
   const { sitePage } = await import('../src/services/site.ts');
   const tricky = content();
   tricky.hero.title = '</script><script>alert(1)</script>';
   tricky.hero.text = '"><img src=x onerror=alert(1)>';
   const { brand } = (await visitor('/api/site/lucas-martins')).json();
-  const html = sitePage('<head><!--page--><title>App</title><!--/page--><!--app--><!--/app--></head>', { site: { slug: 'lucas-martins', firstName: 'Lucas', lastName: 'Martins', brand, content: tricky }, slug: 'lucas-martins', home: 'https://exemple.test' }, 'https://lucas-martins.exemple.test', 'https://lucas-martins.exemple.test/');
+  // La vraie page de l'app : rien de Niikao (titre, fiche d'installation, mots à remplacer) ne doit rester.
+  const template = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8');
+  const html = sitePage(template, { site: { slug: 'lucas-martins', firstName: 'Lucas', lastName: 'Martins', brand, content: tricky }, slug: 'lucas-martins', home: 'https://exemple.test' }, 'https://lucas-martins.exemple.test', 'https://lucas-martins.exemple.test/');
   assert.ok(!html.includes('<script>alert'));
   assert.ok(!html.includes('<img'));
+  assert.ok(!/__APP_|manifest|web-app/.test(html));
+  assert.equal(html.match(/<title>/g)?.length, 1);
   const joined = html.match(/id="vitrine">([\s\S]*?)<\/script>/)?.[1] ?? '';
   assert.equal(JSON.parse(joined).site.content.hero.title, tricky.hero.title);
   assert.ok(html.includes('<title>Lucas Martins · '));

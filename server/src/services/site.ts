@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, notInArray, sql } from 'drizzle-orm';
 import { DEFAULT_BRAND } from '../../../shared/brand.ts';
-import { imagesOf, isFreeSlug, siteContent, siteImageUrl, slugify, type CoachSite, type PublicSite, type SiteContent, type SiteInput } from '../../../shared/site.ts';
+import { imagesOf, isFreeSlug, siteContent, siteImageUrl, siteVars, slugify, type CoachSite, type PublicSite, type SiteContent, type SiteInput } from '../../../shared/site.ts';
 import { config } from '../config.ts';
 import { db } from '../db/client.ts';
 import { coachSites, siteImages, users } from '../db/schema.ts';
@@ -10,7 +10,8 @@ import { brandOf } from './brand.ts';
 
 /** La page publique d'un coach. Voir shared/site.ts. */
 
-const MAX_IMAGES = 60;
+/** Celles de la page et des essais du jour : les autres s'effacent toutes seules. */
+const MAX_IMAGES = 200;
 
 /** Une première adresse libre : prénom-nom, puis prénom-nom-2… */
 async function suggestSlug(firstName: string, lastName: string): Promise<string> {
@@ -30,6 +31,12 @@ export async function coachSite(coach: { id: string; firstName: string; lastName
   return { slug: row.slug, published: row.published, content: siteContent.parse(row.content), domain: config.SITE_DOMAIN };
 }
 
+/** Les photos retirées de la page s'effacent (celles d'aujourd'hui restent : un brouillon peut les utiliser). */
+async function forgetImages(coachId: string, used: string[]): Promise<void> {
+  const old = new Date(Date.now() - 86_400_000);
+  await db.delete(siteImages).where(and(eq(siteImages.coachId, coachId), lt(siteImages.createdAt, old), used.length ? notInArray(siteImages.id, used) : undefined));
+}
+
 export async function saveSite(coach: { id: string; firstName: string; lastName: string }, input: SiteInput): Promise<CoachSite> {
   const used = [...new Set(imagesOf(input.content))];
   if (used.length) {
@@ -46,9 +53,7 @@ export async function saveSite(coach: { id: string; firstName: string; lastName:
     if (isUniqueViolation(err)) throw conflict('Cette adresse est déjà prise.', 'slug_taken');
     throw err;
   }
-  // Les photos retirées de la page s'effacent (celles d'aujourd'hui restent : une autre fenêtre peut les utiliser).
-  const old = new Date(Date.now() - 86_400_000);
-  await db.delete(siteImages).where(and(eq(siteImages.coachId, coach.id), lt(siteImages.createdAt, old), used.length ? notInArray(siteImages.id, used) : undefined));
+  await forgetImages(coach.id, used);
   return coachSite(coach);
 }
 
@@ -62,7 +67,7 @@ export async function addSiteImage(coachId: string, data: Buffer): Promise<{ id:
   const type = SIGNATURES.find(([, is]) => is(data))?.[0];
   if (!type || data.length < 64) throw badRequest("Cette image n'a pas pu être lue. Essaie une photo JPEG ou PNG.");
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(siteImages).where(eq(siteImages.coachId, coachId));
-  if (n >= MAX_IMAGES) throw badRequest('Ta page a déjà beaucoup de photos. Retires-en avant d’en ajouter.');
+  if (n >= MAX_IMAGES) throw badRequest('Beaucoup de photos envoyées aujourd’hui. Enregistre ta page, puis réessaie demain.');
   const [row] = await db.insert(siteImages).values({ coachId, mime: type, data }).returning({ id: siteImages.id });
   return row;
 }
@@ -105,6 +110,7 @@ export function sitePage(template: string, data: SitePageData, url: string, cano
     `<title>${escape(title)}</title>`,
     ...(site
       ? [
+          `<meta name="theme-color" content="${siteVars(site.brand, site.content.mood)['--color-paper']}" />`,
           `<meta name="description" content="${escape(describe(site.content))}" />`,
           `<link rel="canonical" href="${escape(canonical)}" />`,
           `<meta property="og:type" content="profile" />`,

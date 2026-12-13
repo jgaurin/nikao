@@ -144,7 +144,7 @@ export function Site({ site, home, still }: { site: PublicSite; home: string; st
           ))}
         </main>
 
-        <footer className={cx('border-t border-line', main && 'max-sm:pb-20')}>
+        <footer className={cx('border-t border-line', main && !still && 'max-sm:pb-20')}>
           <div className={cx(wrap, 'flex flex-col gap-3 py-8 text-[14px] text-mute @3xl:flex-row @3xl:items-center @3xl:justify-between')}>
             <p className="whitespace-pre-line [overflow-wrap:anywhere]">{content.contact.legal || name}</p>
             <a href={home} className="flex min-h-11 items-center font-semibold hover:text-ink">

@@ -105,6 +105,8 @@ try {
     for (const id of parts) {
       await c.ev((i) => document.querySelector(`#${i} button[aria-expanded]`).click(), id);
       await sleep(650);
+      await c.ev((i) => document.getElementById(i).scrollIntoView({ block: 'start' }), id);
+      await sleep(150);
       await measured(`éditeur${suffix}, ${id}`, target);
       if (suffix !== '-petit') await c.shot(`4-${id}${suffix}`);
     }

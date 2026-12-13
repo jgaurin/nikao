@@ -129,8 +129,11 @@ try {
       // Toutes les séances de la semaine : chacune a ses formes (circuit, drop set, AMRAP…).
       const week = (await c.api('GET', `/coach/programs/${jorian.program.id}`)).body.weeks[0].workouts;
       await c.go(prog, 2200);
+      // Juste après un démarrage, le premier chargement est plus long.
+      for (let n = 0; n < 20 && !(await c.ev(() => /Séance 1/.test(document.body.innerText))); n++) await sleep(250);
       for (const [i, w] of week.entries()) {
-        if (!(await c.click(w.title))) report.push({ name: `coach-seance-${i + 1}${suffix}`, words: 0, problems: [`séance introuvable : ${w.title}`] });
+        const title = w.title || `Séance ${i + 1}`;
+        if (!(await c.click(title, 'aside button, [role=tab], main button'))) report.push({ name: `coach-seance-${i + 1}${suffix}`, words: 0, problems: [`séance introuvable : ${title}`] });
         await sleep(500);
         await screen(`coach-seance-${i + 1}${suffix}`, size, min);
       }
