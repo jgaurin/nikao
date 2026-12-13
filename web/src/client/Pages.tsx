@@ -581,6 +581,7 @@ export function Profile() {
     },
   });
   const listed = forms.data ?? [];
+  const [allForms, setAllForms] = useState(false);
   const qc = useQueryClient();
   const saveUnit = useMutation({
     mutationFn: (unit: LoadUnit) => api('/me/settings', { method: 'PUT', body: { unit } }),
@@ -599,7 +600,7 @@ export function Profile() {
           <Card className="flex flex-col px-4 py-3">
             <SectionTitle className="py-1.5">Mes bilans</SectionTitle>
             <ul className="divide-y divide-line">
-              {listed.map((f) => (
+              {(allForms ? listed : listed.slice(0, 3)).map((f) => (
                 <li key={f.id}>
                   <Link to={`/formulaires/${f.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
                     <span className="font-semibold">{f.name}</span>
@@ -611,6 +612,11 @@ export function Profile() {
                 </li>
               ))}
             </ul>
+            {!allForms && listed.length > 3 && (
+              <button type="button" onClick={() => setAllForms(true)} className="min-h-11 self-start text-[14px] font-bold text-brand-dark">
+                Tout voir ({listed.length})
+              </button>
+            )}
           </Card>
         )}
 
