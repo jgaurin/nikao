@@ -94,6 +94,9 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
       body ?? null,
     );
   const login = async (email, password) => {
+    // Quitter la page d'abord : une séance encore en cours d'envoi partirait sans session (401).
+    await send('Page.navigate', { url: 'about:blank' });
+    await sleep(200);
     await send('Network.clearBrowserCookies');
     // La session est gardée d'un audit à l'autre : le serveur limite (à raison) les connexions répétées.
     const kept = sessions()[`${base} ${email}`];
