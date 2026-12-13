@@ -286,6 +286,20 @@ test('suivi : le coach voit la séance, répond, le client lit la réponse', asy
   overview = (await coach.get('/api/coach/overview')).body;
   assert.equal(overview.inbox[0].kind, 'comment');
   assert.equal((await coach.get(`/api/coach/clients/${S.clientId}/logs`)).body[0].unread, 1);
+
+  // Fermer la ligne sans l'ouvrir : un autre coach n'y peut rien, le sien oui, et il peut annuler.
+  const message = { kind: 'comment', id: overview.inbox[0].id };
+  const log = { kind: 'log', id: S.logId };
+  const size = async () => (await coach.get('/api/coach/overview')).body.inbox.length;
+  const had = await size();
+  await S.other.post('/api/coach/inbox/seen', { items: [message], seen: true });
+  assert.equal(await size(), had);
+  await coach.post('/api/coach/inbox/seen', { items: [message], seen: true });
+  assert.equal(await size(), had - 1);
+  await S.other.post('/api/coach/inbox/seen', { items: [message, log], seen: false });
+  assert.equal(await size(), had - 1);
+  await coach.post('/api/coach/inbox/seen', { items: [message], seen: false });
+  assert.equal(await size(), had);
 });
 
 test('une séance faite est protégée, et garde sa prescription du jour', async () => {
@@ -428,6 +442,10 @@ test('formulaires : brouillon, questions conditionnelles, envoi, objectif mis à
   const overview = (await coach.get('/api/coach/overview')).body;
   const item = overview.inbox.find((i: any) => i.kind === 'form');
   assert.equal(item.title, 'Bilan initial');
+  for (const [who, seen, left] of [[S.other, true, 1], [coach, true, 0], [S.other, false, 0], [coach, false, 1]] as const) {
+    await who.post('/api/coach/inbox/seen', { items: [{ kind: 'form', id: item.id }], seen });
+    assert.equal((await coach.get('/api/coach/overview')).body.inbox.filter((i: any) => i.kind === 'form').length, left);
+  }
   const read = (await coach.get(`/api/coach/form-assignments/${S.intakeId}`)).body;
   assert.equal(read.coachSeen, true);
   assert.equal((await S.other.get(`/api/coach/form-assignments/${S.intakeId}`)).status, 404);

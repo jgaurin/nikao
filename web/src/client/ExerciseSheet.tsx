@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Dumbbell, ExternalLink, Info, MessageSquareText, Play } from 'lucide-react';
+import { Dumbbell, ExternalLink, MessageSquareText, Play } from 'lucide-react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { exerciseImages } from '../../../shared/bank.ts';
 import { parseYouTube } from '../../../shared/youtube.ts';
@@ -92,14 +92,7 @@ function SheetBody({ target }: { target: Target }) {
             </p>
           ))}
         </section>
-      ) : (
-        !target.note && (
-          <p className="flex items-start gap-2 text-sm text-mute">
-            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Pas encore de consignes.
-          </p>
-        )
-      )}
+      ) : null}
     </div>
   );
 }

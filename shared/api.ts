@@ -103,6 +103,7 @@ export type ClientRow = {
 
 export type InboxItem = {
   kind: 'log' | 'comment' | 'form';
+  id: string;
   clientId: string;
   clientName: string;
   title: string;

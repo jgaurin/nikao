@@ -293,4 +293,5 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 - **Rien n'est imposé (sa demande du 13/12)** : chaque message de l'accueil a une croix (`Notice` dans `client/Home.tsx`,
   `POST /me/notices/close`, gardé dans `users.settings.closed`) et reste trouvable ailleurs (bilans → profil, réponse → sous
   la séance). Les bilans hebdomadaires sautés ne s'empilent pas. Tout nouveau message doit suivre cette règle.
+  Côté coach, pareil pour « À traiter » (`POST /coach/inbox/seen`, « Tout est vu », « Annuler »).
 - **Suppressions dans une séance** (exercice, série, colonne, bloc) : pas de question, un « Annuler » dans le message du bas.

@@ -145,6 +145,7 @@ export async function coachOverview(coach: AuthUser, inactiveAfterDays = DEFAULT
       if (verdict === 'easier') parts.push('plus facile que prévu');
       return {
         kind: 'log',
+        id: l.id,
         clientId: l.clientId,
         clientName: nameOf.get(l.clientId) ?? '',
         title: `${sessionTitle(l.snapshot)} terminée`,
@@ -156,6 +157,7 @@ export async function coachOverview(coach: AuthUser, inactiveAfterDays = DEFAULT
     ...unreadComments.map(
       (c): InboxItem => ({
         kind: 'comment',
+        id: c.id,
         clientId: c.clientId,
         clientName: nameOf.get(c.clientId) ?? '',
         title: `Message sur ${sessionTitle(c.snapshot).toLowerCase()}`,
@@ -167,6 +169,7 @@ export async function coachOverview(coach: AuthUser, inactiveAfterDays = DEFAULT
     ...unseenForms.map(
       (f): InboxItem => ({
         kind: 'form',
+        id: f.id,
         clientId: f.clientId,
         clientName: nameOf.get(f.clientId) ?? '',
         title: f.name,

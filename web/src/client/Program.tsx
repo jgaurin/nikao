@@ -206,6 +206,8 @@ function PlanningForm({ home }: { home: MyHome }) {
   const qc = useQueryClient();
   const { toast } = useFeedback();
   const count = perWeek(home);
+  // Une semaine n'a que 7 jours, même si le coach a prévu plus de séances.
+  const wanted = Math.min(count, 7);
   const saved = program.schedule ? scheduleSchema.parse(program.schedule) : null;
   const [start, setStart] = useState(program.startDate);
   const [mode, setMode] = useState<'fixed' | 'sequence'>(saved?.mode ?? 'fixed');
@@ -215,13 +217,11 @@ function PlanningForm({ home }: { home: MyHome }) {
   const [busy, setBusy] = useState(false);
   const toggle = (d: number) => setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d].sort((a, b) => a - b)));
   const offsets = days.map((d) => (d - isoWeekday(start) + 7) % 7).sort((a, b) => a - b);
-  const preview =
-    mode === 'fixed'
-      ? offsets
-          .slice(0, count)
-          .map((o, i) => `séance ${i + 1} le ${DAY_NAMES[isoWeekday(addDays(start, o)) - 1]}`)
-          .join(', ')
-      : `${on} séance${on > 1 ? 's' : ''} d'affilée, ${off} jour${off > 1 ? 's' : ''} de repos, et on reprend`;
+  /** Quelle séance tombe ce jour-là (1, 2, 3…), ou rien si le jour est en trop. */
+  const sessionOn = (day: number) => {
+    const n = days.includes(day) ? offsets.indexOf((day - isoWeekday(start) + 7) % 7) + 1 : 0;
+    return n > 0 && n <= count ? n : null;
+  };
 
   const save = async () => {
     setBusy(true);
@@ -266,14 +266,13 @@ function PlanningForm({ home }: { home: MyHome }) {
           <div className="-mt-1 flex flex-col gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-line">
             <div className="-mx-1.5 grid grid-cols-7 gap-1">
               {DAYS.map((l, i) => (
-                <button key={i} type="button" aria-pressed={days.includes(i + 1)} aria-label={DAY_NAMES[i]} onClick={() => toggle(i + 1)} className={cx('h-12 rounded-xl text-[15px] font-bold', days.includes(i + 1) ? 'bg-brand text-on-brand' : 'bg-soft')}>
+                <button key={i} type="button" aria-pressed={days.includes(i + 1)} aria-label={`${DAY_NAMES[i]}${sessionOn(i + 1) ? `, séance ${sessionOn(i + 1)}` : ''}`} onClick={() => toggle(i + 1)} className={cx('flex h-14 flex-col items-center justify-center rounded-xl text-[15px] font-bold leading-tight', days.includes(i + 1) ? 'bg-brand text-on-brand' : 'bg-soft')}>
                   {l}
+                  {sessionOn(i + 1) && <span className="text-[12px] font-semibold">S{sessionOn(i + 1)}</span>}
                 </button>
               ))}
             </div>
-            <span className={cx('text-[13px]', days.length < count ? 'font-semibold text-rest-dark' : 'text-mute')}>
-              {days.length < count ? `Choisis ${count} jours.` : `${preview.charAt(0).toUpperCase()}${preview.slice(1)}.`}
-            </span>
+            {days.length < wanted && <span className="text-[13px] font-semibold text-rest-dark">Choisis {plural(wanted, 'jour')}.</span>}
           </div>
         )}
         {radio('sequence', 'À la suite', 'Ex. 3 séances, 2 jours de repos')}
@@ -281,7 +280,6 @@ function PlanningForm({ home }: { home: MyHome }) {
           <div className="-mt-1 grid grid-cols-2 gap-3 rounded-2xl bg-white p-3.5 ring-1 ring-line">
             <Stepper label="Séances d'affilée" value={on} min={1} max={7} onChange={setOn} />
             <Stepper label="Jours de repos" value={off} min={0} max={7} onChange={setOff} />
-            <span className="col-span-2 text-[13px] text-mute">{preview.charAt(0).toUpperCase() + preview.slice(1)}.</span>
           </div>
         )}
 

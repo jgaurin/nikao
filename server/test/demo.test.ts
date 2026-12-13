@@ -235,3 +235,23 @@ test('fermer les messages de l’accueil : ils ne reviennent pas, et rien n’es
   assert.equal((await jorian.post('/api/me/notices/close', { kind: 'reply', id: form.id })).status, 200);
   assert.equal((await jorian.post('/api/me/notices/close', { kind: 'autre', id: form.id })).status, 400);
 });
+
+test('à traiter : le coach ferme une ligne ou tout, et peut annuler', async () => {
+  const coach = new Agent(app);
+  await coach.post('/api/auth/login', { email: 'coach@demo.test', password: 'mot-de-passe-demo' });
+  const inbox = async () => (await coach.get('/api/coach/overview')).body.inbox as any[];
+  const before = await inbox();
+  assert.ok(before.length >= 1, 'la démo a au moins une séance à voir');
+  const keys = before.map((i) => ({ kind: i.kind, id: i.id }));
+  assert.equal((await coach.post('/api/coach/inbox/seen', { items: keys.slice(0, 1), seen: true })).status, 200);
+  assert.equal((await inbox()).length, before.length - 1);
+  assert.equal((await coach.post('/api/coach/inbox/seen', { items: keys, seen: true })).status, 200);
+  assert.equal((await inbox()).length, 0);
+  assert.equal((await coach.post('/api/coach/inbox/seen', { items: keys, seen: false })).status, 200);
+  assert.deepEqual((await inbox()).map((i) => i.id).sort(), before.map((i) => i.id).sort(), 'annuler remet tout');
+
+  const jorian = new Agent(app);
+  await jorian.post('/api/auth/login', { email: 'client@demo.test', password: 'mot-de-passe-demo' });
+  assert.equal((await jorian.post('/api/coach/inbox/seen', { items: keys, seen: true })).status, 403);
+  assert.equal((await coach.post('/api/coach/inbox/seen', { items: [], seen: true })).status, 400);
+});

@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronRight, ClipboardList, Copy, Dumbbell, Layers, MessageCircle, Palette, Plus, Search, Share2, UserPlus } from 'lucide-react';
+import { Check, CheckCheck, ChevronRight, ClipboardList, Copy, Dumbbell, Layers, MessageCircle, Palette, Plus, Search, Share2, UserPlus, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { Brand } from '../../../shared/brand.ts';
-import type { AccessLink, ClientFlag, ClientRow, FlagKind, InboxItem } from '../../../shared/api.ts';
+import type { AccessLink, ClientFlag, ClientRow, CoachOverview, FlagKind, InboxItem } from '../../../shared/api.ts';
 import { formatLongDate, formatRelativeDay, nextMonday, todayIso } from '../../../shared/dates.ts';
 import { GOALS } from '../../../shared/forms.ts';
-import { api } from '../lib/api.ts';
+import { api, errorMessage } from '../lib/api.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, formatInstant, fullName, initials, plural } from '../lib/format.ts';
 import { Avatar, Badge, Button, Card, ErrorNote, Field, Input, Modal, PageTitle, Pills, Progress, SectionTitle, Select, Spinner, useFeedback } from '../ui.tsx';
@@ -159,32 +159,67 @@ function NewClientModal({ open, onClose }: { open: boolean; onClose: () => void 
 
 const INBOX_ICON = { log: Dumbbell, comment: MessageCircle, form: ClipboardList } as const;
 
+const INBOX_SHORT = 4;
+
+/** Ce qui attend le coach. Il ouvre une ligne pour la traiter, ou la ferme d'une croix : elle reste dans la fiche du client. */
 function Inbox({ items }: { items: InboxItem[] }) {
+  const qc = useQueryClient();
+  const { toast } = useFeedback();
+  const [all, setAll] = useState(false);
   if (!items.length) return null;
+
+  const mark = async (list: InboxItem[], seen: boolean) => {
+    const keys = list.map(({ kind, id }) => ({ kind, id }));
+    if (seen) qc.setQueryData<CoachOverview>(overviewQuery.queryKey, (o) => o && { ...o, inbox: o.inbox.filter((i) => !keys.some((k) => k.kind === i.kind && k.id === i.id)) });
+    try {
+      await api('/coach/inbox/seen', { body: { items: keys, seen } });
+      if (seen) toast(list.length > 1 ? 'Tout est vu.' : 'Vu.', 'ok', { label: 'Annuler', onClick: () => void mark(list, false) });
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+    void qc.invalidateQueries({ queryKey: ['coach'] });
+  };
+
   return (
-    <section aria-label="À traiter" className="flex flex-col gap-3">
-      <SectionTitle>À traiter · {items.length}</SectionTitle>
+    <section aria-label="À traiter" className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <SectionTitle>À traiter · {items.length}</SectionTitle>
+        {items.length > 1 && (
+          <button type="button" onClick={() => void mark(items, true)} className="flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-brand-dark">
+            <CheckCheck className="size-4" aria-hidden="true" />
+            Tout est vu
+          </button>
+        )}
+      </div>
       <Card className="divide-y divide-line overflow-hidden">
-        {items.slice(0, 8).map((item) => {
+        {(all ? items : items.slice(0, INBOX_SHORT)).map((item) => {
           const Icon = INBOX_ICON[item.kind];
           return (
-            <Link key={`${item.kind}-${item.link}-${item.at}`} to={item.link} className="flex items-center gap-3 px-4 py-3 transition hover:bg-soft">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
-                <Icon className="size-5" aria-hidden="true" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">
-                  {item.clientName} · {item.title}
+            <div key={`${item.kind}-${item.id}`} className="flex items-center transition hover:bg-soft">
+              <Link to={item.link} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
+                  <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <span className="truncate text-[13px] text-mute">{item.detail}</span>
-              </span>
-              <span className="hidden shrink-0 text-[13px] text-mute sm:block">{formatInstant(item.at)}</span>
-              <ChevronRight className="size-4 shrink-0 text-mute" aria-hidden="true" />
-            </Link>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-semibold">{item.clientName}</span>
+                  <span data-extrait className="truncate text-[13px] text-mute">
+                    <span className="text-ink-2">{item.title}</span> · {item.detail}
+                  </span>
+                </span>
+                <span className="hidden shrink-0 text-[13px] text-mute sm:block">{formatInstant(item.at)}</span>
+              </Link>
+              <button type="button" onClick={() => void mark([item], true)} aria-label={`Vu : ${item.clientName}, ${item.title}`} className="mx-1 flex size-11 shrink-0 items-center justify-center rounded-xl text-mute hover:text-ink">
+                <X className="size-5" aria-hidden="true" />
+              </button>
+            </div>
           );
         })}
       </Card>
-      {items.length > 8 && <p className="text-[13px] text-mute">Et {items.length - 8} autres : ils apparaîtront au fur et à mesure.</p>}
+      {!all && items.length > INBOX_SHORT && (
+        <button type="button" onClick={() => setAll(true)} className="min-h-11 self-start text-[14px] font-bold text-brand-dark">
+          Tout voir ({items.length})
+        </button>
+      )}
     </section>
   );
 }

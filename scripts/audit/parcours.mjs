@@ -281,19 +281,49 @@ try {
   });
 
   await step('Fermer un message de l’accueil : 1 touche', async () => {
+    const name = 'Fermer un message de l’accueil : 1 touche';
+    // Un bilan tout neuf, envoyé à la main : le test ne dépend pas de ce qui a été fermé avant.
+    const me = (await c.api('GET', '/auth/state')).body.user.id;
+    await coach();
+    const form = (await c.api('GET', '/coach/forms')).body[0];
+    await c.api('POST', `/coach/forms/${form.id}/send`, { clientIds: [me], message: '' });
+    await client();
+    const sent = (await c.api('GET', '/me/forms')).body.find((f) => f.status === 'pending' && f.name === form.name);
+    cleanup.push(() => c.api('DELETE', `/coach/form-assignments/${sent.id}`));
     await c.go('/accueil', 2200);
-    const count = () => c.ev(() => document.querySelectorAll('main button[aria-label^="Fermer :"]').length);
-    const had = await count();
-    // La réponse et l'installation ne sont pas touchées : on ferme le bilan, qui reste dans le profil.
-    if (!(await c.ev(() => !!document.querySelector('main button[aria-label^="Fermer : Bilan"]')))) return check('Fermer un message de l’accueil : 1 touche', true, 'déjà fermé lors d’un tour précédent');
-    await tap('Fermer : Bilan', 'main button');
+    const shown = () => c.ev((id) => !!document.querySelector(`main a[href="/formulaires/${id}"]`), sent.id);
+    const had = await shown();
+    taps = 1;
+    await c.ev((id) => document.querySelector(`main a[href="/formulaires/${id}"]`).parentElement.querySelector('button').click(), sent.id);
     await sleep(700);
-    const now = await count();
+    const now = await shown();
     await c.go('/accueil', 2200);
-    const later = await count();
+    const later = await shown();
     await c.go('/profil', 2200);
-    const kept = await c.ev(() => /À remplir/.test(document.body.innerText));
-    check('Fermer un message de l’accueil : 1 touche', taps === 1 && now === had - 1 && later === now && kept, `${had} puis ${later}, toujours dans le profil`);
+    const kept = await shown();
+    check(name, had && !now && !later && kept, 'ne revient pas, toujours dans le profil');
+  });
+
+  await step('Coach : fermer « À traiter », une ligne ou tout, et annuler', async () => {
+    await coach();
+    await c.go('/coach', 2200);
+    const size = async () => (await c.api('GET', '/coach/overview')).body.inbox.length;
+    const had = await size();
+    await tap('Vu : ', 'main button');
+    await sleep(900);
+    const one = await size();
+    await c.shot('coach-vu');
+    await tap('Annuler');
+    await sleep(900);
+    const back = await size();
+    if (back > 1) await tap('Tout est vu');
+    else await tap('Vu : ', 'main button');
+    await sleep(900);
+    const none = await size();
+    await tap('Annuler');
+    await sleep(900);
+    check('Coach : fermer « À traiter », une ligne ou tout, et annuler', had > 0 && one === had - 1 && back === had && none === 0 && (await size()) === had, `${had}, ${one}, ${back}, ${none}`);
+    await client();
   });
 
   await step('Décaler une séance : 3 touches', async () => {

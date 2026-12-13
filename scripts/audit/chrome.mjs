@@ -232,7 +232,7 @@ export function measure(minTarget) {
   // Un texte coupé par « … » reste acceptable s'il n'en manque qu'un bout (plus du tiers caché : illisible).
   for (const e of document.querySelectorAll('.truncate')) {
     if (!visible(e) || e.closest('[data-apercu]')) continue;
-    if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth * 1.5 && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
+    if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2 && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
   }
   // « 1 séries » : un compteur au singulier garde parfois son « s ».
   const spoken = document.body.innerText.match(/(?<![\d,./×–-]\s?)\b[01] (séries|séances|semaines|exercices|questions|étapes|leçons|jours|messages|clients|défis|réponses|tours)\b/g);

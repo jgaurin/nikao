@@ -1,13 +1,13 @@
 import { brandInput, type Brand } from '../../../shared/brand.ts';
 import { brandOf, decodePng, saveBrand, saveLogo } from '../services/brand.ts';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AccessLink, ClientDetail, ClientStats, CoachOverview, CommentDto, FormAssignmentSummary, LogDetail, LogListItem, OneRmDto } from '../../../shared/api.ts';
 import { nextMonday, todayIso } from '../../../shared/dates.ts';
 import { estimate1Rm } from '../../../shared/parse.ts';
 import { db } from '../db/client.ts';
-import { clients, exercises, formAssignments, oneRms, users } from '../db/schema.ts';
+import { clients, comments, exercises, formAssignments, oneRms, users, workoutLogs } from '../db/schema.ts';
 import { accessPath, endAllSessions, issueAccessToken, ownedClient, requireCoach } from '../lib/auth.ts';
 import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { createClient, isUniqueViolation, normalizeEmail } from '../services/accounts.ts';
@@ -26,6 +26,23 @@ export async function coachClientRoutes(app: FastifyInstance): Promise<void> {
     const coach = requireCoach(req);
     const [me] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, coach.id));
     return coachOverview(coach, me?.settings.inactiveAfterDays);
+  });
+
+  /** Le coach ferme des éléments de « À traiter » sans les ouvrir (ou annule : `seen: false`). Ils restent dans la fiche du client. */
+  app.post('/inbox/seen', async (req) => {
+    const coach = requireCoach(req);
+    const body = z.object({ items: z.array(z.object({ kind: z.enum(['log', 'comment', 'form']), id: z.uuid() })).min(1).max(300), seen: z.boolean() }).parse(req.body);
+    const at = body.seen ? new Date() : null;
+    const idsOf = (kind: 'log' | 'comment' | 'form') => body.items.filter((i) => i.kind === kind).map((i) => i.id);
+    const mine = db.select({ id: clients.userId }).from(clients).where(eq(clients.coachId, coach.id));
+    const myLogs = db.select({ id: workoutLogs.id }).from(workoutLogs).where(inArray(workoutLogs.clientId, mine));
+    const [logs, messages, forms] = [idsOf('log'), idsOf('comment'), idsOf('form')];
+    await db.transaction(async (tx) => {
+      if (logs.length) await tx.update(workoutLogs).set({ coachSeenAt: at }).where(and(inArray(workoutLogs.id, logs), inArray(workoutLogs.clientId, mine)));
+      if (messages.length) await tx.update(comments).set({ readAt: at }).where(and(inArray(comments.id, messages), inArray(comments.logId, myLogs), ne(comments.authorId, coach.id)));
+      if (forms.length) await tx.update(formAssignments).set({ coachSeenAt: at }).where(and(inArray(formAssignments.id, forms), eq(formAssignments.coachId, coach.id)));
+    });
+    return { ok: true };
   });
 
   /* ───────── La marque : ce que voient ses clients ───────── */
