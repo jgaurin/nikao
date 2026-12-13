@@ -85,7 +85,7 @@ export function Login() {
         </Button>
       </form>
       <div className="flex flex-col gap-2 text-sm">
-        <button type="button" className="self-start font-semibold text-brand-dark underline-offset-2 hover:underline" aria-expanded={help} onClick={() => setHelp(!help)}>
+        <button type="button" className="min-h-11 self-start font-semibold text-brand-dark underline-offset-2 hover:underline" aria-expanded={help} onClick={() => setHelp(!help)}>
           Mot de passe oublié ?
         </button>
         {help && (

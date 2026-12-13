@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Trash2, Trophy } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Trash2, Trophy, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { ClientStats, CommentDto, FormAssignmentDto, HistoryItem, LogDetail, LogListItem, RecordDto } from '../../../shared/api.ts';
@@ -484,7 +484,7 @@ if (typeof window !== 'undefined') {
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 const HIDE_INSTALL = 'niikao.install-plus-tard';
 
-/** Sur l'accueil : une invitation à installer l'app. « Plus tard » la cache ; l'option reste dans le profil. */
+/** Sur l'accueil : une invitation à installer l'app. La croix la cache ; l'option reste dans le profil. */
 export function InstallBanner() {
   const [hidden, setHidden] = useState(() => {
     try {
@@ -509,11 +509,11 @@ export function InstallBanner() {
           <Smartphone className="size-5" aria-hidden="true" />
         </span>
         <span className="flex-1 text-[15px] font-bold leading-snug">Installe l'app sur ton téléphone</span>
+        <button type="button" onClick={later} aria-label="Fermer : installer l'app" className="-mr-1.5 -mt-1.5 flex size-11 shrink-0 items-center justify-center self-start rounded-xl">
+          <X className="size-5" aria-hidden="true" />
+        </button>
       </div>
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={later} className="min-h-11 rounded-xl px-3 text-[14px] font-semibold">
-          Plus tard
-        </button>
         {deferredInstall ? (
           <button type="button" onClick={() => void deferredInstall?.prompt()} className="min-h-11 rounded-xl bg-white px-4 text-[14px] font-bold">
             Installer
@@ -580,7 +580,7 @@ export function Profile() {
       await logout();
     },
   });
-  const answered = (forms.data ?? []).filter((f) => f.status === 'submitted');
+  const listed = forms.data ?? [];
   const qc = useQueryClient();
   const saveUnit = useMutation({
     mutationFn: (unit: LoadUnit) => api('/me/settings', { method: 'PUT', body: { unit } }),
@@ -595,6 +595,25 @@ export function Profile() {
     <>
       <ScreenHeader title="Mon profil" subtitle={home.data ? `Suivi par ${home.data.coachFirstName}` : undefined} back="/accueil" />
       <main className="flex flex-col gap-4 px-4">
+        {listed.length > 0 && (
+          <Card className="flex flex-col px-4 py-3">
+            <SectionTitle className="py-1.5">Mes bilans</SectionTitle>
+            <ul className="divide-y divide-line">
+              {listed.map((f) => (
+                <li key={f.id}>
+                  <Link to={`/formulaires/${f.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
+                    <span className="font-semibold">{f.name}</span>
+                    <span className="flex items-center gap-1.5 text-[13px] text-mute">
+                      {f.submittedAt ? formatDate(dateOfInstant(f.submittedAt)) : <span className="font-bold text-warmup-dark">À remplir</span>}
+                      <ChevronRight className="size-4" aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
         <InstallCard />
 
         <Card className="flex flex-col gap-3.5 p-4">
@@ -642,25 +661,6 @@ export function Profile() {
             Changer le mot de passe
           </Button>
         </Card>
-
-        {answered.length > 0 && (
-          <Card className="flex flex-col px-4 py-3">
-            <SectionTitle className="py-1.5">Mes formulaires envoyés</SectionTitle>
-            <ul className="divide-y divide-line">
-              {answered.map((f) => (
-                <li key={f.id}>
-                  <Link to={`/formulaires/${f.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
-                    <span className="font-semibold">{f.name}</span>
-                    <span className="flex items-center gap-1.5 text-[13px] text-mute">
-                      {f.submittedAt ? formatDate(dateOfInstant(f.submittedAt)) : ''}
-                      <ChevronRight className="size-4" aria-hidden="true" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
 
         <Card className="flex flex-col gap-3 p-4">
           <SectionTitle>Mes données</SectionTitle>

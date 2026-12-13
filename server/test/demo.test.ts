@@ -212,3 +212,26 @@ test('premier jour : le bilan initial, mais pas encore le bilan de la semaine', 
   assert.equal(forms.length, 1);
   assert.notEqual(forms[0].name, full.name);
 });
+
+test('fermer les messages de l’accueil : ils ne reviennent pas, et rien n’est perdu', async () => {
+  const jorian = new Agent(app);
+  await jorian.post('/api/auth/login', { email: 'client@demo.test', password: 'mot-de-passe-demo' });
+  const home = (await jorian.get('/api/me/home')).body;
+  assert.ok(home.pendingForms.length >= 1 && home.replies.length >= 1, 'la démo a un bilan et une réponse');
+  const [form] = home.pendingForms;
+  const { logId } = home.replies[0];
+  assert.equal((await jorian.post('/api/me/notices/close', { kind: 'form', id: form.id })).status, 200);
+  assert.equal((await jorian.post('/api/me/notices/close', { kind: 'reply', id: logId })).status, 200);
+  assert.equal((await jorian.post('/api/me/notices/close', { kind: 'days', id: home.program.id })).status, 200);
+  const after = (await jorian.get('/api/me/home')).body;
+  assert.ok(!after.pendingForms.some((f: any) => f.id === form.id));
+  assert.ok(!after.replies.some((r: any) => r.logId === logId));
+  assert.equal(after.askDays, false);
+  assert.equal(after.unit, home.unit, 'les autres réglages restent');
+  // Le bilan est toujours à remplir dans le profil, et la réponse toujours sous la séance.
+  assert.ok((await jorian.get('/api/me/forms')).body.some((f: any) => f.id === form.id && f.status === 'pending'));
+  assert.ok((await jorian.get(`/api/me/logs/${logId}`)).body.comments.length >= 1);
+  // On ne ferme pas la réponse d'un autre : aucune erreur, aucun effet.
+  assert.equal((await jorian.post('/api/me/notices/close', { kind: 'reply', id: form.id })).status, 200);
+  assert.equal((await jorian.post('/api/me/notices/close', { kind: 'autre', id: form.id })).status, 400);
+});

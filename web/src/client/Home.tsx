@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, CloudOff, Dumbbell, Flame, GraduationCap, House, MessageCircle, Play, RefreshCw, Sparkles, Timer, TrendingUp, Trophy } from 'lucide-react';
+import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, CloudOff, Dumbbell, Flame, GraduationCap, House, MessageCircle, Play, RefreshCw, Sparkles, Timer, TrendingUp, Trophy, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
@@ -15,7 +15,7 @@ import { Avatar, Button, Card, Checkbox, EmptyState, ErrorNote, Modal, Spinner, 
 import { CoachMark, useBrand } from '../shared/Brand.tsx';
 import { ExerciseThumbButton } from './ExerciseSheet.tsx';
 import { InstallBanner } from './Pages.tsx';
-import { nextSession, planOf, sessionName, sessionState, useHome, type PlannedSession } from './data.ts';
+import { homeQuery, nextSession, planOf, sessionName, sessionState, useHome, type PlannedSession } from './data.ts';
 
 const NAV = [
   { to: '/accueil', end: true, label: 'Accueil', icon: House },
@@ -383,42 +383,55 @@ export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['
   );
 }
 
+type NoticeKind = 'form' | 'reply' | 'days';
+
+/** Un message de l'accueil : on le touche pour l'ouvrir, la croix le ferme pour de bon. */
+function Notice({ icon, title, detail, to, onClose }: { icon: ReactNode; title: string; detail?: string; to: string; onClose: () => void }) {
+  return (
+    <div className="flex items-center rounded-2xl bg-white ring-1 ring-line">
+      <Link to={to} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-3.5">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">{icon}</span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <strong className="text-[15px] leading-snug">{title}</strong>
+          {detail && (
+            <span data-extrait className="truncate text-[13px] text-ink-2">
+              {detail}
+            </span>
+          )}
+        </span>
+      </Link>
+      <button type="button" onClick={onClose} aria-label={`Fermer : ${title}`} className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-mute">
+        <X className="size-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 /** Ce que le client a à faire ou à lire, en plus de sa séance : jamais avant elle, pour que « Lancer » reste à l'écran. */
 function Notices({ home }: { home: MyHome }) {
+  const qc = useQueryClient();
+  const { toast } = useFeedback();
+  const close = async (kind: NoticeKind, id: string) => {
+    // Il disparaît tout de suite ; le serveur s'en souvient pour tous ses appareils.
+    qc.setQueryData<MyHome>(homeQuery.queryKey, (h) => h && { ...h, pendingForms: h.pendingForms.filter((f) => kind !== 'form' || f.id !== id), replies: h.replies.filter((r) => kind !== 'reply' || r.logId !== id), askDays: kind === 'days' ? false : h.askDays });
+    try {
+      await api('/me/notices/close', { body: { kind, id } });
+      if (kind === 'form') toast('Tu le retrouves dans ton profil.');
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+      void qc.invalidateQueries({ queryKey: homeQuery.queryKey });
+    }
+  };
+  const program = home.program;
   return (
     <>
       {home.pendingForms.map((form) => (
-        <Link key={form.id} to={`/formulaires/${form.id}`} className="flex items-center gap-3 rounded-2xl bg-warmup-soft p-3.5 text-warmup-dark">
-          <ClipboardList className="size-6 shrink-0" aria-hidden="true" />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="font-bold">{form.name}</span>
-          </span>
-          <span className="shrink-0 rounded-lg bg-white px-3 py-2.5 text-[14px] font-bold">{form.started ? 'Continuer' : 'Remplir'}</span>
-        </Link>
+        <Notice key={form.id} icon={<ClipboardList className="size-5" aria-hidden="true" />} title={form.name} detail={form.started ? 'À continuer' : 'À remplir'} to={`/formulaires/${form.id}`} onClose={() => void close('form', form.id)} />
       ))}
-
       {home.replies.slice(0, 3).map((reply) => (
-        <Link key={reply.logId + reply.at} to={`/historique/${reply.logId}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-line">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
-            <MessageCircle className="size-5" aria-hidden="true" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <strong className="text-[14px]">{home.coachFirstName} t'a répondu</strong>
-            <span data-extrait className="truncate text-[13px] text-ink-2">{reply.body}</span>
-          </span>
-          <ChevronRight className="size-5 shrink-0 text-mute" aria-hidden="true" />
-        </Link>
+        <Notice key={reply.logId + reply.at} icon={<MessageCircle className="size-5" aria-hidden="true" />} title={`${home.coachFirstName} t'a répondu`} detail={reply.body} to={`/historique/${reply.logId}`} onClose={() => void close('reply', reply.logId)} />
       ))}
-
-      {home.program && !home.program.schedule && home.program.weeks.length > 0 && (
-        <Link to="/planning" className="flex min-h-14 items-center gap-3 rounded-2xl bg-white px-3.5 ring-1 ring-line">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
-            <CalendarDays className="size-5" aria-hidden="true" />
-          </span>
-          <span className="flex-1 font-bold">Choisis tes jours</span>
-          <ChevronRight className="size-5 text-mute" aria-hidden="true" />
-        </Link>
-      )}
+      {program && home.askDays && program.weeks.length > 0 && <Notice icon={<CalendarDays className="size-5" aria-hidden="true" />} title="Choisis tes jours" to="/planning" onClose={() => void close('days', program.id)} />}
     </>
   );
 }

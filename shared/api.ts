@@ -266,7 +266,10 @@ export type MyHome = {
   /** 1RM de référence par exercice : test du coach, sinon meilleure estimation récente. */
   oneRms: Record<string, number>;
   exercises: Record<string, { videoUrl: string; imageUrl: string; bankId: string; cues: string }>;
+  /** Bilans à remplir que le client n'a pas fermés (tous restent dans son profil). */
   pendingForms: FormAssignmentSummary[];
+  /** Proposer « Choisis tes jours » : pas de planning, et le message n'a pas été fermé. */
+  askDays: boolean;
   /** Réponses du coach pas encore lues. */
   replies: { logId: string; title: string; body: string; at: string }[];
 };

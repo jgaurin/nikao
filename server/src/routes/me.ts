@@ -51,6 +51,10 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       referenceOneRms(client.id),
       clientInsights(client.id),
     ]);
+    const closed = new Set(me?.settings.closed ?? []);
+    // Bilans automatiques : seulement le dernier, les semaines sautées ne s'empilent pas (elles restent dans le profil).
+    // Ceux que le coach envoie à la main (sans période) sont tous montrés.
+    const latest = [...new Map(forms.map((f) => [f.templateId && f.periodKey ? f.templateId : f.id, f])).values()];
 
     let programDto: MyHome['program'] = null;
     const library: MyHome['exercises'] = {};
@@ -106,9 +110,31 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       previous,
       oneRms,
       exercises: library,
-      pendingForms: forms.map(toAssignmentSummary),
+      pendingForms: latest.filter((f) => !closed.has(`form:${f.id}`)).map(toAssignmentSummary),
+      askDays: !!program && !program.schedule && !closed.has(`days:${program.id}`),
       replies: replies.map((r) => ({ logId: r.logId, title: sessionTitle(r.snapshot), body: r.body, at: r.at.toISOString() })),
     };
+  });
+
+  /** Le client ferme un message de son accueil (bilan, réponse du coach, « Choisis tes jours ») : il ne revient plus. */
+  app.post('/notices/close', async (req) => {
+    const client = requireClient(req);
+    const { kind, id } = z.object({ kind: z.enum(['form', 'reply', 'days']), id: z.uuid() }).parse(req.body);
+    if (kind === 'reply') {
+      // Une réponse fermée est une réponse lue ; elle reste sous la séance.
+      const own = db.select({ id: workoutLogs.id }).from(workoutLogs).where(and(eq(workoutLogs.id, id), eq(workoutLogs.clientId, client.id)));
+      await db
+        .update(comments)
+        .set({ readAt: new Date() })
+        .where(and(inArray(comments.logId, own), ne(comments.authorId, client.id), isNull(comments.readAt)));
+      return { ok: true };
+    }
+    await db.transaction(async (tx) => {
+      const [row] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, client.id)).for('update');
+      const closed = [...new Set([...(row.settings.closed ?? []), `${kind}:${id}`])].slice(-50);
+      await tx.update(users).set({ settings: { ...row.settings, closed } }).where(eq(users.id, client.id));
+    });
+    return { ok: true };
   });
 
   /** Réglages du client : l'unité de ses charges. */

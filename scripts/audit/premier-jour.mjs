@@ -39,7 +39,7 @@ try {
     await screen(name);
   }
   await c.go('/accueil');
-  await c.click('Remplir', 'a');
+  await c.click('À remplir', 'a');
   await sleep(1200);
   await screen('9-bilan');
 

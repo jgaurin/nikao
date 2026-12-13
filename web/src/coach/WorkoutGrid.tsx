@@ -494,7 +494,8 @@ type RowProps = {
   first: boolean;
   last: boolean;
   onToggle: () => void;
-  update: (fn: (item: WorkoutItem) => void) => void;
+  /** `removed` : ce qui vient d'être supprimé, pour proposer « Annuler ». */
+  update: (fn: (item: WorkoutItem) => void, removed?: string) => void;
   remove: () => void;
   move: (delta: number) => void;
   duplicate: () => void;
@@ -533,15 +534,18 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       else it.fields = next;
     });
   const removeColumn = (li: number, keys: SetKey[], k: SetKey) =>
-    update((it) => {
-      const next = keys.filter((x) => x !== k);
-      if (biset) it.lines[li].fields = next;
-      else it.fields = next;
-      for (const l of biset ? [it.lines[li]] : it.lines) {
-        if (k !== 'rest') l[k] = '';
-        for (const r of l.rows ?? []) r[k] = '';
-      }
-    });
+    update(
+      (it) => {
+        const next = keys.filter((x) => x !== k);
+        if (biset) it.lines[li].fields = next;
+        else it.fields = next;
+        for (const l of biset ? [it.lines[li]] : it.lines) {
+          if (k !== 'rest') l[k] = '';
+          for (const r of l.rows ?? []) r[k] = '';
+        }
+      },
+      `Colonne ${FIELDS[k].label} retirée.`,
+    );
 
   const action = 'inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft';
   /** Une série de plus, sur le modèle de la dernière (après une top set : une back off). */
@@ -626,7 +630,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
               name={line.name}
               canRemove={rows.length > 1}
               onRow={(patch) => update((it) => void Object.assign(it.lines[li].rows![i], patch))}
-              onRemove={() => update((it) => void it.lines[li].rows!.splice(i, 1))}
+              onRemove={() => update((it) => void it.lines[li].rows!.splice(i, 1), `Série ${i + 1} supprimée.`)}
             />
           ))}
         </div>
@@ -700,14 +704,14 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                         <Link2 className="size-4" aria-hidden="true" />
                         Biset : enchaîne sans repos
                       </span>
-                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, 0))} className="ml-auto">
+                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, 0), `${line.name || 'Exercice'} retiré du biset.`)} className="ml-auto">
                         <X className="size-4" aria-hidden="true" />
                       </IconBtn>
                     </>
                   ) : (
                     <>
                       <input value={line.name} onChange={(e) => update((it) => void Object.assign(it.lines[li], { name: e.target.value, exerciseId: library.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase())?.id ?? null }))} aria-label={`Exercice ${li + 1} du biset`} className="min-w-0 rounded-lg border border-transparent px-1.5 py-1 text-[15px] font-bold hover:border-line-2 focus:border-ink focus:outline-none" />
-                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, li))}>
+                      <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, li), `${line.name || 'Exercice'} retiré du biset.`)}>
                         <X className="size-4" aria-hidden="true" />
                       </IconBtn>
                     </>
@@ -782,7 +786,7 @@ function freshItem(pick: { name: string; exerciseId: string | null; category: st
 }
 
 export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { content: WorkoutContent; onChange: (next: WorkoutContent) => void; library: ExerciseDto[]; unit?: LoadUnit }) {
-  const { confirm, toast } = useFeedback();
+  const { toast } = useFeedback();
   // Dans un bloc classique, chaque série s'écrit en entier : les anciennes séances sont dépliées à l'affichage.
   const content = useMemo(() => withRows(raw), [raw]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -792,10 +796,17 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
   const drag = useRef<{ bi: number; i: number } | null>(null);
   const [over, setOver] = useState<{ bi: number; i: number } | null>(null);
 
-  const mutate = (fn: (draft: WorkoutContent) => void) => {
+  // Supprimer ne demande rien, mais se rattrape d'un geste : « Annuler » remet la séance telle qu'elle était juste
+  // avant. Dès qu'on modifie autre chose (ou qu'on change de séance), il disparaît : il n'efface jamais un travail fait après.
+  const closeUndo = useRef<(() => void) | null>(null);
+  useEffect(() => () => closeUndo.current?.(), []);
+  const mutate = (fn: (draft: WorkoutContent) => void, removed?: string) => {
+    closeUndo.current?.();
+    closeUndo.current = null;
     const draft = structuredClone(content);
     fn(draft);
     onChange(draft);
+    if (removed) closeUndo.current = toast(removed, 'ok', { label: 'Annuler', onClick: () => onChange(content) });
   };
   const moveItem = (from: { bi: number; i: number }, to: { bi: number; i: number }) =>
     mutate((d) => {
@@ -803,11 +814,9 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
       const target = from.bi === to.bi && to.i > from.i ? to.i - 1 : to.i;
       d.blocks[to.bi].items.splice(target, 0, moved);
     });
-  const removeBlock = async (bi: number) => {
-    const block = content.blocks[bi];
-    if (block.items.length && !(await confirm({ title: `Supprimer le bloc « ${blockTitle(block)} » ?`, body: 'Ses exercices sont retirés de la séance.', confirmLabel: 'Supprimer', danger: true }))) return;
+  const removeBlock = (bi: number) => {
     setBlockEdit(null);
-    mutate((d) => void d.blocks.splice(bi, 1));
+    mutate((d) => void d.blocks.splice(bi, 1), `Bloc « ${blockTitle(content.blocks[bi])} » supprimé.`);
   };
   const editing = blockEdit !== null ? content.blocks[blockEdit] : null;
 
@@ -875,8 +884,8 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
                     first={i === 0}
                     last={i === block.items.length - 1}
                     onToggle={() => setOpenId(openId === item.id ? null : item.id)}
-                    update={(fn) => mutate((d) => fn(d.blocks[bi].items[i]))}
-                    remove={() => mutate((d) => void d.blocks[bi].items.splice(i, 1))}
+                    update={(fn, removed) => mutate((d) => fn(d.blocks[bi].items[i]), removed)}
+                    remove={() => mutate((d) => void d.blocks[bi].items.splice(i, 1), `« ${item.lines.map((l) => l.name).filter(Boolean).join(' + ') || 'Exercice'} » supprimé.`)}
                     duplicate={() => {
                       const [copy] = cloneBlock({ ...block, items: [item] }).items;
                       mutate((d) => void d.blocks[bi].items.splice(i + 1, 0, copy));
@@ -962,7 +971,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
           mutate((d) => void d.blocks.splice(blockEdit + delta, 0, ...d.blocks.splice(blockEdit, 1)));
           setBlockEdit(blockEdit + delta);
         }}
-        onRemove={() => blockEdit !== null && void removeBlock(blockEdit)}
+        onRemove={() => blockEdit !== null && removeBlock(blockEdit)}
         onDuplicate={() => {
           if (blockEdit === null) return;
           mutate((d) => void d.blocks.splice(blockEdit + 1, 0, cloneBlock(d.blocks[blockEdit])));

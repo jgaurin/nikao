@@ -21,6 +21,8 @@ export type CoachSettings = {
   unit?: 'kg' | 'lb';
   /** Coach : ses leçons de départ ont déjà été créées (il a pu en supprimer). */
   lessonsSeeded?: boolean;
+  /** Client : messages de l'accueil qu'il a fermés (« form:<id> », « days:<programme> »), les 50 derniers. */
+  closed?: string[];
 };
 
 export const users = pgTable(

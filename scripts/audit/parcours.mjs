@@ -124,6 +124,29 @@ try {
     check('Dupliquer un exercice et un bloc : 1 et 2 clics', t1 === 1 && taps === 2 && okItem && d.length === b.length + 1, `${t1} puis ${taps} clics`);
   });
 
+  await step('Une suppression se rattrape : exercice, bloc', async () => {
+    await c.go(`/coach/programmes/${globalThis.copyId}`, 2500);
+    const read = async () => JSON.stringify((await program(globalThis.copyId)).weeks[0].workouts[0].content.blocks.map((b) => [b.kind, b.items.map((i) => i.lines.map((l) => [l.name, l.rows?.map((r) => [r.reps, r.load])]))]));
+    const start = await read();
+    await c.ev(() => [...document.querySelectorAll('section[aria-label="Corps de séance"] [role=button]')][0].click());
+    await sleep(400);
+    await tap('Supprimer', 'section[aria-label="Corps de séance"] button');
+    await sleep(1800);
+    const without = await read();
+    await c.shot('coach-annuler');
+    await tap('Annuler', '[aria-live] button');
+    await sleep(1800);
+    const back = await read();
+    await tap('Corps de séance', 'section[aria-label="Corps de séance"] button');
+    await sleep(400);
+    await tap('Supprimer le bloc', 'dialog[open] button');
+    await sleep(1800);
+    const noBlock = await read();
+    await tap('Annuler', '[aria-live] button');
+    await sleep(1800);
+    check('Une suppression se rattrape : exercice, bloc', without !== start && back === start && noBlock !== start && (await read()) === start);
+  });
+
   await step('Une copie est indépendante', async () => {
     const after = await program(jorian.program.id);
     check('Une copie est indépendante', JSON.stringify(after.weeks.map((w) => w.workouts.map((x) => x.content))) === JSON.stringify(before.weeks.map((w) => w.workouts.map((x) => x.content))), "l'original n'a pas bougé");
@@ -255,6 +278,22 @@ try {
     await sleep(2500);
     const logs = (await c.api('GET', '/me/logs')).body;
     check('Finir avec un mot pour le coach : 3 touches', taps <= 3 && logs[0].clientNote === 'Bonne séance !' && (await where()) === '/accueil', `${taps} touches`);
+  });
+
+  await step('Fermer un message de l’accueil : 1 touche', async () => {
+    await c.go('/accueil', 2200);
+    const count = () => c.ev(() => document.querySelectorAll('main button[aria-label^="Fermer :"]').length);
+    const had = await count();
+    // La réponse et l'installation ne sont pas touchées : on ferme le bilan, qui reste dans le profil.
+    if (!(await c.ev(() => !!document.querySelector('main button[aria-label^="Fermer : Bilan"]')))) return check('Fermer un message de l’accueil : 1 touche', true, 'déjà fermé lors d’un tour précédent');
+    await tap('Fermer : Bilan', 'main button');
+    await sleep(700);
+    const now = await count();
+    await c.go('/accueil', 2200);
+    const later = await count();
+    await c.go('/profil', 2200);
+    const kept = await c.ev(() => /À remplir/.test(document.body.innerText));
+    check('Fermer un message de l’accueil : 1 touche', taps === 1 && now === had - 1 && later === now && kept, `${had} puis ${later}, toujours dans le profil`);
   });
 
   await step('Décaler une séance : 3 touches', async () => {

@@ -290,3 +290,7 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 - **Accueil du client** : la séance vient toujours en premier ; bilans, réponses du coach et « Choisis tes jours » passent
   après (sinon « Lancer » sort d'un petit écran). Compteurs : `plural()` de `lib/format.ts` (jamais « 1 séries »).
 - Repos et alertes : orange doux (`rest*`), pour ne pas se confondre avec le jaune de la marque.
+- **Rien n'est imposé (sa demande du 13/12)** : chaque message de l'accueil a une croix (`Notice` dans `client/Home.tsx`,
+  `POST /me/notices/close`, gardé dans `users.settings.closed`) et reste trouvable ailleurs (bilans → profil, réponse → sous
+  la séance). Les bilans hebdomadaires sautés ne s'empilent pas. Tout nouveau message doit suivre cette règle.
+- **Suppressions dans une séance** (exercice, série, colonne, bloc) : pas de question, un « Annuler » dans le message du bas.

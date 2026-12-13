@@ -16,6 +16,7 @@ async function fetchHome(): Promise<MyHome> {
   home.unit ??= 'kg';
   // Un accueil gardé par une version plus ancienne de l'app n'a ni planning ni tableau de bord.
   if (home.program) home.program.schedule ??= null;
+  home.askDays ??= !!home.program && !home.program.schedule;
   home.insights ??= { weekVolumeKg: 0, streakWeeks: 0, records: [] };
   return home;
 }

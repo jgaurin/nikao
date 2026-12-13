@@ -232,20 +232,24 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
 
 /* ───────── Messages brefs et confirmations ───────── */
 
-type Toast = { id: number; message: string; tone: 'ok' | 'error' };
+type ToastAction = { label: string; onClick: () => void };
+type Toast = { id: number; message: string; tone: 'ok' | 'error'; action?: ToastAction };
 type ConfirmOptions = { title: string; body?: ReactNode; confirmLabel?: string; danger?: boolean };
 
-const FeedbackContext = createContext<{ toast: (message: string, tone?: Toast['tone']) => void; confirm: (options: ConfirmOptions) => Promise<boolean> } | null>(null);
+const FeedbackContext = createContext<{ toast: (message: string, tone?: Toast['tone'], action?: ToastAction) => () => void; confirm: (options: ConfirmOptions) => Promise<boolean> } | null>(null);
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [pending, setPending] = useState<(ConfirmOptions & { resolve: (ok: boolean) => void }) | null>(null);
   const seq = useRef(0);
 
-  const toast = useCallback((message: string, tone: Toast['tone'] = 'ok') => {
+  /** Un message bref. `action` ajoute un bouton (« Annuler ») et le laisse plus longtemps. Rend de quoi le fermer. */
+  const toast = useCallback((message: string, tone: Toast['tone'] = 'ok', action?: ToastAction) => {
     const id = ++seq.current;
-    setToasts((list) => [...list.slice(-2), { id, message, tone }]);
-    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), tone === 'error' ? 6000 : 3500);
+    setToasts((list) => [...list.slice(-2), { id, message, tone, action }]);
+    const close = () => setToasts((list) => list.filter((t) => t.id !== id));
+    setTimeout(close, action ? 8000 : tone === 'error' ? 6000 : 3500);
+    return close;
   }, []);
 
   const confirm = useCallback((options: ConfirmOptions) => new Promise<boolean>((resolve) => setPending({ ...options, resolve })), []);
@@ -262,8 +266,20 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4 sm:bottom-8">
         {toasts.map((t) => (
-          <div key={t.id} className={cx('animate-pop pointer-events-auto max-w-md rounded-xl px-4 py-3 text-sm font-semibold shadow-lg', t.tone === 'error' ? 'bg-danger text-white' : 'bg-ink text-white')}>
-            {t.message}
+          <div key={t.id} onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))} className={cx('animate-pop pointer-events-auto flex max-w-md items-center gap-3 rounded-xl px-4 text-sm font-semibold shadow-lg', t.action ? 'py-1 pr-1.5' : 'py-3', t.tone === 'error' ? 'bg-danger text-white' : 'bg-ink text-white')}>
+            <span className="min-w-0">{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  t.action!.onClick();
+                  setToasts((list) => list.filter((x) => x.id !== t.id));
+                }}
+                className="min-h-11 shrink-0 rounded-lg px-3 font-bold text-brand-light hover:bg-white/10"
+              >
+                {t.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

@@ -16,7 +16,7 @@ const shot = (name: string) => `/landing/${name}.webp`;
 
 function Logo({ name }: { name: string }) {
   return (
-    <Link to="/" className="flex items-center" aria-label={`${name}, accueil`}>
+    <Link to="/" className="flex min-h-11 items-center self-start sm:self-auto" aria-label={`${name}, accueil`}>
       <BrandLogo name={name} />
     </Link>
   );
@@ -373,17 +373,17 @@ export function Landing() {
       <footer className="border-t border-line bg-paper">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 py-12 sm:flex-row sm:items-center sm:justify-between">
           <Logo name={name} />
-          <nav aria-label="Liens utiles" className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-ink-2">
-            <Link to={user ? '/espace' : '/connexion'} className="hover:text-ink">
+          <nav aria-label="Liens utiles" className="flex flex-wrap gap-x-6 text-sm font-semibold text-ink-2">
+            <Link to={user ? '/espace' : '/connexion'} className="flex min-h-11 items-center hover:text-ink">
               {user ? 'Mon espace' : 'Se connecter'}
             </Link>
-            <Link to="/conditions" className="hover:text-ink">
+            <Link to="/conditions" className="flex min-h-11 items-center hover:text-ink">
               Conditions d'utilisation
             </Link>
-            <Link to="/confidentialite" className="hover:text-ink">
+            <Link to="/confidentialite" className="flex min-h-11 items-center hover:text-ink">
               Confidentialité
             </Link>
-            <Link to="/mentions-legales" className="hover:text-ink">
+            <Link to="/mentions-legales" className="flex min-h-11 items-center hover:text-ink">
               Mentions légales
             </Link>
           </nav>
