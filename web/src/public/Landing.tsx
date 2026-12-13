@@ -17,7 +17,7 @@ const shot = (name: string) => `/landing/${name}.webp`;
 
 function Logo({ name }: { name: string }) {
   return (
-    <Link to="/" className="flex min-h-11 items-center self-start sm:self-auto" aria-label={`${name}, accueil`}>
+    <Link to="/" className="flex min-h-11 items-center" aria-label={`${name}, accueil`}>
       <BrandLogo name={name} />
     </Link>
   );

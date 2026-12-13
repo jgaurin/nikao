@@ -110,13 +110,15 @@ function IconAction({ label, onClick, children, danger, disabled }: { label: str
   );
 }
 
-function IconPicker({ value, onChange, color }: { value: string; onChange: (v: string) => void; color: string }) {
+const ICON_NAMES: Record<(typeof LESSON_ICONS)[number], string> = { gauge: 'Cadran', battery: 'Batterie', metronome: 'Rythme', crown: 'Couronne', hourglass: 'Sablier', calculator: 'Calculatrice', apple: 'Pomme', moon: 'Lune', flame: 'Flamme', heart: 'Cœur', book: 'Livre', target: 'Cible', footprints: 'Pas', droplet: 'Goutte', 'candy-off': 'Sans sucre', dumbbell: 'Haltère' };
+
+function IconPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <div role="group" aria-label="Pictogramme" className="flex flex-wrap gap-1.5">
       {LESSON_ICONS.map((k) => {
         const Icon = ICONS[k];
         return (
-          <button key={k} type="button" aria-pressed={value === k} aria-label={k} onClick={() => onChange(k)} className={cx('flex size-11 items-center justify-center rounded-xl', value === k ? COLORS[color as keyof typeof COLORS] : 'bg-soft text-ink-2')}>
+          <button key={k} type="button" aria-pressed={value === k} aria-label={ICON_NAMES[k]} title={ICON_NAMES[k]} onClick={() => onChange(k)} className={cx('flex size-11 items-center justify-center rounded-xl', value === k ? 'bg-ink text-white' : 'bg-soft text-ink-2')}>
             <Icon className="size-5" aria-hidden="true" />
           </button>
         );
@@ -185,7 +187,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
         </div>
       </div>
       <Field label="Pictogramme">
-        <IconPicker value={icon} onChange={setIcon} color={color} />
+        <IconPicker value={icon} onChange={setIcon} />
       </Field>
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Couleur">
@@ -378,7 +380,7 @@ function ChallengeModal({ challenge, onClose, onSaved }: { challenge: ChallengeD
         <Input value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. Décembre sans sucre ajouté" />
       </Field>
       <Field label="Pictogramme">
-        <IconPicker value={icon} onChange={setIcon} color="warmup" />
+        <IconPicker value={icon} onChange={setIcon} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Début">

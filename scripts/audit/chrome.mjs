@@ -292,6 +292,12 @@ export function measure(minTarget) {
       if (same.length > 1) out.push(`couleurs en double (${same.join(', ')}) : ${name(e) || e.tagName.toLowerCase()}`);
     }
   }
+  // Dans un en-tête, le logo et les boutons sont centrés sur la même ligne.
+  for (const bar of document.querySelectorAll('header > div')) {
+    if (!visible(bar) || bar.closest('[data-apercu]') || getComputedStyle(bar).alignItems !== 'center' || getComputedStyle(bar).flexDirection !== 'row' || getComputedStyle(bar).flexWrap === 'wrap') continue;
+    const mid = [...bar.children].filter(visible).map((e) => e.getBoundingClientRect()).map((r) => (r.top + r.bottom) / 2);
+    if (mid.length > 1 && Math.max(...mid) - Math.min(...mid) > 3) out.push(`en-tête mal aligné (${Math.round(Math.max(...mid) - Math.min(...mid))} px)`);
+  }
   // « 1 séries » : un compteur au singulier garde parfois son « s ».
   const spoken = document.body.innerText.match(/(?<![\d,./×–-]\s?)\b[01] (séries|séances|semaines|exercices|questions|étapes|leçons|jours|messages|clients|défis|réponses|tours)\b/g);
   for (const s of new Set(spoken ?? [])) out.push(`accord : « ${s} »`);
