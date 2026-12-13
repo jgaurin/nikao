@@ -133,7 +133,9 @@ try {
       for (let n = 0; n < 20 && !(await c.ev(() => /Séance 1/.test(document.body.innerText))); n++) await sleep(250);
       for (const [i, w] of week.entries()) {
         const title = w.title || `Séance ${i + 1}`;
-        if (!(await c.click(title, 'aside button, [role=tab], main button'))) report.push({ name: `coach-seance-${i + 1}${suffix}`, words: 0, problems: [`séance introuvable : ${title}`] });
+        // Celle qui est déjà ouverte a son nom dans un champ : il n'y a rien à toucher.
+        const already = await c.ev((t) => [...document.querySelectorAll('textarea, input')].some((e) => (e.value || e.placeholder) === t), title);
+        if (!already && !(await c.click(title, 'aside button, [role=tab], main button'))) report.push({ name: `coach-seance-${i + 1}${suffix}`, words: 0, problems: [`séance introuvable : ${title}`] });
         await sleep(500);
         await screen(`coach-seance-${i + 1}${suffix}`, size, min);
       }

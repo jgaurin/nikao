@@ -163,8 +163,8 @@ Importer : **toute la séance** (remplace) ou **un morceau** (exercices ou blocs
 
 - Lancer : `docker compose up -d --build` → http://localhost:8080 (base sur le port 5439 de ce PC).
 - Repartir de zéro (démo recréée) : `docker compose down -v` puis `up -d --build`.
-- Tests : `npm test` (36 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
-- Audits à l'écran (app lancée) : `scripts/audit/` — `ecrans.mjs`, `parcours.mjs`, `premier-jour.mjs`, `hors-ligne.mjs` <dossier>
+- Tests : `npm test` (64 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
+- Audits à l'écran (app lancée) : `scripts/audit/` — `ecrans.mjs`, `parcours.mjs`, `vitrine.mjs`, `premier-jour.mjs`, `hors-ligne.mjs` <dossier>
   (le navigateur intégré de Claude **ne sait pas** enregistrer un service worker : ne pas s'y fier pour ça).
 - Nouvelle migration après modification de `server/src/db/schema.ts` : `npm run db:generate`.
 - Identifiants de démo : dans `.env` (ne pas les écrire dans la conversation).
@@ -272,7 +272,7 @@ tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légen
 ## Branche perfection (12-13/12/2026)
 
 Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
-`APP_PORT=8083 DB_PORT=5442 docker compose -p niikao-perfection up -d --build` → http://localhost:8083.
+`SITE_DOMAIN=localhost APP_PORT=8083 DB_PORT=5442 docker compose -p niikao-perfection up -d --build` → http://localhost:8083.
 - **Ma marque** (`coach/BrandPage.tsx`, `shared/brand.ts`, table `coach_brands`) : logo, nom, couleur, style des titres
   (Sport, Moderne, Élégant), fond. Appliquée à toute l'app des clients par `BrandProvider` (`shared/Brand.tsx`) : elle
   voyage dans `/api/auth/state` (donc hors réseau), l'invitation (`/auth/access`), la page de connexion (dernier client
