@@ -39,13 +39,14 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
       const page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page');
       if (page) {
         ws = new WebSocket(page.webSocketDebuggerUrl);
-        await new Promise((r) => (ws.onopen = r));
+        await Promise.race([new Promise((r) => (ws.onopen = r)), sleep(5000).then(() => Promise.reject(new Error('connexion')))]);
       }
     } catch {
       ws = undefined;
     }
     if (!ws) await sleep(250);
   }
+  if (!ws) throw new Error('Chrome ne démarre pas');
   let seq = 0;
   const waiting = new Map();
   const errors = [];
@@ -59,9 +60,11 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
     if (m.method === 'Network.responseReceived' && m.params.response.status >= 400 && m.params.response.url.includes('/api/')) errors.push(`HTTP ${m.params.response.status} ${m.params.response.url.replace(base, '')}`);
   };
   const send = (method, params = {}) =>
-    new Promise((res) => {
+    new Promise((res, rej) => {
       const id = ++seq;
-      waiting.set(id, res);
+      // Chrome peut ne plus jamais répondre (PC mis en veille) : mieux vaut un échec clair qu'une attente sans fin.
+      const timer = setTimeout(() => rej(new Error(`Chrome ne répond plus (${method})`)), 60_000);
+      waiting.set(id, (m) => (clearTimeout(timer), res(m)));
       ws.send(JSON.stringify({ id, method, params }));
     });
   /** Exécute une fonction (ou un texte) dans la page et rend son résultat. */
