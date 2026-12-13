@@ -51,7 +51,7 @@ export function AccessLinkPanel({ link, name }: { link: AccessLink; name: string
       </p>
       <input readOnly value={url} aria-label="Lien à envoyer" onFocus={(e) => e.target.select()} className="min-h-11 w-full rounded-[10px] border border-line-2 bg-white px-3 text-sm" />
       <div className="flex flex-wrap gap-2">
-        <Button variant="dark" onClick={copy}>
+        <Button variant="primary" onClick={copy}>
           {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
           {copied ? 'Copié' : 'Copier le lien'}
         </Button>
@@ -197,7 +197,7 @@ function Inbox({ items }: { items: InboxItem[] }) {
           return (
             <div key={`${item.kind}-${item.id}`} className="flex items-center transition hover:bg-soft">
               <Link to={item.link} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
@@ -361,7 +361,9 @@ export function Dashboard() {
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden="true" />
-            Nouveau client
+            <span>
+              Nouveau<span className="max-sm:sr-only"> client</span>
+            </span>
           </Button>
         }
       />

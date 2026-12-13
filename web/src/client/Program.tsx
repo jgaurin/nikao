@@ -12,7 +12,8 @@ import { readLocal, removeLocal, useStoreVersion } from '../lib/logStore.ts';
 import { Button, EmptyState, ErrorNote, Field, Input, Spinner, useFeedback } from '../ui.tsx';
 import { nextSession, planOf, useHome, type PlannedSession } from './data.ts';
 import { ScreenHeader, StickyAction } from './Home.tsx';
-import { BLOCK_STYLE, DoneSession, loadText } from './WorkoutPreview.tsx';
+import { BLOCK_DOT } from '../shared/blocks.ts';
+import { DoneSession, loadText } from './WorkoutPreview.tsx';
 import { ExerciseThumbButton } from './ExerciseSheet.tsx';
 import { SetTagBadge } from '../shared/SetTag.tsx';
 import { FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, lineSetCount, namedLines, setPlan, setPlanText, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
@@ -64,7 +65,7 @@ export function ProgramPage() {
     setPicked(null);
   };
   const abandon = async (session: PlannedSession) => {
-    if (!(await confirm({ title: 'Abandonner cette séance ?', body: 'Ce que tu as noté sera effacé.', confirmLabel: 'Abandonner', danger: true }))) return;
+    if (!(await confirm({ title: 'Abandonner cette séance ?', body: 'Ce que tu as noté sera effacé.', confirmLabel: 'Abandonner', danger: true }))) return;
     try {
       await api(`/me/workouts/${session.workout.id}/log`, { method: 'DELETE' });
       removeLocal(session.workout.id);
@@ -260,7 +261,7 @@ function PlanningForm({ home }: { home: MyHome }) {
           </button>
         )}
 
-        <span className="text-xs font-bold uppercase tracking-wide text-mute">Comment tu t'entraînes ?</span>
+        <span className="text-xs font-bold uppercase tracking-wide text-mute">Comment tu t'entraînes ?</span>
         {radio('fixed', 'Jours fixes', 'Ex. lundi, mercredi, vendredi')}
         {mode === 'fixed' && (
           <div className="-mt-1 flex flex-col gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-line">
@@ -272,7 +273,7 @@ function PlanningForm({ home }: { home: MyHome }) {
                 </button>
               ))}
             </div>
-            {days.length < wanted && <span className="text-[13px] font-semibold text-rest-dark">Choisis {plural(wanted, 'jour', 'jours')}.</span>}
+            {days.length < wanted && <span className="text-[13px] font-semibold text-warn-dark">Choisis {plural(wanted, 'jour', 'jours')}.</span>}
           </div>
         )}
         {radio('sequence', 'À la suite', 'Ex. 3 séances, 2 jours de repos')}
@@ -361,8 +362,8 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
         const items = block.items.filter(isFilledItem);
         return (
           <section key={block.id} aria-label={blockTitle(block)} className="flex flex-col gap-2">
-            <h3 className={cx('flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wide', BLOCK_STYLE[block.kind].text)}>
-              <span className={cx('size-2.5 rounded-full', BLOCK_STYLE[block.kind].dot)} aria-hidden="true" />
+            <h3 className="flex items-center gap-2 px-1 text-xs font-bold uppercase tracking-wide">
+              <span className={cx('size-2.5 rounded-full', BLOCK_DOT[block.kind])} aria-hidden="true" />
               {blockTitle(block)}
               {isCircuit(block) && <span className="font-semibold normal-case tracking-normal text-mute">· {FORMAT_LABELS[block.format]}{formatText(block) ? ` ${formatText(block)}` : ''}</span>}
             </h3>
@@ -378,7 +379,7 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
                         <button type="button" disabled={!expandable} aria-expanded={expandable ? isOpen : undefined} onClick={() => setOpen(isOpen ? null : line.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
                           <span className="flex min-w-0 flex-1 flex-col">
                             <span className="break-words text-[16px] font-bold leading-tight">
-                              {item.lines.length > 1 && <span className="mr-1 text-warmup-dark">{li === 0 ? 'Biset ·' : '+'}</span>}
+                              {item.lines.length > 1 && <span className="mr-1 text-mute">{li === 0 ? 'Biset ·' : '+'}</span>}
                               {line.name}
                             </span>
                             <span className="truncate text-[13px] text-mute">{exerciseSummary(item, line, block)}</span>
@@ -390,7 +391,7 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
                         <div className="flex flex-col gap-2.5 px-3 pb-3.5">
                           <SetsTable item={item} line={line} unit={home.unit} />
                           <TempoLine item={item} line={line} />
-                          {item.note && li === 0 && <p className="rounded-xl bg-rest-soft px-3 py-2 text-[14px] text-rest-dark">{item.note}</p>}
+                          {item.note && li === 0 && <p className="rounded-xl bg-brand-soft px-3 py-2 text-[14px]">{item.note}</p>}
                         </div>
                       )}
                     </div>

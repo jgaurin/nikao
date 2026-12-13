@@ -128,7 +128,7 @@ export function ClientPage() {
   const onDelete = async () => {
     const ok = await confirm({
       title: `Supprimer ${fullName(client)} ?`,
-      body: 'Son compte, ses programmes, ses séances, ses messages et ses formulaires seront effacés définitivement. Cette action est irréversible. Pour simplement mettre un client de côté, préfère « Archiver ».',
+      body: 'Son compte, ses programmes, ses séances, ses messages et ses formulaires seront effacés définitivement. Cette action est irréversible. Pour simplement mettre un client de côté, préfère « Archiver ».',
       confirmLabel: 'Supprimer définitivement',
       danger: true,
     });
@@ -172,7 +172,7 @@ export function ClientPage() {
             {client.status === 'archived' ? <Undo2 className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
             <span className="max-sm:sr-only">{client.status === 'archived' ? 'Réactiver' : 'Archiver'}</span>
           </Button>
-          <Button variant="danger" onClick={onDelete} busy={remove.isPending} aria-label={`Supprimer ${fullName(client)}`}>
+          <Button onClick={onDelete} busy={remove.isPending} className="hover:text-danger" aria-label={`Supprimer ${fullName(client)}`}>
             <Trash2 className="size-4" aria-hidden="true" />
           </Button>
         </div>
@@ -281,7 +281,7 @@ export function LogRow({ log, to }: { log: LogListItem; to: string }) {
         </span>
         <span data-extrait className="line-clamp-2 text-[13px] text-mute">
           {log.status === 'done' ? `${formatRelativeDay(day)} · ${plural(log.setsDone, 'série', 'séries')} sur ${log.setsPlanned}` : `commencée ${formatRelativeDay(day)}, pas terminée`}
-          {log.clientNote ? ` · « ${log.clientNote} »` : ''}
+          {log.clientNote ? ` · « ${log.clientNote} »` : ''}
         </span>
       </span>
       <span className="flex shrink-0 flex-wrap justify-end gap-1.5">

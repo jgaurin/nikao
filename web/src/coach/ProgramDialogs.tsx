@@ -79,7 +79,7 @@ export function NewProgramModal({ open, onClose, clientId, clientName, past = []
         </>
       }
     >
-      {clientId && hasActive && <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">Le programme en cours de {clientName} passe dans son historique.</p>}
+      {clientId && hasActive && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-dark">Le programme en cours de {clientName} passe dans son historique.</p>}
       <Field label="Point de départ">
         <SourceSelect value={source} onChange={setSource} sources={all.data ?? []} past={past} clientId={clientId} clientName={clientName} empty="Programme vide" />
       </Field>

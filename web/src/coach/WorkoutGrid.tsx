@@ -37,6 +37,7 @@ import {
 import { api } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
 import { ExerciseImages, Photo, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
+import { BLOCK_DOT } from '../shared/blocks.ts';
 import { TAG_ICON, TAG_STYLE } from '../shared/SetTag.tsx';
 import { ActionMenu, Button, ErrorNote, Field, GrowField, Input, Modal, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
@@ -76,7 +77,6 @@ const CARDIO_KEYS: SetKey[] = ['time', 'distance', 'intensity', 'rest'];
 const ROW_KEYS = FIELD_KEYS.filter((k): k is SetKey => k !== 'sets');
 
 const UnitContext = createContext<LoadUnit>('kg');
-const ACCENT: Record<BlockKind, string> = { warmup: 'bg-warmup', main: 'bg-brand', cooldown: 'bg-cooldown' };
 
 const lineHas = (line: WorkoutLine, k: SetKey): boolean => (k !== 'rest' && (line[k] ?? '') !== '') || (line.rows ?? []).some((r) => (r[k] ?? '') !== '');
 
@@ -284,7 +284,7 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
       open={target !== null}
       onClose={onClose}
       wide
-      title={`Ajouter à « ${target?.title ?? ''} »`}
+      title={`Ajouter à « ${target?.title ?? ''} »`}
       footer={
         <>
           <Button onClick={onClose}>Annuler</Button>
@@ -321,7 +321,7 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
         {q && !exact && (
           <button type="button" onClick={() => toggle(`new-${q}`, { pick: { name: query.trim(), exerciseId: null, category: '' } })} className={cx('flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[14px]', chosen.has(`new-${q}`) ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
             <Pencil className="size-4 shrink-0" aria-hidden="true" />
-            Pas trouvé ? <strong>Créer « {query.trim()} »</strong>
+            Pas trouvé ? <strong>Créer « {query.trim()} »</strong>
           </button>
         )}
       </div>
@@ -421,7 +421,7 @@ function BlockModal({ block, canMove, onClose, onChange, onMove, onRemove, onDup
       footer={
         <>
           <div className="mr-auto flex gap-2">
-            <Button variant="danger" onClick={onRemove} aria-label="Supprimer le bloc" title="Supprimer le bloc" className="w-11 px-0">
+            <Button onClick={onRemove} aria-label="Supprimer le bloc" title="Supprimer le bloc" className="w-11 px-0 hover:text-danger">
               <Trash2 className="size-4" aria-hidden="true" />
             </Button>
             <Button onClick={onDuplicate}>
@@ -569,7 +569,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           <span className="min-w-0 sm:w-56 sm:shrink-0">
             <strong className="block break-words text-[16px] leading-snug">{main.name || <span className="font-normal text-mute">Exercice sans nom</span>}</strong>
             {lines.length > 1 && (
-              <span className="flex items-start gap-1 text-[12px] font-semibold text-warmup-dark">
+              <span className="flex items-start gap-1 text-[12px] font-semibold text-ink-2">
                 <Link2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 {lines.slice(1).map((l) => l.name || '…').join(' + ')}
               </span>
@@ -693,7 +693,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                   {li > 0 && thumb(line, 'size-8')}
                   {li === 0 ? (
                     <>
-                      <span className="flex items-center gap-1 text-[13px] font-bold text-warmup-dark">
+                      <span className="flex items-center gap-1 text-[13px] font-bold text-ink-2">
                         <Link2 className="size-4" aria-hidden="true" />
                         Biset : enchaîne sans repos
                       </span>
@@ -809,7 +809,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
     });
   const removeBlock = (bi: number) => {
     setBlockEdit(null);
-    mutate((d) => void d.blocks.splice(bi, 1), `Bloc « ${blockTitle(content.blocks[bi])} » supprimé.`);
+    mutate((d) => void d.blocks.splice(bi, 1), `Bloc « ${blockTitle(content.blocks[bi])} » supprimé.`);
   };
   const editing = blockEdit !== null ? content.blocks[blockEdit] : null;
 
@@ -820,12 +820,12 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
           <section key={block.id} aria-label={blockTitle(block)} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setBlockEdit(bi)} title="Réglages du bloc" className="group/bloc flex min-h-11 items-center gap-2 rounded-lg pr-2 hover:bg-soft lg:min-h-9">
-                <span aria-hidden="true" className={cx('h-4 w-1 rounded-full', ACCENT[block.kind])} />
+                <span aria-hidden="true" className={cx('h-4 w-1 rounded-full', BLOCK_DOT[block.kind])} />
                 <span className="display text-[19px]">{blockTitle(block)}</span>
                 <Pencil className="size-3.5 text-mute" aria-hidden="true" />
               </button>
               {isCircuit(block) && (
-                <button type="button" onClick={() => setBlockEdit(bi)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-ink lg:min-h-8 px-2.5 text-[13px] font-semibold text-white">
+                <button type="button" onClick={() => setBlockEdit(bi)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line-2 bg-white lg:min-h-8 px-2.5 text-[13px] font-semibold hover:bg-soft">
                   <Flag className="size-3.5" aria-hidden="true" />
                   {FORMAT_LABELS[block.format]}
                   {formatText(block) ? ` · ${formatText(block)}` : ''}
@@ -878,7 +878,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
                     last={i === block.items.length - 1}
                     onToggle={() => setOpenId(openId === item.id ? null : item.id)}
                     update={(fn, removed) => mutate((d) => fn(d.blocks[bi].items[i]), removed)}
-                    remove={() => mutate((d) => void d.blocks[bi].items.splice(i, 1), `« ${item.lines.map((l) => l.name).filter(Boolean).join(' + ') || 'Exercice'} » supprimé.`)}
+                    remove={() => mutate((d) => void d.blocks[bi].items.splice(i, 1), `« ${item.lines.map((l) => l.name).filter(Boolean).join(' + ') || 'Exercice'} » supprimé.`)}
                     duplicate={() => {
                       const [copy] = cloneBlock({ ...block, items: [item] }).items;
                       mutate((d) => void d.blocks[bi].items.splice(i + 1, 0, copy));

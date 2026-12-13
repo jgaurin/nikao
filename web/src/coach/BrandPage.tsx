@@ -101,7 +101,7 @@ function Editor({ saved }: { saved: Brand }) {
             {shown.logoUrl ? (
               <img src={shown.logoUrl} alt="Ton logo" className="max-h-24 max-w-full object-contain" />
             ) : (
-              <Button variant="dark" busy={reading} onClick={() => file.current?.click()}>
+              <Button busy={reading} onClick={() => file.current?.click()}>
                 <ImagePlus className="size-4" aria-hidden="true" />
                 Ajouter mon logo
               </Button>
@@ -126,7 +126,7 @@ function Editor({ saved }: { saved: Brand }) {
 
         <section className="flex flex-col gap-3">
           <Label>Couleur</Label>
-          <div role="group" aria-label="Couleur" className="flex flex-wrap gap-2.5">
+          <div role="group" aria-label="Couleur" data-couleurs className="flex flex-wrap gap-2.5">
             {presets.map((c) => (
               <button key={c} type="button" aria-pressed={color === c} aria-label={`Couleur ${c}`} onClick={() => setDraft({ ...draft, color: c === DEFAULT_COLOR ? null : c })} style={{ background: c, color: tones(c).on }} className={cx('flex size-11 items-center justify-center rounded-full', color === c && 'ring-2 ring-ink ring-offset-2')}>
                 {color === c && <Check className="size-5" strokeWidth={3} aria-hidden="true" />}
@@ -155,7 +155,7 @@ function Editor({ saved }: { saved: Brand }) {
 
         <section className="flex flex-col gap-3">
           <Label>Fond</Label>
-          <div role="group" aria-label="Fond" className="grid grid-cols-3 gap-2">
+          <div role="group" aria-label="Fond" data-couleurs className="grid grid-cols-3 gap-2">
             {BACKGROUNDS.map((b) => (
               <button key={b} type="button" aria-pressed={draft.background === b} onClick={() => setDraft({ ...draft, background: b })} style={brandVars({ color: null, background: b })} className={cx(option(draft.background === b), '!bg-paper text-[15px] font-semibold')}>
                 {BACKGROUND_LABELS[b]}
@@ -253,8 +253,10 @@ function PhonePreview({ brand, screen }: { brand: Brand; screen: 'accueil' | 'se
             </div>
             <div className="grid grid-cols-4 border-t border-line bg-white pb-3 pt-2">
               {[House, CalendarDays, TrendingUp, GraduationCap].map((Icon, i) => (
-                <span key={i} className={cx('flex justify-center', i === 0 ? 'text-brand-dark' : 'text-mute')}>
-                  <Icon className="size-5" />
+                <span key={i} className="flex justify-center">
+                  <span className={cx('flex h-6 w-11 items-center justify-center rounded-full', i === 0 ? 'bg-brand text-on-brand' : 'text-mute')}>
+                    <Icon className="size-[18px]" />
+                  </span>
                 </span>
               ))}
             </div>

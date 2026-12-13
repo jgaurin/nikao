@@ -28,14 +28,14 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const Todo = ({ children }: { children: ReactNode }) => <mark className="rounded bg-rest px-1.5 font-semibold text-ink">[À COMPLÉTER : {children}]</mark>;
+const Todo = ({ children }: { children: ReactNode }) => <mark className="rounded bg-warn px-1.5 font-semibold text-ink">[À COMPLÉTER : {children}]</mark>;
 
 export function Conditions() {
   const { state } = useAuth();
   const name = state.appName;
   return (
     <LegalPage title="Conditions d'utilisation">
-      <p className="rounded-xl bg-rest-soft p-3.5 text-sm text-rest-dark">Version provisoire, en cours de relecture.</p>
+      <p className="rounded-xl bg-warn-soft p-3.5 text-sm text-warn-dark">Version provisoire, en cours de relecture.</p>
       <Part title="1. L'objet">
         <p>{name} est une application qui permet à des coachs sportifs de créer des programmes d'entraînement, de les transmettre à leurs clients et de suivre leurs séances. Ces conditions s'appliquent aux coachs et à leurs clients.</p>
       </Part>

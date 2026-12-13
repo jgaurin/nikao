@@ -40,7 +40,7 @@ export function Learn() {
                     {read}/{total}
                   </span>
                 </span>
-                <span className="flex-1 text-[16px] font-bold text-brand-dark">{read === total ? 'Tout est lu !' : `${total - read} leçon${total - read > 1 ? 's' : ''} à lire`}</span>
+                <span className="flex-1 text-[16px] font-bold text-brand-dark">{read === total ? 'Tout est lu !' : `${total - read} leçon${total - read > 1 ? 's' : ''} à lire`}</span>
               </div>
             )}
             {total === 0 && <EmptyState title="Pas encore de leçon">{coach} n'a pas encore écrit de leçon.</EmptyState>}

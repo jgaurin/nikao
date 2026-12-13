@@ -12,10 +12,10 @@ export const TAG_ICON: Record<SetTag, ComponentType<{ className?: string; 'aria-
 };
 
 export const TAG_STYLE: Record<SetTag, string> = {
-  ramp: 'bg-warmup-soft text-warmup-dark',
+  ramp: 'bg-brand-soft text-brand-dark',
   top: 'bg-brand text-on-brand',
   backoff: 'bg-soft text-ink-2 ring-1 ring-line-2',
-  drop: 'bg-drop-soft text-ok',
+  drop: 'bg-ink text-white',
 };
 
 export function SetTagBadge({ tag, className }: { tag: SetTag; className?: string }) {

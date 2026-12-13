@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           <>
             <p className="display text-3xl">Pas de connexion</p>
             <p className="max-w-sm text-mute">Impossible de joindre l'app pour l'instant. Vérifie ton réseau puis réessaie.</p>
-            <Button variant="dark" onClick={() => query.refetch()}>
+            <Button variant="primary" onClick={() => query.refetch()}>
               Réessayer
             </Button>
           </>

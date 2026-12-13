@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowRight, Check, ChevronsDown, ClipboardList, Crown, Dumbbell, Gauge, Images, MessageCircle, Repeat, Scale, Timer, WifiOff, Palette } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../lib/auth.tsx';
 import { cx } from '../lib/format.ts';
 import { BrandLogo } from '../shared/Brand.tsx';
+import { Reveal } from '../shared/Reveal.tsx';
 import { buttonClass } from '../ui.tsx';
 
 /**
@@ -19,32 +20,6 @@ function Logo({ name }: { name: string }) {
     <Link to="/" className="flex min-h-11 items-center self-start sm:self-auto" aria-label={`${name}, accueil`}>
       <BrandLogo name={name} />
     </Link>
-  );
-}
-
-/** Fait apparaître un bloc en douceur quand il arrive à l'écran (rien ne bouge si l'utilisateur limite les animations). */
-function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return setShown(true);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '0px 0px -12% 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={ref} style={{ transitionDelay: `${delay}ms` }} className={cx('reveal', shown && 'reveal-in', className)}>
-      {children}
-    </div>
   );
 }
 
@@ -145,11 +120,11 @@ function Carousel() {
 }
 
 const FAQ: [string, string][] = [
-  ['Mes clients doivent-ils installer une app ?', "Non : un lien suffit. Ils choisissent leur mot de passe, et peuvent ajouter l'app à l'écran d'accueil de leur téléphone."],
-  ['Et s’il n’y a pas de réseau à la salle ?', 'Les séances marchent sans réseau : chaque série est gardée sur le téléphone, puis envoyée dès que la connexion revient.'],
-  ['Je peux reprendre mes programmes existants ?', 'Oui : tu les recopies une fois, puis tu les gardes en modèles pour les réutiliser avec chaque client.'],
-  ['Qui voit les données de mes clients ?', 'Toi et ton client, personne d’autre. Chaque client peut télécharger ou supprimer ses données.'],
-  ['Combien ça coûte ?', 'Rien pendant le lancement. Si une formule payante arrive pour les coachs, tu seras prévenu à l’avance. Tes clients ne paient jamais.'],
+  ['Mes clients doivent-ils installer une app ?', "Non : un lien suffit. Ils choisissent leur mot de passe, et peuvent ajouter l'app à l'écran d'accueil de leur téléphone."],
+  ['Et s’il n’y a pas de réseau à la salle ?', 'Les séances marchent sans réseau : chaque série est gardée sur le téléphone, puis envoyée dès que la connexion revient.'],
+  ['Je peux reprendre mes programmes existants ?', 'Oui : tu les recopies une fois, puis tu les gardes en modèles pour les réutiliser avec chaque client.'],
+  ['Qui voit les données de mes clients ?', 'Toi et ton client, personne d’autre. Chaque client peut télécharger ou supprimer ses données.'],
+  ['Combien ça coûte ?', 'Rien pendant le lancement. Si une formule payante arrive pour les coachs, tu seras prévenu à l’avance. Tes clients ne paient jamais.'],
 ];
 
 export function Landing() {
@@ -174,7 +149,7 @@ export function Landing() {
                   Se connecter
                 </Link>
                 {signup && (
-                  <Link to="/inscription" className={buttonClass('dark', 'md', 'whitespace-nowrap max-sm:hidden')}>
+                  <Link to="/inscription" className={buttonClass('primary', 'md', 'whitespace-nowrap max-sm:hidden')}>
                     Créer mon espace
                   </Link>
                 )}
@@ -362,7 +337,7 @@ export function Landing() {
         <section className="bg-brand text-on-brand">
           <Reveal className="mx-auto flex w-full max-w-6xl flex-col items-start gap-8 px-5 py-24 sm:flex-row sm:items-center sm:justify-between">
             <h2 className={cx(h2, 'max-w-2xl')}>Ton prochain programme mérite mieux qu'un PDF</h2>
-            <Link to={primary.to} className={buttonClass('dark', 'lg', 'shrink-0 gap-2')}>
+            <Link to={primary.to} data-bouton-noir className={buttonClass('dark', 'lg', 'shrink-0 gap-2')}>
               {primary.label}
               <ArrowRight className="size-5" aria-hidden="true" />
             </Link>

@@ -11,9 +11,9 @@ import { cx } from '../lib/format.ts';
 
 export type ChartPoint = { label: string; value: number; detail?: string };
 
-const INK = '#151515';
-const MUTE = '#5a5a5a';
-const GRID = '#ebe8e2';
+const INK = 'var(--color-ink)';
+const MUTE = 'var(--color-mute)';
+const GRID = 'var(--color-line)';
 /** La couleur du coach (ou l'encre si elle est trop claire sur du blanc) ; la dernière valeur est toujours en couleur. */
 const SERIES = 'var(--color-chart)';
 const LATEST = 'var(--color-brand)';

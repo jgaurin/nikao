@@ -82,7 +82,7 @@ export function BankModal({ open, query: initial, onClose, onPick }: { open: boo
       ) : !index ? (
         <Spinner />
       ) : results.length === 0 ? (
-        <p className="text-[15px] text-mute">Aucune image pour « {query} ». Essaie un autre mot (en français ou en anglais).</p>
+        <p className="text-[15px] text-mute">Aucune image pour « {query} ». Essaie un autre mot (en français ou en anglais).</p>
       ) : (
         <ul className="-mx-1 grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto px-1 sm:grid-cols-3">
           {results.map((e) => (

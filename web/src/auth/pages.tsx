@@ -90,17 +90,17 @@ export function Login() {
         </button>
         {help && (
           <p className="rounded-xl bg-soft p-3 text-ink-2">
-            Tu es client : demande à ton coach de t'envoyer un nouveau lien, tu choisiras un nouveau mot de passe en quelques secondes. Tu es coach : écris-nous depuis la page « Mentions légales ».
+            Tu es client : demande à ton coach de t'envoyer un nouveau lien, tu choisiras un nouveau mot de passe en quelques secondes. Tu es coach : écris-nous depuis la page « Mentions légales ».
           </p>
         )}
       </div>
       <div className="flex flex-col gap-1.5 border-t border-line pt-5 text-sm text-ink-2">
         <span>
-          <strong>Tu es client ?</strong> Pas besoin de t'inscrire : ton coach t'envoie un lien pour créer ton compte.
+          <strong>Tu es client ?</strong> Pas besoin de t'inscrire : ton coach t'envoie un lien pour créer ton compte.
         </span>
         {state.signupOpen && (
           <span>
-            <strong>Tu es coach ?</strong>{' '}
+            <strong>Tu es coach ?</strong>{' '}
             <Link to="/inscription" className="font-semibold text-brand-dark underline-offset-2 hover:underline">
               Crée ton espace gratuitement
             </Link>
@@ -287,11 +287,11 @@ export function Access() {
 
 export function Privacy() {
   const items: [string, string][] = [
-    ['Quelles données ?', "Ton nom, ton adresse e-mail, ton programme, les séances que tu notes (charges, répétitions, ressenti), tes messages avec ton coach, tes réponses aux formulaires et, si tu le veux, ton poids. Certaines sont des données de santé : c'est pour ça que ton accord est demandé à la création du compte."],
-    ['Pour quoi faire ?', 'Uniquement pour ton suivi sportif : ton coach prépare ton programme, suit ta progression et adapte tes séances.'],
-    ['Qui y a accès ?', "Toi et ton coach. Les autres coachs de la plateforme n'y ont pas accès. Rien n'est vendu, partagé ou utilisé pour de la publicité."],
-    ['Où sont-elles ?', "Sur le serveur de l'app (voir les mentions légales). Ton mot de passe n'est jamais stocké en clair."],
-    ['Combien de temps ?', 'Tant que ton compte existe. Si tu le supprimes, tout est effacé définitivement.'],
+    ['Quelles données ?', "Ton nom, ton adresse e-mail, ton programme, les séances que tu notes (charges, répétitions, ressenti), tes messages avec ton coach, tes réponses aux formulaires et, si tu le veux, ton poids. Certaines sont des données de santé : c'est pour ça que ton accord est demandé à la création du compte."],
+    ['Pour quoi faire ?', 'Uniquement pour ton suivi sportif : ton coach prépare ton programme, suit ta progression et adapte tes séances.'],
+    ['Qui y a accès ?', "Toi et ton coach. Les autres coachs de la plateforme n'y ont pas accès. Rien n'est vendu, partagé ou utilisé pour de la publicité."],
+    ['Où sont-elles ?', "Sur le serveur de l'app (voir les mentions légales). Ton mot de passe n'est jamais stocké en clair."],
+    ['Combien de temps ?', 'Tant que ton compte existe. Si tu le supprimes, tout est effacé définitivement.'],
     ['Tes droits', "Depuis ton profil, tu peux télécharger toutes tes données ou supprimer ton compte. Pour corriger une information, écris à ton coach ; pour toute autre question, à l'éditeur de l'app (voir les mentions légales)."],
   ];
   return (

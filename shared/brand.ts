@@ -67,7 +67,7 @@ export function mix(a: string, b: string, t: number): string {
 }
 
 /** Rapproche une couleur du noir ou du blanc jusqu'à atteindre le contraste voulu sur `on`. */
-function until(color: string, toward: string, on: string, min: number): string {
+export function until(color: string, toward: string, on: string, min: number): string {
   for (let t = 0; t <= 1; t += 0.02) {
     const c = mix(color, toward, t);
     if (contrast(c, on) >= min) return c;
@@ -93,7 +93,9 @@ export function tones(color: string): Tones {
   const ink = contrast(color, INK) >= 5;
   const brand = white || ink ? color : until(color, '#000000', WHITE, 4.5);
   const soft = mix(brand, WHITE, 0.88);
-  return { brand, on: white || !ink ? WHITE : INK, dark: until(brand, '#000000', mix(brand, '#e8ecf2', 0.86), 4.7), soft, light: until(brand, WHITE, INK, 4.5), chart: contrast(brand, WHITE) >= 3 ? brand : INK };
+  const on = white || !ink ? WHITE : INK;
+  // Couleur claire (jaune, vert d'eau…) : assombrie, elle devient un brun terne. Les textes restent donc noirs.
+  return { brand, on, dark: on === INK ? INK : until(brand, '#000000', mix(brand, '#e8ecf2', 0.86), 4.7), soft, light: until(brand, WHITE, INK, 4.5), chart: contrast(brand, WHITE) >= 3 ? brand : INK };
 }
 
 /** Les variables CSS d'une marque. Couleur de l'app non changée : on garde ses teintes d'origine telles quelles. */

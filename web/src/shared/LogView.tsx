@@ -7,9 +7,9 @@ import { formatClock, formatLoad, formatMinutes, formatNumber, parseRange, type 
 import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from './SetTag.tsx';
 import { cx, formatInstant, formatVolume, plural } from '../lib/format.ts';
+import { BLOCK_DOT } from './blocks.ts';
 import { Badge, Button, Card, Label, Textarea } from '../ui.tsx';
 
-const BLOCK_DOT: Record<BlockKind, string> = { warmup: 'bg-warmup', main: 'bg-brand', cooldown: 'bg-cooldown' };
 
 const blockHeading = (block: WorkoutBlock): string => (isCircuit(block) ? `${blockTitle(block)} · ${FORMAT_LABELS[block.format]}${formatText(block) ? ` : ${formatText(block)}` : ''}` : blockTitle(block));
 
@@ -149,7 +149,7 @@ function Thread({ log, comments, clientFirstName, placeholder, onSend }: { log: 
           <span className="sr-only">{placeholder}</span>
           <Textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder={placeholder} maxLength={2000} className="resize-none" />
         </label>
-        <Button type="submit" variant="dark" busy={busy} disabled={!body.trim()} aria-label="Envoyer le message" className="min-h-[60px]">
+        <Button type="submit" variant="primary" busy={busy} disabled={!body.trim()} aria-label="Envoyer le message" className="min-h-[60px]">
           <Send className="size-4" aria-hidden="true" />
           <span className="hidden sm:inline">Envoyer</span>
         </Button>

@@ -14,7 +14,7 @@ import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { SectionFields, visibleInSection } from '../shared/FormFields.tsx';
 import { LogView } from '../shared/LogView.tsx';
 import { ColumnChart, LineChart } from '../shared/charts.tsx';
-import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
+import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, LinkButton, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
 import { homeQuery, useHome } from './data.ts';
 import { Challenges, MediaLibrary } from './Extras.tsx';
 import { ScreenHeader } from './Home.tsx';
@@ -87,7 +87,7 @@ function WeightForm({ weights }: { weights: ClientStats['weights'] }) {
         <Field label="Date">
           <Input type="date" value={on} max={todayIso()} onChange={(e) => setOn(e.target.value)} />
         </Field>
-        <Button variant="dark" busy={add.isPending} disabled={!(value >= 20 && value <= 400) || !on} onClick={() => add.mutate()}>
+        <Button variant="primary" busy={add.isPending} disabled={!(value >= 20 && value <= 400) || !on} onClick={() => add.mutate()}>
           Ajouter
         </Button>
       </div>
@@ -118,7 +118,7 @@ type ProgressTab = 'records' | 'seances' | 'corps' | 'defis';
 const TREND: Record<HistoryItem['exercises'][number]['trend'], { icon: typeof ArrowUpRight; cls: string; label: string }> = {
   up: { icon: ArrowUpRight, cls: 'text-ok', label: 'en progrès' },
   same: { icon: Equal, cls: 'text-mute', label: 'comme la dernière fois' },
-  down: { icon: ArrowDownRight, cls: 'text-brand-dark', label: 'en dessous de la dernière fois' },
+  down: { icon: ArrowDownRight, cls: 'text-warn-dark', label: 'en dessous de la dernière fois' },
   new: { icon: Equal, cls: 'text-ink-2', label: 'première fois' },
 };
 
@@ -446,7 +446,7 @@ export function FormFill() {
     <>
       <ScreenHeader title={form.data.name} subtitle={saveState === 'error' ? 'Brouillon non enregistré : vérifie ta connexion' : saveState === 'saving' ? 'Enregistrement…' : 'Brouillon enregistré : tu peux finir plus tard'} back="/accueil" />
       <main className="flex flex-col gap-5 px-4 pb-28">
-        {form.data.message && index === 0 && <p className="rounded-xl bg-soft p-3.5 text-ink-2">« {form.data.message} »</p>}
+        {form.data.message && index === 0 && <p className="rounded-xl bg-soft p-3.5 text-ink-2">« {form.data.message} »</p>}
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2 text-[13px] font-bold">
             <span>
@@ -503,27 +503,23 @@ export function InstallBanner() {
     setHidden(true);
   };
   return (
-    <section aria-label="Installer l'app" className="flex flex-col gap-2 rounded-[18px] bg-warmup-soft p-3.5 text-warmup-dark">
-      <div className="flex items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white">
-          <Smartphone className="size-5" aria-hidden="true" />
-        </span>
-        <span className="flex-1 text-[15px] font-bold leading-snug">Installe l'app sur ton téléphone</span>
-        <button type="button" onClick={later} aria-label="Fermer : installer l'app" className="-mr-1.5 -mt-1.5 flex size-11 shrink-0 items-center justify-center self-start rounded-xl">
-          <X className="size-5" aria-hidden="true" />
-        </button>
-      </div>
-      <div className="flex justify-end gap-2">
-        {deferredInstall ? (
-          <button type="button" onClick={() => void deferredInstall?.prompt()} className="min-h-11 rounded-xl bg-white px-4 text-[14px] font-bold">
-            Installer
-          </button>
-        ) : (
-          <Link to="/profil" className="flex min-h-11 items-center rounded-xl bg-white px-4 text-[14px] font-bold">
-            Comment faire
-          </Link>
-        )}
-      </div>
+    <section aria-label="Installer l'app" className="flex items-center gap-3 rounded-[18px] bg-white p-3 ring-1 ring-line">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
+        <Smartphone className="size-5" aria-hidden="true" />
+      </span>
+      <span className="flex-1 text-[15px] font-bold leading-snug">L'app sur ton téléphone</span>
+      {deferredInstall ? (
+        <Button size="sm" onClick={() => void deferredInstall?.prompt()}>
+          Installer
+        </Button>
+      ) : (
+        <LinkButton size="sm" to="/profil">
+          Installer
+        </LinkButton>
+      )}
+      <button type="button" onClick={later} aria-label="Fermer : installer l'app" className="-mr-1.5 flex size-11 shrink-0 items-center justify-center rounded-xl">
+        <X className="size-5" aria-hidden="true" />
+      </button>
     </section>
   );
 }
@@ -539,11 +535,11 @@ function InstallCard() {
         Installer l'app
       </SectionTitle>
       {deferredInstall ? (
-        <Button variant="dark" className="self-start" onClick={() => void deferredInstall?.prompt()}>
+        <Button className="self-start" onClick={() => void deferredInstall?.prompt()}>
           Installer
         </Button>
       ) : (
-        <p className="rounded-xl bg-soft p-3 text-sm text-ink-2">{ios ? 'Sur iPhone : dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».' : 'Sur Android : ouvre le menu ⋮ de Chrome, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'}</p>
+        <p className="rounded-xl bg-soft p-3 text-sm text-ink-2">{ios ? 'Sur iPhone : dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».' : 'Sur Android : ouvre le menu ⋮ de Chrome, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'}</p>
       )}
     </Card>
   );
@@ -605,7 +601,7 @@ export function Profile() {
                   <Link to={`/formulaires/${f.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
                     <span className="font-semibold">{f.name}</span>
                     <span className="flex items-center gap-1.5 text-[13px] text-mute">
-                      {f.submittedAt ? formatDate(dateOfInstant(f.submittedAt)) : <span className="font-bold text-warmup-dark">À remplir</span>}
+                      {f.submittedAt ? formatDate(dateOfInstant(f.submittedAt)) : <span className="font-bold text-warn-dark">À remplir</span>}
                       <ChevronRight className="size-4" aria-hidden="true" />
                     </span>
                   </Link>
@@ -636,7 +632,7 @@ export function Profile() {
             <Input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} autoComplete="email" />
           </Field>
           {saveProfile.isError && <ErrorNote error={saveProfile.error} />}
-          <Button variant="dark" className="self-start" busy={saveProfile.isPending} disabled={!profile.firstName.trim() || !profile.email.trim()} onClick={() => saveProfile.mutate()}>
+          <Button variant="primary" className="self-start" busy={saveProfile.isPending} disabled={!profile.firstName.trim() || !profile.email.trim()} onClick={() => saveProfile.mutate()}>
             Enregistrer
           </Button>
         </Card>
@@ -663,7 +659,7 @@ export function Profile() {
             <Input type="password" autoComplete="new-password" value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} />
           </Field>
           {savePassword.isError && <ErrorNote error={savePassword.error} />}
-          <Button variant="dark" className="self-start" busy={savePassword.isPending} disabled={!passwords.current || passwords.next.length < 8} onClick={() => savePassword.mutate()}>
+          <Button className="self-start" busy={savePassword.isPending} disabled={!passwords.current || passwords.next.length < 8} onClick={() => savePassword.mutate()}>
             Changer le mot de passe
           </Button>
         </Card>

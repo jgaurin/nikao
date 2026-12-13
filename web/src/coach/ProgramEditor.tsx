@@ -271,13 +271,13 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
             return (
               <div key={b.id} className="flex flex-col gap-0.5">
                 <label className="flex min-h-9 items-center gap-2.5 font-bold">
-                  <input type="checkbox" checked={all} onChange={(e) => toggle(ids, e.target.checked)} className="size-[18px] accent-[var(--color-ink)]" />
+                  <input type="checkbox" checked={all} onChange={(e) => toggle(ids, e.target.checked)} className="size-[18px] accent-brand" />
                   {blockTitle(b)}
                   {b.format !== 'classic' && <span className="text-[13px] font-medium text-mute">{FORMAT_LABELS[b.format]}</span>}
                 </label>
                 {b.items.filter(isFilledItem).map((item) => (
                   <label key={item.id} className="ml-7 flex min-h-9 items-center gap-2.5 text-[15px]">
-                    <input type="checkbox" checked={picked.has(item.id)} onChange={(e) => toggle([item.id], e.target.checked)} className="size-[18px] accent-[var(--color-ink)]" />
+                    <input type="checkbox" checked={picked.has(item.id)} onChange={(e) => toggle([item.id], e.target.checked)} className="size-[18px] accent-brand" />
                     {item.lines.map((l) => l.name).filter(Boolean).join(' + ')}
                   </label>
                 ))}
@@ -289,7 +289,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
       {locked ? (
         <p className="rounded-xl bg-danger-soft p-3.5 text-[15px] text-danger">Le client a déjà commencé cette séance : on ne la modifie plus.</p>
       ) : (
-        whole && !target.empty && source && <p className="rounded-xl bg-rest-soft p-3.5 text-[15px] text-rest-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
+        whole && !target.empty && source && <p className="rounded-xl bg-warn-soft p-3.5 text-[15px] text-warn-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
       )}
     </Modal>
   );
@@ -375,7 +375,7 @@ function CopyWeekModal({ open, onClose, program, week, filled, busy, onCopy }: {
           Nouvelle
         </button>
       </div>
-      {replaced.length > 0 && <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">Les séances de la semaine {replaced.join(', ')} seront remplacées.</p>}
+      {replaced.length > 0 && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-dark">Les séances de la semaine {replaced.join(', ')} seront remplacées.</p>}
     </Modal>
   );
 }
@@ -400,7 +400,7 @@ function CopySessionModal({ open, onClose, program, week, workout, busy, onCopy 
     <Modal
       open={open}
       onClose={onClose}
-      title={`Copier « ${workout.title || `Séance ${workout.position}`} »`}
+      title={`Copier « ${workout.title || `Séance ${workout.position}`} »`}
       footer={
         <Button variant="primary" className="w-full" busy={busy} disabled={!count} onClick={() => onCopy(chosen, addNew)}>
           <CopyPlus className="size-4" aria-hidden="true" />
@@ -516,7 +516,7 @@ export function ProgramEditor() {
 
   const removeProgram = async () => {
     const ok = await confirm({
-      title: isTemplate ? 'Supprimer ce modèle ?' : 'Supprimer ce programme ?',
+      title: isTemplate ? 'Supprimer ce modèle ?' : 'Supprimer ce programme ?',
       body: isTemplate ? 'Les programmes déjà créés à partir de ce modèle ne changent pas.' : `Si ${clientFirstName} a déjà fait des séances, le programme est simplement rangé dans son historique ; sinon il est supprimé.`,
       confirmLabel: 'Supprimer',
       danger: true,
@@ -548,7 +548,7 @@ export function ProgramEditor() {
       await api(`/coach/programs/${program.id}/template`, { body: { title: name } });
       void qc.invalidateQueries({ queryKey: ['coach', 'programs'] });
       setTemplateName(null);
-      toast('Modèle enregistré : tu le retrouves dans « Modèles ».');
+      toast('Modèle enregistré : tu le retrouves dans « Modèles ».');
     });
   };
 
@@ -660,7 +660,7 @@ export function ProgramEditor() {
                   onClick={() => setWeekId(w.id)}
                   className={cx(
                     'relative flex h-11 items-center justify-center rounded-[10px] text-[14px] lg:h-10 font-bold transition',
-                    on ? 'bg-ink text-white' : st === 'done' ? 'bg-ok-soft text-ok' : st === 'empty' ? 'border border-dashed border-line-2 text-mute' : 'bg-soft hover:bg-line',
+                    on ? 'bg-brand text-on-brand' : st === 'done' ? 'bg-ok-soft text-ok' : st === 'empty' ? 'border border-dashed border-line-2 text-mute' : 'bg-soft hover:bg-line',
                   )}
                 >
                   {w.position}
@@ -709,7 +709,7 @@ export function ProgramEditor() {
               const on = w.id === workout.id;
               const count = drafts[w.id] ? countItems(drafts[w.id].content) : w.itemCount;
               const circle = (
-                <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-ink text-white' : 'bg-soft text-ink-2')}>
+                <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
                   {w.logStatus === 'done' ? <Check className="size-4" strokeWidth={3} /> : w.position}
                 </span>
               );
@@ -798,7 +798,7 @@ export function ProgramEditor() {
             )}
           </div>
           {workout.logStatus && (
-            <p className="rounded-xl bg-rest-soft px-3.5 py-2.5 text-[14px] font-semibold text-rest-dark">
+            <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-[14px] font-semibold text-warn-dark">
               {workout.logStatus === 'done' ? `Déjà faite par ${clientFirstName} : tes changements ne touchent pas ce qui est noté.` : `${clientFirstName} est en train de la faire.`}
             </p>
           )}

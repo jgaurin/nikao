@@ -16,7 +16,7 @@ import { SyncBanner } from './Home.tsx';
 import { ExerciseThumbButton, useExerciseSheet } from './ExerciseSheet.tsx';
 import { exerciseImages } from '../../../shared/bank.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
-import { BLOCK_STYLE, FormatBanner, PlanLine, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
+import { FormatBanner, PlanLine, loadFromPct, loadText, previousSets } from './WorkoutPreview.tsx';
 
 /**
  * Une étape de la séance : un exercice d'un bloc classique, ou tout un bloc circuit (AMRAP, EMOM, fractionné…)
@@ -26,10 +26,10 @@ type Step = { block: WorkoutBlock; items: WorkoutItem[]; circuit: boolean; id: s
 
 /** L'explication du type de série, dans la couleur de son étiquette. */
 const TAG_BOX: Record<NonNullable<SetPlan['tag']>, string> = {
-  ramp: 'bg-warmup-soft text-warmup-dark',
+  ramp: 'bg-soft text-ink-2',
   top: 'bg-brand-soft text-brand-dark',
   backoff: 'bg-soft text-ink-2',
-  drop: 'bg-drop-soft text-ok',
+  drop: 'bg-soft text-ink-2',
 };
 
 const stepsOf = (content: WorkoutContent): Step[] =>
@@ -300,14 +300,14 @@ function RestBar({ rest, onSkip }: { rest: { startedAt: number; range: Range }; 
   const elapsed = Math.max(0, (now - rest.startedAt) / 1000);
   const ready = elapsed >= min;
   const over = max > min && elapsed >= max;
-  const message = over ? 'Récup maximale atteinte : on y retourne !' : ready ? (max > min ? `C'est reparti quand tu veux · jusqu'à ${formatClock(max)}` : "C'est reparti !") : `Récupère · prêt à ${formatClock(min)}`;
+  const message = over ? 'Récup maximale atteinte : on y retourne !' : ready ? (max > min ? `C'est reparti quand tu veux · jusqu'à ${formatClock(max)}` : "C'est reparti !") : `Récupère · prêt à ${formatClock(min)}`;
   return (
     <div role="timer" aria-label="Récupération" className={cx('flex items-center gap-3 rounded-2xl px-4 py-2.5 text-white', ready ? 'bg-ok' : 'bg-ink')}>
       <span className="display text-[40px] tabular-nums">{formatClock(elapsed)}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="text-[13px] font-semibold leading-tight">{message}</span>
         <span className="block h-1.5 overflow-hidden rounded-full bg-white/25">
-          <span className="block h-full rounded-full bg-rest" style={{ width: `${Math.min(100, (elapsed / Math.max(max, 1)) * 100)}%` }} />
+          <span className="block h-full rounded-full bg-brand-light" style={{ width: `${Math.min(100, (elapsed / Math.max(max, 1)) * 100)}%` }} />
         </span>
       </div>
       <button type="button" onClick={onSkip} className="min-h-11 shrink-0 rounded-xl bg-white/15 px-3 text-sm font-bold">
@@ -432,7 +432,7 @@ function BlockTimer({ block, names, done, recorded, onRound, onRecord }: { block
       label = `${rest ? sg.label : sg.label || 'Effort'} · tour ${sg.round + 1} sur ${rounds}`;
     }
   }
-  if (finished) label = 'Terminé !';
+  if (finished) label = 'Terminé !';
   const stopped = block.format === 'fortime' && recorded !== undefined && !watch.running;
   const start = block.format === 'amrap' ? length : block.format === 'emom' ? every : block.format === 'intervals' ? (segments[0]?.end ?? 0) : 0;
   return (
@@ -636,7 +636,7 @@ export function WorkoutRun() {
           const seconds = Math.round((new Date(finishedAt).getTime() - new Date(local.startedAt).getTime()) / 1000);
           update(() => undefined, { status: 'done', finishedAt, durationS: local.durationS ?? (seconds > 0 && seconds < 5 * 3600 ? seconds : null), sessionRpe, clientNote });
           setFinishing(false);
-          toast(clientNote ? `Séance enregistrée, ${homeData.coachFirstName} a ton message.` : 'Séance enregistrée. Bien joué !');
+          toast(clientNote ? `Séance enregistrée, ${homeData.coachFirstName} a ton message.` : 'Séance enregistrée. Bien joué !');
           navigate('/accueil', { replace: true });
         }}
       />
@@ -698,7 +698,7 @@ export function WorkoutRun() {
             {lines.length > 1 ? (
               // Biset : le nom et la fiche de chaque exercice sont dans la série, juste au-dessus de ses réglages.
               <h1 className="display flex items-center gap-2 text-[26px]">
-                <Link2 className="size-6 text-warmup" aria-hidden="true" />
+                <Link2 className="size-6 text-mute" aria-hidden="true" />
                 {lines.length === 2 ? 'Biset' : 'Enchaînement'}
               </h1>
             ) : (
@@ -940,7 +940,7 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
         ))}
       </div>
       {missing > 0 && local.status !== 'done' && (
-        <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">
+        <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-dark">
           Il reste {missing} série{missing > 1 ? 's' : ''} non faite{missing > 1 ? 's' : ''}. Tu peux terminer quand même : {home.coachFirstName} verra ce que tu as fait.
         </p>
       )}
@@ -1090,19 +1090,19 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
         </div>
         {records.map((r) => (
           <p key={r.name} className="flex items-center gap-3 rounded-[18px] bg-ink p-3.5 text-[14px] text-white">
-            <Sparkles className="size-6 shrink-0 text-rest" aria-hidden="true" />
+            <Sparkles className="size-6 shrink-0 text-brand-light" aria-hidden="true" />
             <span>
               <strong>Nouveau record</strong> sur {r.name} : 1RM estimé à {formatLoad(r.e1rm, home.unit)} (avant {formatLoad(r.before, home.unit)})
             </span>
           </p>
         ))}
         {missing > 0 && (
-          <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">
+          <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-dark">
             {missing} série{missing > 1 ? 's' : ''} pas faite{missing > 1 ? 's' : ''}
           </p>
         )}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-bold">C'était comment ?</span>
+          <span className="text-[15px] font-bold">C'était comment ?</span>
           <div role="group" aria-label="Difficulté de la séance" className="grid grid-cols-4 gap-2">
             {FEELINGS.map((f) => (
               <button key={f.label} type="button" aria-pressed={rpe === f.rpe} onClick={() => setRpe(rpe === f.rpe ? null : f.rpe)} className={cx('min-h-11 rounded-xl text-[14px] font-bold', rpe === f.rpe ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>

@@ -38,7 +38,7 @@ export function Forms() {
     onError: (err) => toast(errorMessage(err), 'error'),
   });
   const remove = async (f: FormTemplateDto) => {
-    const ok = await confirm({ title: `Supprimer « ${f.name} » ?`, body: 'Les formulaires déjà envoyés à tes clients, et leurs réponses, sont conservés.', confirmLabel: 'Supprimer', danger: true });
+    const ok = await confirm({ title: `Supprimer « ${f.name} » ?`, body: 'Les formulaires déjà envoyés à tes clients, et leurs réponses, sont conservés.', confirmLabel: 'Supprimer', danger: true });
     if (!ok) return;
     try {
       await api(`/coach/forms/${f.id}`, { method: 'DELETE' });
@@ -57,7 +57,9 @@ export function Forms() {
         actions={
           <Button variant="primary" busy={create.isPending} onClick={() => create.mutate({})}>
             <Plus className="size-4" aria-hidden="true" />
-            Nouveau formulaire
+            <span>
+              Nouveau<span className="max-sm:sr-only"> formulaire</span>
+            </span>
           </Button>
         }
       />
@@ -70,7 +72,7 @@ export function Forms() {
           icon={<ClipboardList className="size-5" aria-hidden="true" />}
           title="Aucun formulaire"
           action={
-            <Button variant="dark" onClick={() => create.mutate({ defaults: true })}>
+            <Button variant="primary" onClick={() => create.mutate({ defaults: true })}>
               Remettre les formulaires de départ
             </Button>
           }
@@ -96,7 +98,7 @@ export function Forms() {
                     <Copy className="size-4" aria-hidden="true" />
                     <span className="max-sm:sr-only">Dupliquer</span>
                   </Button>
-                  <Button size="sm" variant="danger" onClick={() => void remove(f)} className="shrink-0" aria-label={`Supprimer ${f.name}`} title="Supprimer">
+                  <Button size="sm" onClick={() => void remove(f)} className="shrink-0 hover:text-danger" aria-label={`Supprimer ${f.name}`} title="Supprimer">
                     <Trash2 className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
@@ -157,7 +159,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
             </span>
             <span className="text-sm text-mute">
               {QUESTION_TYPE_LABELS[q.type]}
-              {source ? ` · seulement si « ${source.label || 'question sans titre'} » = ${q.showIf!.equals}` : ''}
+              {source ? ` · seulement si « ${source.label || 'question sans titre'} » = ${q.showIf!.equals}` : ''}
             </span>
           </span>
         </button>
@@ -174,7 +176,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
       {open && (
         <div className="flex flex-col gap-4 border-t border-line p-4">
           <Field label="La question">
-            <Input value={q.label} onChange={(e) => onChange({ label: e.target.value })} maxLength={300} autoFocus={!q.label} placeholder="Ex. Combien d'heures dors-tu par nuit ?" />
+            <Input value={q.label} onChange={(e) => onChange({ label: e.target.value })} maxLength={300} autoFocus={!q.label} placeholder="Ex. Combien d'heures dors-tu par nuit ?" />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Type de réponse">
@@ -242,7 +244,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
                   }} className="w-auto max-w-full">
                     {conditions.map((c) => (
                       <option key={c.id} value={c.id}>
-                        « {c.label || 'question sans titre'} »
+                        « {c.label || 'question sans titre'} »
                       </option>
                     ))}
                   </Select>
@@ -267,7 +269,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
               <Trash2 className="size-4" aria-hidden="true" />
               Supprimer
             </Button>
-            <Button variant="dark" className="ml-auto" onClick={onToggle}>
+            <Button variant="primary" className="ml-auto" onClick={onToggle}>
               <Check className="size-4" aria-hidden="true" />
               OK
             </Button>
@@ -337,7 +339,7 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
         ) : (
           <>
             <fieldset className="flex flex-col">
-              <legend className="mb-1 text-[13px] font-semibold text-ink-2">À qui ?</legend>
+              <legend className="mb-1 text-[13px] font-semibold text-ink-2">À qui ?</legend>
               {clients.map((c) => (
                 <Checkbox key={c.id} className="min-h-12 items-center rounded-lg px-1.5 hover:bg-soft" checked={picked.has(c.id)} onChange={() => toggle(c.id)} label={fullName(c)} hint={waiting.has(c.id) ? 'Déjà envoyé, pas encore répondu' : c.status === 'invited' ? 'Le verra quand il aura créé son compte' : undefined} />
               ))}
@@ -497,7 +499,7 @@ export function FormEditor() {
   const removeSection = async (si: number) => {
     const section = sections[si];
     if (section.questions.length) {
-      const ok = await confirm({ title: `Supprimer « ${section.title || 'cette partie'} » ?`, body: section.questions.length > 1 ? `Ses ${section.questions.length} questions seront supprimées.` : 'Ce qu\'elle contient sera supprimé.', confirmLabel: 'Supprimer', danger: true });
+      const ok = await confirm({ title: `Supprimer « ${section.title || 'cette partie'} » ?`, body: section.questions.length > 1 ? `Ses ${section.questions.length} questions seront supprimées.` : 'Ce qu\'elle contient sera supprimé.', confirmLabel: 'Supprimer', danger: true });
       if (!ok) return;
     }
     const ids = new Set(section.questions.map((q) => q.id));

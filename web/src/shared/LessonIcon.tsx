@@ -23,14 +23,19 @@ export const ICONS: Record<(typeof LESSON_ICONS)[number], ComponentType<{ classN
   dumbbell: Dumbbell,
 };
 
+/** Trois teintes seulement, tirées de la marque. Les anciens noms (bleu, violet…) restent acceptés. */
 export const COLORS: Record<(typeof LESSON_COLORS)[number], string> = {
   brand: 'bg-brand text-on-brand',
-  warmup: 'bg-warmup text-white',
+  warmup: 'bg-brand-soft text-brand-dark',
   ink: 'bg-ink text-white',
-  cooldown: 'bg-cooldown text-white',
-  drop: 'bg-drop text-white',
-  rest: 'bg-rest text-rest-dark',
+  cooldown: 'bg-brand text-on-brand',
+  drop: 'bg-brand-soft text-brand-dark',
+  rest: 'bg-ink text-white',
 };
+export const COLOR_CHOICES = ['brand', 'warmup', 'ink'] as const;
+const CANON: Record<string, (typeof COLOR_CHOICES)[number]> = { brand: 'brand', warmup: 'warmup', ink: 'ink', cooldown: 'brand', drop: 'warmup', rest: 'ink' };
+/** La teinte proposée qui correspond à une couleur enregistrée. */
+export const canonColor = (c: string): (typeof COLOR_CHOICES)[number] => CANON[c] ?? 'brand';
 
 export function LessonIcon({ icon, color = 'brand', size = 'md' }: { icon: string; color?: string; size?: 'md' | 'lg' }) {
   const Icon = ICONS[icon as keyof typeof ICONS] ?? BookOpen;

@@ -74,7 +74,7 @@ function SheetBody({ target }: { target: Target }) {
       )}
 
       {target.note && (
-        <p className="flex items-start gap-2 rounded-xl bg-rest-soft px-3.5 py-2.5 text-[15px] text-rest-dark">
+        <p className="flex items-start gap-2 rounded-xl bg-brand-soft px-3.5 py-2.5 text-[15px]">
           <MessageSquareText className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {target.note}
         </p>

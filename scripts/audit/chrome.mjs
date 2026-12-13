@@ -115,7 +115,9 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
   const click = async (text, selector = 'button, a, [role=button], [role=tab], label') => {
     const ok = await ev(
       (t, s) => {
-        const el = [...document.querySelectorAll(s)].find((e) => e.offsetParent !== null && ((e.innerText ?? '').trim().toLowerCase().includes(t.toLowerCase()) || (e.getAttribute('aria-label') ?? '').includes(t)));
+        // Les espaces insécables (« mot ») et les retours à la ligne comptent comme des espaces.
+        const plain = (v) => (v ?? '').replace(/\s+/g, ' ').trim();
+        const el = [...document.querySelectorAll(s)].find((e) => e.offsetParent !== null && (plain(e.innerText).toLowerCase().includes(t.toLowerCase()) || plain(e.getAttribute('aria-label')).includes(t)));
         if (!el) return false;
         el.scrollIntoView({ block: 'center' });
         el.click();
@@ -238,6 +240,46 @@ export function measure(minTarget) {
     if (e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 4) && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
   }
   for (const e of document.images) if (visible(e) && e.complete && e.naturalWidth === 0) out.push(`image cassée : ${e.getAttribute('src')}`);
+  // Un titre qui passe sous le bouton d'à côté.
+  for (const h of document.querySelectorAll('h1, h2, h3')) {
+    if (!visible(h) || h.closest('[data-apercu]')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(h);
+    const t = range.getBoundingClientRect();
+    for (const b of h.parentElement.parentElement?.querySelectorAll('button, a') ?? []) {
+      if (!visible(b) || h.contains(b) || b.contains(h)) continue;
+      const r = b.getBoundingClientRect();
+      if (Math.min(t.right, r.right) - Math.max(t.left, r.left) > 2 && Math.min(t.bottom, r.bottom) - Math.max(t.top, r.top) > 6 && getComputedStyle(b).position !== 'absolute') out.push(`chevauchement : « ${name(h)} » et « ${name(b)} »`);
+    }
+  }
+  // Couleurs (docs/couleurs.md) : seulement celles de l'app, et un bouton d'action jamais noir (le noir = choisi, ou un média).
+  const root = getComputedStyle(document.documentElement);
+  const tokens = ['ink', 'ink-2', 'paper', 'soft', 'line', 'line-2', 'mute', 'brand', 'on-brand', 'brand-dark', 'brand-soft', 'brand-light', 'chart', 'warn', 'warn-soft', 'warn-dark', 'ok', 'ok-soft', 'danger', 'danger-soft'];
+  const allowed = [[255, 255, 255], [0, 0, 0], ...tokens.map((t) => parse(root.getPropertyValue(`--color-${t}`).trim()).slice(0, 3))];
+  const near = (c) => allowed.some((a) => a.every((v, i) => Math.abs(v - c[i]) <= 12));
+  const strange = new Map();
+  for (const e of document.body.querySelectorAll('*')) {
+    if (!visible(e) || e.closest('[data-apercu], [data-couleurs], video, img')) continue;
+    const s = getComputedStyle(e);
+    const used = [['fond', s.backgroundColor]];
+    if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) used.push(['texte', s.color]);
+    if (parseFloat(s.borderTopWidth) > 0) used.push(['bord', s.borderTopColor]);
+    if (e instanceof SVGElement && e.tagName !== 'svg') used.push(['trait', s.stroke], ['plein', s.fill]);
+    for (const [kind, value] of used) {
+      if (!value || value === 'none' || value.startsWith('url')) continue;
+      const c = parse(value);
+      // Une couleur presque transparente est arrondie par le navigateur : elle ne compte pas.
+      if (c[3] < 0.2 || near(c)) continue;
+      strange.set(`${kind} ${c.slice(0, 3).join(',')}`, name(e) || e.tagName.toLowerCase());
+    }
+  }
+  for (const [c, where] of strange) out.push(`couleur hors palette (${c}) : ${where}`);
+  const inkRgb = parse(root.getPropertyValue('--color-ink').trim()).slice(0, 3).join();
+  for (const b of document.querySelectorAll('button, a')) {
+    if (!visible(b) || !b.innerText?.trim() || parse(getComputedStyle(b).backgroundColor).slice(0, 4).join() !== `${inkRgb},1`) continue;
+    const chosen = ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].some((a) => b.hasAttribute(a));
+    if (!chosen && !/vidéo|photo/i.test(name(b)) && !/^[A-ZÀ-Ý]{1,2}$/.test(b.innerText.trim()) && !b.closest('[data-apercu], [data-bouton-noir]')) out.push(`bouton noir : ${name(b)}`);
+  }
   // « 1 séries » : un compteur au singulier garde parfois son « s ».
   const spoken = document.body.innerText.match(/(?<![\d,./×–-]\s?)\b[01] (séries|séances|semaines|exercices|questions|étapes|leçons|jours|messages|clients|défis|réponses|tours)\b/g);
   for (const s of new Set(spoken ?? [])) out.push(`accord : « ${s} »`);

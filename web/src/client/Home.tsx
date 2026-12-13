@@ -46,7 +46,7 @@ export function SyncBanner() {
   // En temps normal l'envoi se fait tout seul en quelques secondes : on n'affiche rien.
   if (online && (pending === 0 || !syncTrouble())) return null;
   return (
-    <div role="status" className="flex items-center gap-2.5 bg-rest-soft px-4 py-2 text-[13px] font-semibold text-rest-dark">
+    <div role="status" className="flex items-center gap-2.5 bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn-dark">
       <CloudOff className="size-4 shrink-0" aria-hidden="true" />
       <span className="flex-1">
         {!online ? 'Pas de réseau : tout ce que tu notes reste sur ton téléphone et partira tout seul.' : `${pending} séance${pending > 1 ? 's' : ''} en attente d'envoi.`}
@@ -82,9 +82,15 @@ export function ClientLayout() {
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white">
         <div className="mx-auto grid max-w-xl grid-cols-4 px-1.5 pt-1.5 pb-safe">
           {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-extrabold text-brand-dark' : 'font-semibold text-mute')}>
-              <Icon className="size-[22px]" aria-hidden="true" />
-              {label}
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-extrabold text-ink' : 'font-semibold text-mute')}>
+              {({ isActive }) => (
+                <>
+                  <span className={cx('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-brand text-on-brand')}>
+                    <Icon className="size-[21px]" aria-hidden="true" />
+                  </span>
+                  {label}
+                </>
+              )}
             </NavLink>
           ))}
         </div>
@@ -148,6 +154,7 @@ function WeekStrip({ plan, today, onPick }: { plan: PlannedSession[]; today: Iso
             disabled={!first}
             onClick={() => first && onPick(first)}
             aria-label={label}
+            aria-current={isToday ? 'date' : undefined}
             className={cx('flex min-h-[68px] flex-col items-center gap-1 rounded-xl py-1.5', isToday ? 'bg-ink text-white' : 'disabled:text-ink')}
           >
             <span className={cx('text-[12px] font-semibold', isToday ? 'text-white/80' : 'text-mute')}>{letter}</span>
@@ -357,8 +364,8 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
           <span className="text-[12px] font-semibold text-mute">soulevées</span>
         </div>
         <div className={tile}>
-          <span className={cx('display flex items-center gap-1 text-[30px]', home.insights.streakWeeks > 0 ? 'text-brand-dark' : 'text-mute')}>
-            <Flame className={cx('size-6', home.insights.streakWeeks > 0 && 'fill-brand-dark')} aria-hidden="true" />
+          <span className={cx('display flex items-center gap-1 text-[30px]', home.insights.streakWeeks > 0 ? 'text-ink' : 'text-mute')}>
+            <Flame className={cx('size-6', home.insights.streakWeeks > 0 && 'fill-brand text-brand')} aria-hidden="true" />
             {home.insights.streakWeeks}
           </span>
           <span className="text-[12px] font-semibold leading-tight text-mute">semaine{home.insights.streakWeeks > 1 ? 's' : ''} de suite</span>
@@ -393,7 +400,7 @@ function Notice({ icon, title, detail, to, onClose }: { icon: ReactNode; title: 
   return (
     <div className="flex items-center rounded-2xl bg-white ring-1 ring-line">
       <Link to={to} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-3.5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warmup-soft text-warmup-dark">{icon}</span>
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <strong className="text-[15px] leading-snug">{title}</strong>
           {detail && (
@@ -467,12 +474,12 @@ function ProgramHome({ home }: { home: MyHome }) {
       ) : (
         <>
           <Notices home={home} />
-          <EmptyState icon={<Check className="size-5" aria-hidden="true" />} title={program.weeks.length ? 'Tout est fait !' : program.title}>
+          <EmptyState icon={<Check className="size-5" aria-hidden="true" />} title={program.weeks.length ? 'Tout est fait !' : program.title}>
             {program.weeks.length === 0
               ? `${home.coachFirstName} prépare ta première semaine. Elle apparaîtra ici dès qu'il te l'envoie.`
               : lastWeek && lastWeek.position < program.weeksCount
                 ? `${home.coachFirstName} t'enverra la semaine ${lastWeek.position + 1} quand elle sera prête.`
-                : 'Tu as fait toutes les séances envoyées. Bravo !'}
+                : 'Tu as fait toutes les séances envoyées. Bravo !'}
           </EmptyState>
         </>
       )}

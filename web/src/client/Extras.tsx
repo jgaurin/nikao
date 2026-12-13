@@ -48,7 +48,7 @@ export function Challenges() {
               </div>
               {c.description && <p className="text-[14px] text-ink-2">{c.description}</p>}
               {!over && (
-                <Button variant="dark" busy={join.isPending} onClick={() => join.mutate({ id: c.id, joined: true })}>
+                <Button variant="primary" busy={join.isPending} onClick={() => join.mutate({ id: c.id, joined: true })}>
                   Je relève le défi
                 </Button>
               )}
@@ -81,7 +81,7 @@ export function Challenges() {
               {started && !over && (
                 <button type="button" aria-pressed={doneToday} onClick={() => tick.mutate({ id: c.id, on: today, done: !doneToday })} className={cx('inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[14px] font-bold', doneToday ? 'bg-ok text-white' : 'bg-white text-ink')}>
                   {doneToday && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
-                  {doneToday ? "Tenu aujourd'hui" : 'Tenu aujourd’hui ?'}
+                  {doneToday ? "Tenu aujourd'hui" : 'Tenu aujourd’hui ?'}
                 </button>
               )}
             </div>
@@ -115,7 +115,7 @@ export function MediaLibrary() {
   const refresh = () => qc.invalidateQueries({ queryKey: ['me', 'media'] });
   const patch = useMutation({ mutationFn: (v: { id: string; shared: boolean }) => api<MediaDto>(`/me/media/${v.id}`, { method: 'PATCH', body: { shared: v.shared } }), onSuccess: (m) => (setOpened(m), refresh()), onError: (e) => toast(errorMessage(e), 'error') });
   const remove = async (m: MediaDto) => {
-    if (!(await confirm({ title: 'Supprimer ce fichier ?', body: 'Il sera effacé définitivement.', confirmLabel: 'Supprimer', danger: true }))) return;
+    if (!(await confirm({ title: 'Supprimer ce fichier ?', body: 'Il sera effacé définitivement.', confirmLabel: 'Supprimer', danger: true }))) return;
     try {
       await api(`/me/media/${m.id}`, { method: 'DELETE' });
       setOpened(null);
@@ -129,7 +129,7 @@ export function MediaLibrary() {
     <section aria-label="Photos et vidéos" className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <h2 className="text-[15px] font-bold">Photos et vidéos</h2>
-        <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[14px] font-bold text-white">
+        <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-2 bg-white px-3.5 text-[14px] font-bold">
           <ImagePlus className="size-4" aria-hidden="true" />
           Ajouter
         </button>

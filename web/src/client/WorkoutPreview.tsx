@@ -19,20 +19,6 @@ import { earlierToDo, findWorkout, sessionName, sessionState, useHome } from './
 import { ScreenHeader } from './Home.tsx';
 import { LogPanel } from './Pages.tsx';
 
-export const BLOCK_STYLE: Record<BlockKind, { dot: string; text: string; soft: string }> = {
-  warmup: {
-    dot: 'bg-warmup',
-    text: 'text-warmup-dark',
-    soft: 'bg-warmup-soft',
-  },
-  main: { dot: 'bg-brand', text: 'text-brand-dark', soft: 'bg-brand-soft' },
-  cooldown: {
-    dot: 'bg-cooldown',
-    text: 'text-cooldown-dark',
-    soft: 'bg-cooldown-soft',
-  },
-};
-
 /** Ce que le client avait fait la dernière fois sur cet exercice, série par série (« 30 kg × 12 »). */
 export function previousSets(perf: PreviousPerf | undefined, unit: LoadUnit = 'kg'): { on: string; sets: string[] } | null {
   const sets = perf?.sets.filter((s) => !s.isDrop) ?? [];
@@ -141,7 +127,7 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
             {setsOf(block, item, line).map((set, i) => (
               <div key={i} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
                 <label className="flex min-h-11 items-center gap-2 pr-1 text-[15px] font-semibold">
-                  <input type="checkbox" checked={set.done} onChange={(e) => change(item, line, i, { done: e.target.checked })} className="size-5 accent-[var(--color-ink)]" />
+                  <input type="checkbox" checked={set.done} onChange={(e) => change(item, line, i, { done: e.target.checked })} className="size-5 accent-brand" />
                   {isCircuit(block) ? 'Tour' : 'Série'} {i + 1}
                 </label>
                 {!setPlan(item, line, i).reps.trim() && set.reps === null ? (

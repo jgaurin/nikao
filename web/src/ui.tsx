@@ -61,8 +61,8 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
 export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="display min-w-0 text-[36px] sm:text-[46px]">{title}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h1 className="display text-[36px] sm:text-[46px]">{title}</h1>
         {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2.5">{actions}</div>}
       </div>
       {subtitle && <p className="text-mute">{subtitle}</p>}
@@ -79,9 +79,9 @@ type Tone = 'neutral' | 'brand' | 'info' | 'ok' | 'warn' | 'danger' | 'dark';
 const TONES: Record<Tone, string> = {
   neutral: 'bg-soft text-ink',
   brand: 'bg-brand-soft text-brand-dark',
-  info: 'bg-warmup-soft text-warmup-dark',
+  info: 'bg-brand-soft text-brand-dark',
   ok: 'bg-ok-soft text-ok',
-  warn: 'bg-rest-soft text-rest-dark',
+  warn: 'bg-warn-soft text-warn-dark',
   danger: 'bg-danger-soft text-danger',
   dark: 'bg-ink text-white',
 };
@@ -148,7 +148,7 @@ export function Field({ label, hint, error, children }: { label: ReactNode; hint
 
 export const Input = ({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) => <input className={field(className, 'min-h-11')} {...rest} />;
 
-export const Textarea = ({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea className={field(className, '', 'py-2.5')} {...rest} />;
+export const Textarea = ({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea className={field(className, 'min-h-[84px]', 'py-2.5 [field-sizing:content]')} {...rest} />;
 
 export const Select = ({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) => (
   <select className={field(className, 'min-h-11', 'pr-8')} {...rest}>

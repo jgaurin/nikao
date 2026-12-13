@@ -27,7 +27,7 @@ export function GiveModal({ source, onClose }: { source: { id: string; title: st
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ['coach'] });
       const first = clients.find((c) => c.id === res[0]?.clientId);
-      toast(res.length === 1 ? `« ${source!.title} » donné à ${first?.firstName}.` : `« ${source!.title} » donné à ${res.length} clients.`);
+      toast(res.length === 1 ? `« ${source!.title} » donné à ${first?.firstName}.` : `« ${source!.title} » donné à ${res.length} clients.`);
       onClose();
       // Un seul client : on ouvre sa copie, pour l'ajuster tout de suite.
       if (res.length === 1) navigate(`/coach/programmes/${res[0].programId}`);
@@ -78,7 +78,7 @@ export function GiveModal({ source, onClose }: { source: { id: string; title: st
         <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
       </Field>
       <Checkbox checked={publish} onChange={(e) => setPublish(e.target.checked)} label="Envoyer la semaine 1 tout de suite" />
-      {replaced > 0 && <p className="rounded-xl bg-rest-soft p-3 text-sm text-rest-dark">{replaced > 1 ? `Leurs programmes en cours passent` : 'Son programme en cours passe'} dans l'historique.</p>}
+      {replaced > 0 && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-dark">{replaced > 1 ? `Leurs programmes en cours passent` : 'Son programme en cours passe'} dans l'historique.</p>}
       {give.isError && <ErrorNote error={give.error} />}
     </Modal>
   );

@@ -19,7 +19,8 @@
   size-adjust: 86%;
 }
 
-/* Direction artistique : encre + terracotta (couleur du logo), titres condensés, couleurs de blocs reprises des fiches du coach. */
+/* Direction artistique : une seule couleur vive (celle de la marque), l'encre, des gris chauds, et trois couleurs de sens
+   (vert, orange, rouge). Le rôle de chacune est écrit dans docs/couleurs.md. */
 @theme {
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
@@ -27,35 +28,29 @@
   --color-ink: #151515;
   --color-ink-2: #2b2b2b;
   --color-paper: #f7f5f1;
+  /* Les cartes de la page publique d'un coach (foncées en ambiance sombre). */
+  --color-card: #ffffff;
   --color-soft: #f2efe9;
   --color-line: #e6e3dd;
   --color-line-2: #d6d2ca;
   --color-mute: #5a5a5a;
 
-  /* Jaune #F2B705 (13/12/2026, son choix, à la place de l'orange #E63C00) ; texte noir dessus, version foncée pour le
-     texte sur fond clair. Même valeur que DEFAULT_COLOR dans shared/brand.ts. */
+  /* Jaune #F2B705 (13/12/2026, son choix, à la place de l'orange #E63C00) ; texte noir dessus ; le texte sur fond
+     clair reste noir (un jaune foncé devient un brun terne). Même valeur que DEFAULT_COLOR dans shared/brand.ts. */
   --color-brand: #f2b705;
   --color-on-brand: #151515;
-  --color-brand-dark: #7d5700;
+  --color-brand-dark: #151515;
   --color-brand-soft: #fdf3d3;
   /* Sur fond noir (traits, icônes, barres d'avancement). */
   --color-brand-light: #f2b705;
   /* Traits et colonnes des graphiques : la couleur si elle se voit sur du blanc, sinon l'encre (la dernière valeur reste en couleur). */
   --color-chart: #151515;
 
-  --color-warmup: #3d6fd6;
-  --color-warmup-dark: #1f4fb0;
-  --color-warmup-soft: #e7eefd;
-  --color-cooldown: #8e24c9;
-  --color-cooldown-dark: #6e1ba0;
-  --color-cooldown-soft: #f3e8fa;
-  /* Repos et points d'attention : orange doux, pour ne jamais se confondre avec le jaune de la marque. */
-  --color-rest: #ffbd8a;
-  --color-rest-soft: #ffeadb;
-  --color-rest-dark: #873a00;
-  --color-drop: #2fb566;
-  --color-drop-soft: #f1faf4;
-
+  /* Attention : quelque chose à faire ou à savoir. Orange doux, jamais confondu avec le jaune de la marque. */
+  --color-warn: #ffbd8a;
+  --color-warn-soft: #ffeadb;
+  --color-warn-dark: #873a00;
+  /* Vert : c'est fait. Rouge : supprimer, erreur, inactif. Aucune autre teinte dans l'app. */
   --color-ok: #12632f;
   --color-ok-soft: #e9f7ee;
   --color-danger: #b3261e;

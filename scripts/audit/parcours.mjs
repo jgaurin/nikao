@@ -389,6 +389,8 @@ try {
   });
 
   await step('La connexion garde la marque du coach', async () => {
+    // Quitter la page d'abord : un envoi en cours partirait sans session (401).
+    await c.send('Page.navigate', { url: 'about:blank' });
     await c.send('Network.clearBrowserCookies');
     await c.go('/connexion', 2000);
     await c.shot('client-connexion-marque');

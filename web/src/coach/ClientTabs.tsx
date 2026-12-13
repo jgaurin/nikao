@@ -151,7 +151,7 @@ function SendFormModal({ open, onClose }: { open: boolean; onClose: () => void }
         <Spinner />
       ) : (
         <>
-          <Field label="Formulaire" hint="Tu peux modifier tes formulaires dans le menu « Formulaires ».">
+          <Field label="Formulaire" hint="Tu peux modifier tes formulaires dans le menu « Formulaires ».">
             <Select value={chosen} onChange={(e) => setTemplateId(e.target.value)}>
               {(templates.data ?? []).map((t) => (
                 <option key={t.id} value={t.id}>
@@ -238,7 +238,7 @@ export function ClientFormAnswers() {
   const onRemove = async () => {
     const pending = form.data?.status === 'pending';
     const ok = await confirm({
-      title: pending ? "Annuler l'envoi ?" : 'Supprimer ces réponses ?',
+      title: pending ? "Annuler l'envoi ?" : 'Supprimer ces réponses ?',
       body: pending ? `${client.firstName} ne verra plus ce formulaire.` : 'Les réponses seront effacées définitivement.',
       confirmLabel: pending ? "Annuler l'envoi" : 'Supprimer',
       danger: true,

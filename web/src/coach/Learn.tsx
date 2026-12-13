@@ -3,10 +3,10 @@ import { ArrowDown, ArrowUp, CircleHelp, Copy, Plus, Trash2, Users, X } from 'lu
 import { useEffect, useState } from 'react';
 import type { ChallengeDto, LessonDto, LessonQuiz } from '../../../shared/api.ts';
 import { addDays, daysBetween, formatDayMonth, todayIso } from '../../../shared/dates.ts';
-import { LESSON_COLORS, LESSON_ICONS } from '../../../shared/lessons.ts';
+import { LESSON_ICONS } from '../../../shared/lessons.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
-import { COLORS, ICONS, LessonIcon } from '../shared/LessonIcon.tsx';
+import { canonColor, COLOR_CHOICES, COLORS, ICONS, LessonIcon } from '../shared/LessonIcon.tsx';
 import { Button, Card, Checkbox, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, Spinner, Textarea, useFeedback } from '../ui.tsx';
 
 /**
@@ -49,7 +49,7 @@ function Lessons() {
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   const remove = async (l: LessonDto) => {
-    if (!(await confirm({ title: `Supprimer « ${l.title} » ?`, body: 'Tes clients ne la verront plus.', confirmLabel: 'Supprimer', danger: true }))) return;
+    if (!(await confirm({ title: `Supprimer « ${l.title} » ?`, body: 'Tes clients ne la verront plus.', confirmLabel: 'Supprimer', danger: true }))) return;
     await api(`/coach/lessons/${l.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
     void refresh();
   };
@@ -190,8 +190,8 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
       <div className="flex flex-wrap items-end gap-4">
         <Field label="Couleur">
           <div role="group" aria-label="Couleur" className="flex gap-1.5">
-            {LESSON_COLORS.map((c) => (
-              <button key={c} type="button" aria-pressed={color === c} aria-label={c} onClick={() => setColor(c)} className={cx('size-11 rounded-full lg:size-9', COLORS[c], color === c && 'ring-2 ring-ink ring-offset-2')} />
+            {COLOR_CHOICES.map((c) => (
+              <button key={c} type="button" aria-pressed={canonColor(color) === c} aria-label={{ brand: 'Vive', warmup: 'Pâle', ink: 'Noire' }[c]} onClick={() => setColor(c)} className={cx('size-11 rounded-full lg:size-9', COLORS[c], canonColor(color) === c && 'ring-2 ring-ink ring-offset-2')} />
             ))}
           </div>
         </Field>
@@ -223,7 +223,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
       {quiz && (
         <div className="flex flex-col gap-2.5 rounded-xl bg-soft p-3.5">
           <Field label="Question">
-            <Input value={quiz.question} maxLength={200} onChange={(e) => setQuiz({ ...quiz, question: e.target.value })} placeholder="Ex. Tempo 2-0-1-0 : tu fais une pause en bas ?" />
+            <Input value={quiz.question} maxLength={200} onChange={(e) => setQuiz({ ...quiz, question: e.target.value })} placeholder="Ex. Tempo 2-0-1-0 : tu fais une pause en bas ?" />
           </Field>
           <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
             <CircleHelp className="size-4" aria-hidden="true" />
@@ -285,7 +285,7 @@ function Challenges() {
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   const remove = async (c: ChallengeDto) => {
-    if (!(await confirm({ title: `Supprimer « ${c.title} » ?`, body: 'Les jours cochés par tes clients seront effacés.', confirmLabel: 'Supprimer', danger: true }))) return;
+    if (!(await confirm({ title: `Supprimer « ${c.title} » ?`, body: 'Les jours cochés par tes clients seront effacés.', confirmLabel: 'Supprimer', danger: true }))) return;
     await api(`/coach/challenges/${c.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
     void refresh();
   };
@@ -389,7 +389,7 @@ function ChallengeModal({ challenge, onClose, onSaved }: { challenge: ChallengeD
         </Field>
       </div>
       <Field label="Explication (facultatif)">
-        <Textarea rows={3} value={description} maxLength={400} onChange={(e) => setDescription(e.target.value)} placeholder="Ex. Pas de soda, pas de bonbons, pas de dessert sucré. Les fruits sont permis !" />
+        <Textarea rows={3} value={description} maxLength={400} onChange={(e) => setDescription(e.target.value)} placeholder="Ex. Pas de soda, pas de bonbons, pas de dessert sucré. Les fruits sont permis !" />
       </Field>
       {error !== null && <ErrorNote error={error} />}
     </Modal>

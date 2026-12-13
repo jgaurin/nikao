@@ -49,7 +49,7 @@ export function CoachLayout() {
           <BrandLogo name={state.appName} onDark />
           <nav aria-label="Réglages" className="flex gap-1">
             {SETTINGS.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} aria-label={label} title={label} className={({ isActive }) => cx('flex size-11 items-center justify-center rounded-xl', isActive ? 'bg-white/15 text-white' : 'text-white/80')}>
+              <NavLink key={to} to={to} aria-label={label} title={label} className={({ isActive }) => cx('flex size-11 items-center justify-center rounded-xl', isActive ? 'bg-brand text-on-brand' : 'text-white/80')}>
                 <Icon className="size-[22px]" aria-hidden="true" />
               </NavLink>
             ))}
@@ -62,16 +62,16 @@ export function CoachLayout() {
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) => cx('relative flex min-h-11 items-center gap-3 rounded-[10px] px-[13px] text-sm font-medium transition-colors', isActive ? 'bg-ink-2 font-semibold text-white' : 'text-white/80 hover:bg-white/10 hover:text-white')}
+              className={({ isActive }) => cx('relative flex min-h-11 items-center gap-3 rounded-[10px] px-[13px] text-sm font-medium transition-colors', isActive ? 'bg-brand font-bold text-on-brand' : 'text-white/80 hover:bg-white/10 hover:text-white')}
             >
               {({ isActive }) => (
                 <>
-                  <Icon className={cx('size-[18px] shrink-0', isActive && 'text-brand-light')} aria-hidden="true" />
+                  <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                   <span style={{ transitionDelay: `${60 + i * 30}ms` }} className="-translate-x-2 whitespace-nowrap opacity-0 transition duration-200 group-hover/nav:translate-x-0 group-hover/nav:opacity-100">
                     {label}
                   </span>
                   {to === '/coach' && todo > 0 && (
-                    <span className="absolute left-[26px] top-0.5 rounded-full bg-brand px-1.5 text-xs font-bold text-on-brand transition-all duration-300 group-hover/nav:left-[calc(100%-34px)] group-hover/nav:top-3" aria-label={`${todo} à traiter`}>
+                    <span className={cx('absolute left-[26px] top-0.5 rounded-full px-1.5 text-xs font-bold ring-2 ring-ink transition-all duration-300 group-hover/nav:left-[calc(100%-34px)] group-hover/nav:top-3', isActive ? 'bg-ink text-white' : 'bg-brand text-on-brand')} aria-label={`${todo} à traiter`}>
                       {todo}
                     </span>
                   )}
@@ -86,13 +86,19 @@ export function CoachLayout() {
       <nav aria-label="Menu du coach" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white lg:hidden">
         <div className="mx-auto grid max-w-xl grid-cols-5 px-1 pt-1.5 pb-safe">
           {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-bold text-brand-dark' : 'font-semibold text-mute')}>
-              <Icon className="size-[22px]" aria-hidden="true" />
-              {label}
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-extrabold text-ink' : 'font-semibold text-mute')}>
+              {({ isActive }) => (
+                <>
+                  <span className={cx('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-brand text-on-brand')}>
+                    <Icon className="size-[21px]" aria-hidden="true" />
+                  </span>
+                  {label}
               {to === '/coach' && todo > 0 && (
-                <span className="absolute right-[18%] top-0.5 rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand" aria-label={`${todo} à traiter`}>
+                <span className="absolute right-[14%] top-0 rounded-full bg-ink px-1.5 text-[11px] font-bold text-white ring-2 ring-white" aria-label={`${todo} à traiter`}>
                   {todo}
                 </span>
+              )}
+                </>
               )}
             </NavLink>
           ))}

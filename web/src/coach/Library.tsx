@@ -28,9 +28,9 @@ export function Templates() {
     },
     onError: (err) => toast(errorMessage(err), 'error'),
   });
-  const duplicate = (t: ProgramSummary) => run.mutate(async () => (await api(`/coach/programs/${t.id}/template`, { body: { title: `${t.title} (copie)` } }), `« ${t.title} (copie) » créé.`));
+  const duplicate = (t: ProgramSummary) => run.mutate(async () => (await api(`/coach/programs/${t.id}/template`, { body: { title: `${t.title} (copie)` } }), `« ${t.title} (copie) » créé.`));
   const remove = async (t: ProgramSummary) => {
-    const ok = await confirm({ title: `Supprimer « ${t.title} » ?`, body: 'Les programmes déjà créés à partir de ce modèle ne changent pas.', confirmLabel: 'Supprimer', danger: true });
+    const ok = await confirm({ title: `Supprimer « ${t.title} » ?`, body: 'Les programmes déjà créés à partir de ce modèle ne changent pas.', confirmLabel: 'Supprimer', danger: true });
     if (ok) run.mutate(async () => (await api(`/coach/programs/${t.id}`, { method: 'DELETE' }), 'Modèle supprimé.'));
   };
   return (
@@ -40,7 +40,9 @@ export function Templates() {
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden="true" />
-            Nouveau modèle
+            <span>
+              Nouveau<span className="max-sm:sr-only"> modèle</span>
+            </span>
           </Button>
         }
       />
@@ -50,7 +52,7 @@ export function Templates() {
         <ErrorNote error={templates.error} retry={() => templates.refetch()} />
       ) : templates.data.length === 0 ? (
         <EmptyState icon={<Layers className="size-5" aria-hidden="true" />} title="Aucun modèle">
-          Écris un programme une fois, donne-le à tous tes clients. Tu peux aussi partir du programme d'un client : ouvre-le, puis « Modèle ».
+          Écris un programme une fois, donne-le à tous tes clients. Tu peux aussi partir du programme d'un client : ouvre-le, puis « Modèle ».
         </EmptyState>
       ) : (
         <Card className="divide-y divide-line overflow-hidden">
@@ -62,14 +64,14 @@ export function Templates() {
                   {t.weeksCount} semaine{t.weeksCount > 1 ? 's' : ''} · {t.workoutsCount} séance{t.workoutsCount > 1 ? 's' : ''} préparée{t.workoutsCount > 1 ? 's' : ''} · modifié {formatInstant(t.updatedAt)}
                 </span>
               </Link>
-              <Button variant="dark" onClick={() => setGiving(t)} disabled={t.workoutsCount === 0} title="Donner à un client" aria-label={`Donner ${t.title} à un client`} className="shrink-0 max-sm:w-11 max-sm:px-0">
+              <Button onClick={() => setGiving(t)} disabled={t.workoutsCount === 0} title="Donner à un client" aria-label={`Donner ${t.title} à un client`} className="shrink-0 max-sm:w-11 max-sm:px-0">
                 <UserPlus className="size-4" aria-hidden="true" />
                 <span className="max-sm:sr-only">Donner</span>
               </Button>
               <Button onClick={() => duplicate(t)} busy={run.isPending} aria-label={`Dupliquer ${t.title}`} title="Dupliquer" className="w-11 shrink-0 px-0">
                 <Copy className="size-4" aria-hidden="true" />
               </Button>
-              <Button variant="danger" onClick={() => void remove(t)} className="w-11 shrink-0 px-0" aria-label={`Supprimer ${t.title}`} title="Supprimer">
+              <Button onClick={() => void remove(t)} className="w-11 shrink-0 px-0 hover:text-danger" aria-label={`Supprimer ${t.title}`} title="Supprimer">
                 <Trash2 className="size-4" aria-hidden="true" />
               </Button>
             </div>
@@ -199,7 +201,12 @@ export function Exercises() {
         actions={
           <Button variant="primary" onClick={() => openModal(null)}>
             <Plus className="size-4" aria-hidden="true" />
-            Nouvel exercice
+            <span>
+              <span className="sm:hidden" aria-hidden="true">
+                Nouveau
+              </span>
+              <span className="max-sm:sr-only">Nouvel exercice</span>
+            </span>
           </Button>
         }
       />
@@ -313,7 +320,7 @@ export function CoachSettings() {
             <Input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} />
           </Field>
           {saveProfile.isError && <ErrorNote error={saveProfile.error} />}
-          <Button variant="dark" className="self-start" busy={saveProfile.isPending} disabled={!profile.firstName.trim() || !profile.email.trim()} onClick={() => saveProfile.mutate()}>
+          <Button variant="primary" className="self-start" busy={saveProfile.isPending} disabled={!profile.firstName.trim() || !profile.email.trim()} onClick={() => saveProfile.mutate()}>
             Enregistrer
           </Button>
         </Card>
@@ -327,7 +334,7 @@ export function CoachSettings() {
             <Input type="password" autoComplete="new-password" value={passwords.next} onChange={(e) => setPasswords({ ...passwords, next: e.target.value })} />
           </Field>
           {savePassword.isError && <ErrorNote error={savePassword.error} />}
-          <Button variant="dark" className="self-start" busy={savePassword.isPending} disabled={!passwords.current || passwords.next.length < 8} onClick={() => savePassword.mutate()}>
+          <Button className="self-start" busy={savePassword.isPending} disabled={!passwords.current || passwords.next.length < 8} onClick={() => savePassword.mutate()}>
             Changer le mot de passe
           </Button>
         </Card>
