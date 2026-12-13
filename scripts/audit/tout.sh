@@ -10,3 +10,4 @@ echo "— écrans client, marque bleu nuit"; MARQUE="#1f2937,elegant,gris" node 
 echo "— parcours"; node scripts/audit/parcours.mjs "$out/parcours" | grep -v "^✓"
 echo "— premier jour"; node scripts/audit/premier-jour.mjs "$out/jour" | grep -v "^✓"
 echo "— hors réseau"; node scripts/audit/hors-ligne.mjs "$out/hors-ligne" | grep -v "^✓"
+echo "— noms longs"; node scripts/audit/noms-longs.mjs "$out/noms" | grep -v "^✓"

@@ -96,7 +96,7 @@ export function BankModal({ open, query: initial, onClose, onPick }: { open: boo
                 className="flex w-full flex-col gap-1 rounded-xl border border-line p-1.5 text-left hover:border-ink"
               >
                 <img src={bankImages(e.id, 1)[0]} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-soft object-cover" />
-                <span className="line-clamp-2 px-0.5 text-[13px] font-semibold leading-tight">{e.f || e.n}</span>
+                <span data-extrait className="line-clamp-3 break-words px-0.5 text-[13px] font-semibold leading-tight">{e.f || e.n}</span>
                 <span className="truncate px-0.5 text-xs text-mute">{[e.m, e.e].filter(Boolean).join(' · ')}</span>
               </button>
             </li>

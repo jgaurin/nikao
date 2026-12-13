@@ -38,7 +38,7 @@ import { api } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
 import { ExerciseImages, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
 import { TAG_ICON, TAG_STYLE } from '../shared/SetTag.tsx';
-import { ActionMenu, Button, ErrorNote, Field, Input, Modal, useFeedback } from '../ui.tsx';
+import { ActionMenu, Button, ErrorNote, Field, GrowField, Input, Modal, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
 
 /**
@@ -273,7 +273,7 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
               <Check className="size-4" strokeWidth={3} aria-hidden="true" />
             </span>
           )}
-          <span className="line-clamp-2 px-2.5 pt-2 text-[14px] font-semibold leading-tight">{name}</span>
+          <span data-extrait className="line-clamp-3 break-words px-2.5 pt-2 text-[14px] font-semibold leading-tight">{name}</span>
           <span className="truncate px-2.5 pb-2 text-xs text-mute">{detail}</span>
         </button>
       </li>
@@ -567,10 +567,10 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
         {thumb(main)}
         <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
           <span className="min-w-0 sm:w-56 sm:shrink-0">
-            <strong className="block truncate text-[16px]">{main.name || <span className="font-normal text-mute">Exercice sans nom</span>}</strong>
+            <strong className="block break-words text-[16px] leading-snug">{main.name || <span className="font-normal text-mute">Exercice sans nom</span>}</strong>
             {lines.length > 1 && (
-              <span className="flex items-center gap-1 truncate text-[12px] font-semibold text-warmup-dark">
-                <Link2 className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="flex items-start gap-1 text-[12px] font-semibold text-warmup-dark">
+                <Link2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 {lines.slice(1).map((l) => l.name || '…').join(' + ')}
               </span>
             )}
@@ -652,25 +652,18 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
         </span>
         {thumb(main)}
         <div className="flex min-w-0 flex-1 flex-col">
-        <input
+        <GrowField
+          label="Nom de l'exercice"
           value={main.name}
-          onChange={(e) => {
-            const match = library.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase());
-            update((it) => void Object.assign(it.lines[0], { name: e.target.value, exerciseId: match?.id ?? null }));
+          onValue={(name) => {
+            const match = library.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+            update((it) => void Object.assign(it.lines[0], { name, exerciseId: match?.id ?? null }));
           }}
-          aria-label="Nom de l'exercice"
           placeholder="Nom de l'exercice"
           maxLength={120}
-          className="h-11 min-w-0 rounded-lg border border-transparent bg-transparent px-1.5 text-[17px] lg:h-8 font-bold hover:border-line-2 focus:border-ink focus:outline-none"
+          className="text-[17px] font-bold"
         />
-          <input
-            value={item.note}
-            onChange={(e) => update((it) => void (it.note = e.target.value))}
-            aria-label="Consigne pour le client"
-            placeholder="Consigne : coudes serrés, amplitude complète…"
-            maxLength={400}
-            className="h-11 min-w-0 rounded-lg border border-transparent bg-transparent px-1.5 text-[14px] text-ink-2 placeholder:text-mute lg:h-8 hover:border-line-2 focus:border-ink focus:outline-none"
-          />
+          <GrowField label="Consigne pour le client" value={item.note} onValue={(note) => update((it) => void (it.note = note))} placeholder="Consigne : coudes serrés, amplitude complète…" maxLength={400} className="text-[14px] text-ink-2 placeholder:text-mute" />
         </div>
         <div className="flex shrink-0 items-center justify-end max-sm:w-full max-sm:border-b max-sm:border-line max-sm:pb-1">
           <IconBtn label="Monter" onClick={() => move(-1)} className={cx('sm:hidden', first && 'pointer-events-none opacity-25')}>

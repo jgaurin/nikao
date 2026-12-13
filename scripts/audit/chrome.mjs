@@ -229,10 +229,10 @@ export function measure(minTarget) {
     const s = getComputedStyle(e);
     if (e.scrollWidth > e.clientWidth + 1 && s.overflowX !== 'visible' && s.overflowX !== 'auto' && s.display !== 'inline') out.push(`coupé : ${name(e)}`);
   }
-  // Un texte coupé par « … » reste acceptable s'il n'en manque qu'un bout (plus du tiers caché : illisible).
-  for (const e of document.querySelectorAll('.truncate')) {
+  // Un texte coupé par « … » n'est accepté que pour un extrait assumé (data-extrait) : message, vignette.
+  for (const e of document.querySelectorAll('.truncate, [class*=line-clamp-]')) {
     if (!visible(e) || e.closest('[data-apercu]')) continue;
-    if (e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2 && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
+    if (e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 4) && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
   }
   // « 1 séries » : un compteur au singulier garde parfois son « s ».
   const spoken = document.body.innerText.match(/(?<![\d,./×–-]\s?)\b[01] (séries|séances|semaines|exercices|questions|étapes|leçons|jours|messages|clients|défis|réponses|tours)\b/g);

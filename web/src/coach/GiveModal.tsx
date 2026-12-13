@@ -63,7 +63,7 @@ export function GiveModal({ source, onClose }: { source: { id: string; title: st
               <button key={c.id} type="button" aria-pressed={on} onClick={() => toggle(c.id)} className={cx('flex min-h-14 items-center gap-3 rounded-xl px-3 text-left', on ? 'ring-2 ring-ink' : 'ring-1 ring-line hover:bg-soft')}>
                 <Avatar text={initials(c)} size="sm" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{fullName(c)}</span>
+                  <span className="break-words leading-snug font-semibold">{fullName(c)}</span>
                   <span className="truncate text-[13px] text-mute">{c.id === source.clientId ? 'Ce programme est le sien' : (c.program?.title ?? 'Sans programme')}</span>
                 </span>
                 <span aria-hidden="true" className={cx('flex size-6 shrink-0 items-center justify-center rounded-full', on ? 'bg-ink text-white' : 'ring-1 ring-line-2')}>

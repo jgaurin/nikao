@@ -54,3 +54,7 @@ Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node sc
 ## Ce qui ne peut pas être vérifié d'ici
 
 Un vrai téléphone (installation, vibrations, bips), Safari / iPhone, et l'abonnement payant (à décider avec Lucas).
+
+**Ajouté le 13/12** : le coach écrit ce qu'il veut. Un nom (programme, séance, exercice, client) ou une consigne, même très
+long, se lit en entier partout ; seuls les extraits de messages et les vignettes peuvent finir par « … »
+(`scripts/audit/noms-longs.mjs`). Une étape d'audit qui se fige s'arrête et le dit.

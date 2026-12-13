@@ -85,7 +85,7 @@ export function Forms() {
               return (
                 <div key={f.id} className="flex items-center gap-2 pr-3 transition hover:bg-soft sm:pr-4">
                   <Link to={`/coach/formulaires/${f.id}`} className="flex min-w-0 flex-1 flex-col gap-1 py-4 pl-4 sm:pl-5">
-                    <span className="truncate text-[17px] font-semibold">{f.name}</span>
+                    <span className="break-words leading-snug text-[17px] font-semibold">{f.name}</span>
                     <span className="text-sm text-mute">
                       {plural(questionCount(f.schema), 'question', 'questions')}{auto ? ` · ${auto.toLowerCase()}` : ''}
                     </span>
@@ -387,7 +387,7 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
               <li key={r.id}>
                 <Link to={`/coach/clients/${r.clientId}/formulaires/${r.id}`} className="flex items-center gap-3 py-3 hover:text-brand-dark">
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{r.clientName}</span>
+                    <span className="break-words leading-snug font-semibold">{r.clientName}</span>
                     <span className="text-sm text-mute">{r.submittedAt ? `a répondu ${formatInstant(r.submittedAt)}` : `envoyé ${formatInstant(r.createdAt)}`}</span>
                   </span>
                   {r.status === 'submitted' ? <Badge tone={r.coachSeen ? 'ok' : 'info'}>{r.coachSeen ? 'Lu' : 'À lire'}</Badge> : <Badge>En attente</Badge>}

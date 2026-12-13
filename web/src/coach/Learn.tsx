@@ -75,7 +75,7 @@ function Lessons() {
           <div key={l.id} className="flex flex-wrap items-center gap-x-3 px-3.5 py-3 max-sm:pb-1">
             <LessonIcon icon={l.icon} color={l.color} />
             <button type="button" onClick={() => setEditing(l)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
-              <strong className="truncate">{l.title}</strong>
+              <strong className="break-words leading-snug">{l.title}</strong>
               <span className="text-[13px] text-mute">
                 {l.steps.length} étape{l.steps.length > 1 ? 's' : ''} · {l.minutes} min{l.quiz ? ' · une question' : ''}
               </span>
@@ -305,7 +305,7 @@ function Challenges() {
           <div key={c.id} className="flex items-center gap-3 px-3.5 py-3">
             <LessonIcon icon={c.icon} color={c.endsOn < today ? 'ink' : 'warmup'} />
             <button type="button" onClick={() => setEditing(c)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
-              <strong className="truncate">{c.title}</strong>
+              <strong className="break-words leading-snug">{c.title}</strong>
               <span className="text-[13px] text-mute">
                 Du {formatDayMonth(c.startsOn)} au {formatDayMonth(c.endsOn)}
                 {c.endsOn < today ? ' · terminé' : c.startsOn > today ? ' · à venir' : ' · en cours'}

@@ -649,7 +649,7 @@ export function WorkoutRun() {
           <X className="size-5" aria-hidden="true" />
         </button>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="display truncate text-[24px]">{sessionName(workout)}</span>
+          <span className={cx('display break-words', sessionName(workout).length > 20 ? 'text-[17px]' : 'text-[24px]')}>{sessionName(workout)}</span>
         </div>
         {elapsed !== null && elapsed < 6 * 3600 && <span className="display text-xl tabular-nums text-white">{formatClock(elapsed)}</span>}
       </header>

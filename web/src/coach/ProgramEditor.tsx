@@ -7,7 +7,7 @@ import { formatDayMonth, todayIso, weekDates, weekPositionAt } from '../../../sh
 import { FORMAT_LABELS, blockTitle, cloneBlock, countItems, emptyContent, filledBlocks, insertBlock, isFilledItem, type WorkoutBlock, type WorkoutContent } from '../../../shared/workout.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
-import { Badge, Button, Checkbox, ErrorNote, Field, Input, Modal, Select, Spinner, useFeedback } from '../ui.tsx';
+import { Badge, Button, Checkbox, ErrorNote, Field, GrowField, Input, Modal, Select, Spinner, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
 import { GiveModal } from './GiveModal.tsx';
 import { WorkoutGrid } from './WorkoutGrid.tsx';
@@ -617,17 +617,9 @@ export function ProgramEditor() {
           </Link>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="truncate px-0 text-[13px] text-mute">{program.clientName ?? 'Modèle'}</span>
-            <label className="min-w-0">
-              <span className="sr-only">Nom du programme</span>
-              <input
-                value={title ?? program.title}
-                onChange={(e) => setTitle(e.target.value)}
-                onBlur={saveTitle}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                maxLength={120}
-                className="display -ml-1 h-11 w-full rounded-md border border-transparent bg-transparent px-1 text-[22px] lg:h-8 hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none"
-              />
-            </label>
+            <div className="-ml-1.5">
+              <GrowField label="Nom du programme" value={title ?? program.title} onValue={setTitle} onDone={saveTitle} maxLength={120} className="display text-[22px]" />
+            </div>
           </div>
         </div>
         {/* Dupliquer tout le programme : pour d'autres clients, ou comme modèle. */}
@@ -728,14 +720,9 @@ export function ProgramEditor() {
                   <div key={w.id} role="tab" aria-selected className="flex min-w-0 items-center gap-2.5 rounded-xl bg-soft px-2.5 py-1.5 ring-1 ring-line-2">
                     {circle}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <input
-                        value={draft?.title ?? workout.title}
-                        onChange={(e) => edit(workout, { title: e.target.value })}
-                        placeholder={`Séance ${w.position}`}
-                        aria-label="Nom de la séance"
-                        maxLength={80}
-                        className="-mx-1 h-11 w-full rounded-md border border-transparent bg-transparent px-1 text-[15px] font-semibold lg:h-8 lg:text-[14px] placeholder:text-ink hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none focus:placeholder:text-mute"
-                      />
+                      <span className="-mx-1.5">
+                        <GrowField label="Nom de la séance" value={draft?.title ?? workout.title} onValue={(title) => edit(workout, { title })} placeholder={`Séance ${w.position}`} maxLength={80} className="text-[15px] font-semibold placeholder:text-ink focus:placeholder:text-mute lg:text-[14px]" />
+                      </span>
                       <span className="truncate text-[12px] text-mute max-lg:hidden">{status}</span>
                     </span>
                     {filled(workout) && (
@@ -755,7 +742,7 @@ export function ProgramEditor() {
                 <button key={w.id} type="button" role="tab" aria-selected={false} onClick={() => setSlot(w.position)} className="flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-paper max-lg:hidden">
                   {circle}
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-[14px] font-semibold">{sessionName(w)}</span>
+                    <span className="break-words text-[14px] font-semibold leading-snug">{sessionName(w)}</span>
                     <span className="truncate text-[12px] text-mute">{status}</span>
                   </span>
                 </button>

@@ -295,3 +295,5 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
   la séance). Les bilans hebdomadaires sautés ne s'empilent pas. Tout nouveau message doit suivre cette règle.
   Côté coach, pareil pour « À traiter » (`POST /coach/inbox/seen`, « Tout est vu », « Annuler »).
 - **Suppressions dans une séance** (exercice, série, colonne, bloc) : pas de question, un « Annuler » dans le message du bas.
+- **Noms longs** : jamais de `truncate` sur un nom écrit par le coach (il passe à la ligne) ; côté coach, `GrowField` (ui.tsx)
+  est le champ qui grandit avec le texte. Un extrait voulu porte `data-extrait`.

@@ -232,6 +232,36 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
 
 /* ───────── Messages brefs et confirmations ───────── */
 
+/**
+ * Un champ d'une ligne qui grandit avec le texte : un nom ou une consigne longue reste lisible en entier.
+ * Le double invisible donne la hauteur (marche dans tous les navigateurs, sans calcul). Entrée valide.
+ */
+export function GrowField({ value, onValue, onDone, label, placeholder, maxLength, className }: { value: string; onValue: (v: string) => void; onDone?: () => void; label: string; placeholder?: string; maxLength: number; className?: string }) {
+  const box = cx('col-start-1 row-start-1 min-h-11 w-full min-w-0 whitespace-pre-wrap break-words rounded-lg border border-transparent bg-transparent px-1.5 py-2.5 leading-snug lg:min-h-8 lg:py-1', className);
+  return (
+    <span className="grid min-w-0">
+      <span aria-hidden="true" className={cx(box, 'invisible')}>
+        {value || placeholder}{' '}
+      </span>
+      <textarea
+        rows={1}
+        value={value}
+        onChange={(e) => onValue(e.target.value.replace(/\s*\n\s*/g, ' '))}
+        onBlur={onDone}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          e.currentTarget.blur();
+        }}
+        aria-label={label}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        className={cx(box, 'resize-none overflow-hidden hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none')}
+      />
+    </span>
+  );
+}
+
 type ToastAction = { label: string; onClick: () => void };
 type Toast = { id: number; message: string; tone: 'ok' | 'error'; action?: ToastAction };
 type ConfirmOptions = { title: string; body?: ReactNode; confirmLabel?: string; danger?: boolean };

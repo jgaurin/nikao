@@ -196,7 +196,7 @@ export function ClientForms() {
           {forms.data.map((f) => (
             <Link key={f.id} to={f.id} className="flex items-center gap-3 px-4 py-3 transition hover:bg-soft sm:px-5">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-semibold">{f.name}</span>
+                <span className="break-words leading-snug font-semibold">{f.name}</span>
                 <span className="text-[13px] text-mute">{f.submittedAt ? `Répondu ${formatInstant(f.submittedAt)}` : `Envoyé ${formatInstant(f.createdAt)}`}</span>
               </span>
               {f.status === 'submitted' ? <Badge tone={f.coachSeen ? 'ok' : 'info'}>{f.coachSeen ? 'Reçu' : 'À lire'}</Badge> : <Badge>{f.started ? 'En cours' : 'En attente'}</Badge>}

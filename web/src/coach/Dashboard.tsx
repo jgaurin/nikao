@@ -201,7 +201,7 @@ function Inbox({ items }: { items: InboxItem[] }) {
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{item.clientName}</span>
+                  <span className="break-words leading-snug font-semibold">{item.clientName}</span>
                   <span data-extrait className="truncate text-[13px] text-mute">
                     <span className="text-ink-2">{item.title}</span> · {item.detail}
                   </span>
@@ -233,7 +233,7 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
       <span className="flex min-w-0 items-center gap-3">
         <Avatar text={initials(client)} size="sm" />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-semibold">{fullName(client)}</span>
+          <span className="break-words leading-snug font-semibold">{fullName(client)}</span>
           <span className="truncate text-[13px] text-mute">{client.goal || 'Objectif à définir'}</span>
         </span>
       </span>
@@ -241,7 +241,7 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
       <span className="col-span-2 flex min-w-0 flex-col md:col-span-1">
         {client.program ? (
           <>
-            <span className="truncate font-semibold">{client.program.title}</span>
+            <span className="break-words leading-snug font-semibold">{client.program.title}</span>
             <span className="text-[13px] text-mute">
               Semaine {client.program.weekPosition} sur {client.program.weeksCount}
             </span>

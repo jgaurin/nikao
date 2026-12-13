@@ -99,8 +99,8 @@ export function ScreenHeader({ title, subtitle, back, action }: { title: string;
         </Link>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {subtitle && <span className="truncate text-[13px] text-mute">{subtitle}</span>}
-        <h1 className="display line-clamp-2 break-words text-[30px]">{title}</h1>
+        {subtitle && <span className="break-words text-[13px] text-mute">{subtitle}</span>}
+        <h1 className="display break-words text-[30px]">{title}</h1>
       </div>
       {action}
     </header>
@@ -238,7 +238,7 @@ function TodayCard({ session, home, onMove, children }: { session: PlannedSessio
             {shown.map(({ item, line, block }) => (
               <div key={line.id} className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 text-center">
                 <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-[76px]" />
-                <span className="line-clamp-2 text-[13px] font-bold leading-tight">{line.name}</span>
+                <span data-extrait className="line-clamp-3 break-words text-[13px] font-bold leading-tight">{line.name}</span>
                 <span className="line-clamp-1 text-[12px] text-mute">{shortPlan(item, line, block)}</span>
               </div>
             ))}
@@ -370,7 +370,7 @@ export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['
     <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
       <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/80">
         {record.isNew ? <Sparkles className="size-4 shrink-0 text-brand-light" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-brand-light" aria-hidden="true" />}
-        <span className="line-clamp-2 break-words">{record.name}</span>
+        <span className="break-words">{record.name}</span>
         {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[12px] font-extrabold text-on-brand">Nouveau</span>}
       </span>
       <span className="display text-[36px]">
@@ -489,7 +489,7 @@ export function Home() {
       <header className="flex items-center justify-between gap-3 px-5 pb-3.5 pt-5">
         <div className="flex min-w-0 flex-col gap-2">
           <CoachMark brand={brand} />
-          <h1 className="display line-clamp-2 break-words text-[32px]">Salut {user.firstName}</h1>
+          <h1 className="display break-words text-[32px]">Salut {user.firstName}</h1>
         </div>
         <Link to="/profil" aria-label="Mon profil" className="self-start">
           <Avatar text={initials(user)} />

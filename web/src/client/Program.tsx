@@ -80,7 +80,7 @@ export function ProgramPage() {
       <header className="flex flex-col gap-3 bg-ink px-4 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="display line-clamp-2 break-words text-[34px]">{program.title}</h1>
+            <h1 className={cx('display break-words', program.title.length > 28 ? 'text-[24px]' : 'text-[34px]')}>{program.title}</h1>
           </div>
           <Link to="/planning" aria-label="Mon planning" title="Mon planning" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
             <CalendarCog className="size-5" aria-hidden="true" />
@@ -377,7 +377,7 @@ export function ProgramSession({ workout, home }: { workout: MyWorkout; home: My
                         <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-12" />
                         <button type="button" disabled={!expandable} aria-expanded={expandable ? isOpen : undefined} onClick={() => setOpen(isOpen ? null : line.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 text-left">
                           <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="line-clamp-2 text-[16px] font-bold leading-tight">
+                            <span className="break-words text-[16px] font-bold leading-tight">
                               {item.lines.length > 1 && <span className="mr-1 text-warmup-dark">{li === 0 ? 'Biset ·' : '+'}</span>}
                               {line.name}
                             </span>
