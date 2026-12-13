@@ -177,8 +177,11 @@ try {
 
   /* ── La marque ── */
   await step('Régler sa marque : logo, couleur, style, aperçu', async () => {
+    // Départ du style d'origine : un audit interrompu peut laisser une marque. Le logo n'a pas la couleur de l'app.
+    await c.api('DELETE', '/coach/brand/logo');
+    await c.api('PUT', '/coach/brand', {});
     const logo = path.join(out, 'logo-test.svg');
-    writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#fff"/><circle cx="110" cy="150" r="70" fill="#f2b705"/><text x="200" y="180" font-family="Arial" font-weight="900" font-size="78" fill="#1b2a4a">MARTINS</text></svg>');
+    writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="600" height="300" fill="#fff"/><circle cx="110" cy="150" r="70" fill="#c81e3a"/><text x="200" y="180" font-family="Arial" font-weight="900" font-size="78" fill="#1b2a4a">MARTINS</text></svg>');
     await c.go('/coach/marque', 2200);
     const doc = (await c.send('DOM.getDocument')).result.root.nodeId;
     const node = (await c.send('DOM.querySelector', { nodeId: doc, selector: 'input[type=file]' })).result.nodeId;
@@ -192,7 +195,7 @@ try {
     await sleep(1200);
     const brand = (await c.api('GET', '/coach/brand')).body;
     cleanup.push(async () => (await c.api('DELETE', '/coach/brand/logo'), await c.api('PUT', '/coach/brand', {})));
-    check('Régler sa marque : logo, couleur, style, aperçu', !!brand.logoUrl && brand.titles === 'moderne' && brand.background === 'blanc' && brand.name === 'Martins Coaching', `couleur tirée du logo : ${brand.color}`);
+    check('Régler sa marque : logo, couleur, style, aperçu', !!brand.logoUrl && brand.titles === 'moderne' && brand.background === 'blanc' && brand.name === 'Martins Coaching' && /^#(b|c|d)/.test(brand.color ?? ''), `couleur tirée du logo : ${brand.color}`);
     globalThis.brand = brand;
   });
 
