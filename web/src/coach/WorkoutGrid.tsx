@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, ChevronUp, Copy, Dumbbell, Flag, GripVertical, Hourglass, Link2, MessageSquareText, Pencil, Play, Plus, Repeat, Search, Timer, Trash2, Weight, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronUp, Copy, Flag, GripVertical, Hourglass, Link2, MessageSquareText, Pencil, Play, Plus, Repeat, Search, Timer, Trash2, Weight, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ExerciseDto } from '../../../shared/api.ts';
@@ -36,7 +36,7 @@ import {
 } from '../../../shared/workout.ts';
 import { api } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
-import { ExerciseImages, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
+import { ExerciseImages, Photo, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
 import { TAG_ICON, TAG_STYLE } from '../shared/SetTag.tsx';
 import { ActionMenu, Button, ErrorNote, Field, GrowField, Input, Modal, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
@@ -516,7 +516,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
     const images = exerciseImages(ex);
     return (
       <button type="button" onClick={(e) => (e.stopPropagation(), openMedia(line))} aria-label={`Vidéo et image : ${line.name || 'exercice'}`} title="Vidéo et image" className={cx('group relative shrink-0 overflow-hidden rounded-[10px] bg-soft', size)}>
-        {images.length ? <img src={images[0]} alt="" className="size-full object-cover" /> : <Dumbbell className="m-auto size-5 text-mute/60" aria-hidden="true" />}
+        <Photo src={images[0]} />
         {ex?.videoUrl && (
           <span className="absolute inset-0 flex items-center justify-center bg-black/25">
             <Play className="size-4 fill-white text-white" aria-hidden="true" />

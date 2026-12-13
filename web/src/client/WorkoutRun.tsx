@@ -1,5 +1,6 @@
-import { Check, ChevronLeft, ChevronRight, Dumbbell, Info, Link2, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Info, Link2, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { Photo } from '../shared/Media.tsx';
 import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
 import { RPE_HINTS, doneSets, emptySet, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
@@ -1011,7 +1012,7 @@ function StepsHeader({ steps, current, data, onGo, onInfo }: { steps: Step[]; cu
               aria-current={on ? 'step' : undefined}
               className={cx('relative size-[58px] shrink-0 overflow-hidden rounded-[14px] bg-white', on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line', full && !on && 'opacity-60')}
             >
-              {images.length ? <img src={images[0]} alt="" className="size-full object-cover" /> : st.circuit ? <Repeat className="m-auto size-6 text-ink-2" aria-hidden="true" /> : <Dumbbell className="m-auto size-5 text-mute/60" aria-hidden="true" />}
+              <Photo src={images[0]} fallback={st.circuit ? <Repeat className="m-auto size-6 text-ink-2" aria-hidden="true" /> : undefined} />
               {full && (
                 <span className="absolute right-1 top-1 flex size-5 items-center justify-center rounded-full bg-ok text-white">
                   <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />

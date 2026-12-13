@@ -234,6 +234,7 @@ export function measure(minTarget) {
     if (!visible(e) || e.closest('[data-apercu]')) continue;
     if (e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 4) && !e.closest('[data-extrait]')) out.push(`tronqué : « ${e.innerText.trim().slice(0, 40)} »`);
   }
+  for (const e of document.images) if (visible(e) && e.complete && e.naturalWidth === 0) out.push(`image cassée : ${e.getAttribute('src')}`);
   // « 1 séries » : un compteur au singulier garde parfois son « s ».
   const spoken = document.body.innerText.match(/(?<![\d,./×–-]\s?)\b[01] (séries|séances|semaines|exercices|questions|étapes|leçons|jours|messages|clients|défis|réponses|tours)\b/g);
   for (const s of new Set(spoken ?? [])) out.push(`accord : « ${s} »`);

@@ -53,10 +53,14 @@ try {
     b?.click();
     return b?.innerText.trim();
   });
-  await sleep(4000);
+  await sleep(1500);
   const local = () => c.ev((id) => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith(id)))), session.id);
   check('la série notée est gardée sur le téléphone', (await local())?.dirty === true, clicked);
-  check('un bandeau prévient', /attente d'envoi|Pas de réseau/i.test(await text()));
+  const warned = async () => /attente d'envoi|Pas de réseau/i.test(await text());
+  for (let i = 0; i < 20 && !(await warned()); i++) await sleep(500);
+  check('un bandeau prévient', await warned());
+  const photos = await c.ev(() => [...document.querySelectorAll('button img')].map((i) => i.naturalWidth > 0));
+  check('les photos des exercices sont là, même jamais ouvertes', photos.length > 2 && photos.every(Boolean), `${photos.filter(Boolean).length} / ${photos.length}`);
   await c.shot('seance');
   for (const [name, p, re] of [['les progrès', '/progres', /Records/i], ['les leçons', '/apprendre', /RPE/]]) {
     await c.go(p, 3000);

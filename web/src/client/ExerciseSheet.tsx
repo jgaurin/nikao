@@ -4,7 +4,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { exerciseImages } from '../../../shared/bank.ts';
 import { parseYouTube } from '../../../shared/youtube.ts';
 import { cx } from '../lib/format.ts';
-import { loadBank } from '../shared/Media.tsx';
+import { loadBank, Photo } from '../shared/Media.tsx';
 import { Player } from '../shared/Video.tsx';
 import { Modal } from '../ui.tsx';
 import { useHome } from './data.ts';
@@ -119,7 +119,7 @@ export function ExerciseThumbButton({ name, exerciseId, note, className, childre
   const images = exerciseImages(exerciseId ? home?.exercises[exerciseId] : undefined);
   return (
     <button type="button" onClick={() => open({ name, exerciseId, note })} aria-label={`Fiche de l'exercice : ${name}`} className={cx('relative shrink-0 overflow-hidden rounded-[14px] bg-white ring-1 ring-line', className ?? 'size-14')}>
-      {images.length ? <img src={images[0]} alt="" className="size-full object-cover" /> : <Dumbbell className="m-auto size-5 text-mute/60" aria-hidden="true" />}
+      <Photo src={images[0]} />
       {children}
     </button>
   );

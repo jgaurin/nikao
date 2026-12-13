@@ -1,5 +1,5 @@
 import { Dumbbell, ImagePlus, Images, Search, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { bankImages, exerciseImages, searchBank, type BankEntry } from '../../../shared/bank.ts';
 import { Button, Input, Modal, Spinner } from '../ui.tsx';
 import type { ExerciseDto } from '../../../shared/api.ts';
@@ -166,6 +166,23 @@ export function PhotoPicker({ current, value, onChange, name }: { current: { ima
   );
 }
 
+/** Une photo d'exercice ; si elle ne se charge pas (pas de réseau, image retirée), l'icône prend sa place. */
+export function Photo({ src, fallback }: { src: string | undefined; fallback?: ReactNode }) {
+  const [broken, setBroken] = useState<string | null>(null);
+  if (!src || broken === src) return <>{fallback ?? <Dumbbell className="m-auto size-5 text-mute/60" aria-hidden="true" />}</>;
+  return <img src={src} alt="" onError={() => setBroken(src)} className="size-full object-cover" />;
+}
+
+/** Garde sur le téléphone les photos du programme, pendant qu'il y a du réseau : à la salle, elles seront là. */
+export async function keepPhotos(exercises: Record<string, { imageUrl: string; bankId: string }>): Promise<void> {
+  if (!navigator.onLine || !navigator.serviceWorker) return;
+  await navigator.serviceWorker.ready;
+  for (const src of new Set(Object.values(exercises).flatMap(exerciseImages))) {
+    // Une à une, en douceur ; déjà gardée = réponse immédiate du téléphone.
+    await fetch(src, { priority: 'low' } as RequestInit).catch(() => undefined);
+  }
+}
+
 /** Les images d'un exercice : deux images (départ, arrivée) s'enchaînent pour montrer le mouvement. */
 export function ExerciseImages({ images, className, alt = '', whole }: { images: string[]; className?: string; alt?: string; whole?: boolean }) {
   const [step, setStep] = useState(0);
@@ -185,7 +202,7 @@ export function ExerciseImages({ images, className, alt = '', whole }: { images:
   return (
     <span className={cx('relative block overflow-hidden rounded-xl bg-soft', className)}>
       {images.map((src, i) => (
-        <img key={src} src={src} alt={i === 0 ? alt : ''} loading="lazy" className={cx('absolute inset-0 size-full transition-opacity duration-300', whole ? 'object-contain' : 'object-cover', i === step ? 'opacity-100' : 'opacity-0')} />
+        <img key={src} src={src} alt={i === 0 ? alt : ''} loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className={cx('absolute inset-0 size-full transition-opacity duration-300', whole ? 'object-contain' : 'object-cover', i === step ? 'opacity-100' : 'opacity-0')} />
       ))}
     </span>
   );
@@ -197,7 +214,7 @@ export function ExerciseThumb({ exercise, className }: { exercise: Pick<Exercise
   const src = exerciseImages(exercise)[0] ?? (yt ? `https://i.ytimg.com/vi/${yt.id}/mqdefault.jpg` : '');
   return (
     <span className={cx('flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft', className)}>
-      {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover" /> : <Dumbbell className="size-5 text-mute/70" aria-hidden="true" />}
+      <Photo src={src} />
     </span>
   );
 }

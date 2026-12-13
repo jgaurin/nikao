@@ -1,6 +1,7 @@
 import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, CloudOff, Dumbbell, Flame, GraduationCap, House, MessageCircle, Play, RefreshCw, Sparkles, Timer, TrendingUp, Trophy, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
+import { keepPhotos } from '../shared/Media.tsx';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import type { MyHome, MyWorkout, RecordDto } from '../../../shared/api.ts';
 import { addDays, dateOfInstant, daysBetween, formatDayMonth, formatLongDate, mondayOf, weekdayName, type IsoDate } from '../../../shared/dates.ts';
@@ -69,6 +70,8 @@ export function ClientLayout() {
   useEffect(() => {
     for (const week of home.data?.program?.weeks ?? []) for (const workout of week.workouts) mergeServer(workout.id, workout.log);
   }, [home.data]);
+  const exercises = home.data?.exercises;
+  useEffect(() => void (exercises && keepPhotos(exercises)), [exercises]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-paper">

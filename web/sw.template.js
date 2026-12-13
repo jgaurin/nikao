@@ -8,6 +8,7 @@
 const VERSION = '__VERSION__';
 const SHELL = `shell-${VERSION}`;
 const API = 'api-v1';
+const PHOTOS = 'photos-v1';
 const PRECACHE = __PRECACHE__;
 const OFFLINE_API = ['/api/auth/state', '/api/me/home', '/api/me/stats', '/api/me/logs', '/api/me/lessons', '/api/me/history', '/api/me/records'];
 
@@ -31,7 +32,7 @@ self.addEventListener('activate', (event) => {
 
 // À la déconnexion, l'app demande d'effacer les données gardées sur l'appareil.
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'clear-api-cache') event.waitUntil(caches.delete(API));
+  if (event.data?.type === 'clear-api-cache') event.waitUntil(Promise.all([caches.delete(API), caches.delete(PHOTOS)]));
 });
 
 const offline = () =>
@@ -60,10 +61,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Le logo du coach ne change jamais à la même adresse : gardé sur le téléphone dès la première fois.
-  if (url.pathname.startsWith('/api/brand/')) {
+  // Le logo du coach et les photos d'exercices ne changent jamais à la même adresse : gardés dès la première fois.
+  const photo = url.pathname.startsWith('/api/exercise-images/') || (url.pathname.startsWith('/banque/') && url.pathname.endsWith('.webp'));
+  if (photo || url.pathname.startsWith('/api/brand/')) {
     event.respondWith(
-      caches.open(API).then(async (cache) => {
+      caches.open(photo ? PHOTOS : API).then(async (cache) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const response = await fetch(request);
