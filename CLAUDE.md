@@ -271,6 +271,12 @@ tempo 3010 le premier chiffre est-il bien la descente ? (L'app reprend sa légen
 
 ## Branche perfection (12-13/12/2026)
 
+**Fusionnée dans `main`, envoyée sur GitHub et mise en ligne le 13/12/2026** (son accord), commit `a1c1d5d`, migrations 0004
+et 0005 (seulement des tables en plus). Sans `SITE_DOMAIN` en ligne : pages à `niikao.fr/c/prenom-nom`.
+Retour en arrière (testé sur une copie, la base n'a pas à être restaurée) : sur le VPS, dans `/opt/app-coach`,
+`docker tag app-coach-app:avant-perfection app-coach-app:latest` puis la commande `up -d --no-build` habituelle.
+Sauvegardes d'avant : `sauvegardes/avant-perfection-2026-12-13.dump` et `code-avant-perfection-2026-12-13.tgz`.
+
 Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 `SITE_DOMAIN=localhost APP_PORT=8083 DB_PORT=5442 docker compose -p niikao-perfection up -d --build` → http://localhost:8083.
 - **Ma marque** (`coach/BrandPage.tsx`, `shared/brand.ts`, table `coach_brands`) : logo, nom, couleur, style des titres
