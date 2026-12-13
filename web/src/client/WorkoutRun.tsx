@@ -800,7 +800,7 @@ export function WorkoutRun() {
                         {lines.length > 1 && (
                           <div className="flex items-center gap-2 border-t border-line pt-2.5">
                             <div className="flex min-w-0 flex-1 flex-col">
-                              <strong className="truncate text-[16px]">{line.name}</strong>
+                              <strong className="break-words text-[16px] leading-snug">{line.name}</strong>
                               <span className="text-[13px] text-ink-2">{[setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) }), before && `avant ${before}`].filter(Boolean).join(' · ')}</span>
                             </div>
                             {infoButton(line)}

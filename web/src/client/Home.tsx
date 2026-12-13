@@ -100,7 +100,7 @@ export function ScreenHeader({ title, subtitle, back, action }: { title: string;
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {subtitle && <span className="truncate text-[13px] text-mute">{subtitle}</span>}
-        <h1 className="display truncate text-[30px]">{title}</h1>
+        <h1 className="display line-clamp-2 break-words text-[30px]">{title}</h1>
       </div>
       {action}
     </header>
@@ -370,7 +370,7 @@ export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['
     <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
       <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/80">
         {record.isNew ? <Sparkles className="size-4 shrink-0 text-brand-light" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-brand-light" aria-hidden="true" />}
-        <span className="truncate">{record.name}</span>
+        <span className="line-clamp-2 break-words">{record.name}</span>
         {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[12px] font-extrabold text-on-brand">Nouveau</span>}
       </span>
       <span className="display text-[36px]">
@@ -489,7 +489,7 @@ export function Home() {
       <header className="flex items-center justify-between gap-3 px-5 pb-3.5 pt-5">
         <div className="flex min-w-0 flex-col gap-2">
           <CoachMark brand={brand} />
-          <h1 className="display truncate text-[32px]">Salut {user.firstName}</h1>
+          <h1 className="display line-clamp-2 break-words text-[32px]">Salut {user.firstName}</h1>
         </div>
         <Link to="/profil" aria-label="Mon profil" className="self-start">
           <Avatar text={initials(user)} />

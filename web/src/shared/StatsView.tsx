@@ -93,7 +93,7 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
               .slice(0, 8)
               .map((e) => (
                 <li key={e.key} className="flex items-baseline justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate font-semibold">{e.name}</span>
+                  <span className="min-w-0 break-words font-semibold">{e.name}</span>
                   <span className="shrink-0 tabular-nums text-ink-2">
                     {formatLoad(e.best!.loadKg, unit)} × {e.best!.reps}
                     <span className="text-mute"> · {formatDayMonth(e.best!.on)}</span>

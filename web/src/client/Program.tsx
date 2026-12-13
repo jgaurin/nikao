@@ -7,7 +7,7 @@ import { addDays, isoWeekday, nextMonday, todayIso, weekdayName, type IsoDate } 
 import { formatMinutes, prettyDuration } from '../../../shared/parse.ts';
 import { defaultDays, estimateSeconds, scheduleSchema } from '../../../shared/schedule.ts';
 import { api, errorMessage } from '../lib/api.ts';
-import { cx } from '../lib/format.ts';
+import { cx, plural } from '../lib/format.ts';
 import { readLocal, removeLocal, useStoreVersion } from '../lib/logStore.ts';
 import { Button, EmptyState, ErrorNote, Field, Input, Spinner, useFeedback } from '../ui.tsx';
 import { nextSession, planOf, useHome, type PlannedSession } from './data.ts';
@@ -80,7 +80,7 @@ export function ProgramPage() {
       <header className="flex flex-col gap-3 bg-ink px-4 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] text-white">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="display truncate text-[34px]">{program.title}</h1>
+            <h1 className="display line-clamp-2 break-words text-[34px]">{program.title}</h1>
           </div>
           <Link to="/planning" aria-label="Mon planning" title="Mon planning" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
             <CalendarCog className="size-5" aria-hidden="true" />
@@ -138,7 +138,7 @@ export function ProgramPage() {
         shown && (
           <main className="flex flex-col gap-3 px-4 pb-24 pt-3.5">
             <div className="flex items-center gap-3 px-1 text-[14px] font-semibold text-ink-2">
-              {shown.workout.title && <h2 className="display min-w-0 flex-1 truncate text-[22px] text-ink">{shown.workout.title}</h2>}
+              {shown.workout.title && <h2 className="display min-w-0 flex-1 break-words text-[22px] text-ink">{shown.workout.title}</h2>}
               {shown.date && (
                 <span className="inline-flex shrink-0 items-center gap-1.5">
                   <CalendarDays className="size-4" aria-label="Prévue" />
@@ -272,7 +272,7 @@ function PlanningForm({ home }: { home: MyHome }) {
                 </button>
               ))}
             </div>
-            {days.length < wanted && <span className="text-[13px] font-semibold text-rest-dark">Choisis {plural(wanted, 'jour')}.</span>}
+            {days.length < wanted && <span className="text-[13px] font-semibold text-rest-dark">Choisis {plural(wanted, 'jour', 'jours')}.</span>}
           </div>
         )}
         {radio('sequence', 'À la suite', 'Ex. 3 séances, 2 jours de repos')}

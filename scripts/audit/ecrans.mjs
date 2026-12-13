@@ -78,6 +78,7 @@ try {
       // Les fenêtres et les états ouverts.
       const states = [
         ['client-f-decaler', '/accueil', async () => c.click('Décaler')],
+        ['client-f-planning-jour', '/planning', async () => c.click('mardi')],
         ['client-f-fiche', '/programme', async () => c.click('Fiche de l')],
         ['client-f-exercice-ouvert', '/programme', async () => c.click('récup', 'main button[aria-expanded]')],
         ['client-f-corriger', `/programme?seance=${done?.id}`, async () => c.click('Corriger')],

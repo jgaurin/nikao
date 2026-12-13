@@ -148,7 +148,7 @@ function Records({ unit }: { unit: LoadUnit }) {
                 <Trophy className="size-5" aria-hidden="true" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <strong className="truncate">{r.name}</strong>
+                <strong className="break-words leading-snug">{r.name}</strong>
                 <span className="text-[13px] text-mute">
                   {r.kind === 'real' ? `le ${formatDayMonth(r.on)}` : `${formatLoad(r.loadKg, unit)} × ${r.reps}`}
                   {r.isNew && <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[12px] font-bold text-brand-dark">nouveau</span>}
@@ -225,7 +225,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
           <Card key={h.logId} className="flex flex-col gap-2 p-3.5">
             <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : h.logId)} className="flex min-h-11 items-center justify-between gap-2 text-left">
               <span className="flex min-w-0 flex-col">
-                <strong className="truncate">{h.title}</strong>
+                <strong className="break-words leading-snug">{h.title}</strong>
                 <span className="text-[13px] text-mute first-letter:uppercase">
                   {formatLongDate(h.on)}
                   {h.durationS ? ` · ${formatMinutes(h.durationS)}` : ''}
@@ -247,7 +247,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
                   const Icon = t.icon;
                   return (
                     <li key={i} className="flex items-center justify-between gap-2 text-[14px]">
-                      <span className="min-w-0 truncate">{e.name}</span>
+                      <span className="min-w-0 break-words">{e.name}</span>
                       <span className={cx('flex shrink-0 items-center gap-1 font-semibold tabular-nums', t.cls, e.trend !== 'same' && 'font-bold')} title={t.label}>
                         {e.trend !== 'new' && <Icon className="size-4" aria-label={t.label} />}
                         {e.loadKg !== null ? `${formatLoad(e.loadKg, unit)} × ${e.reps}` : `${e.reps} rép.`}
