@@ -297,3 +297,5 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 - **Suppressions dans une séance** (exercice, série, colonne, bloc) : pas de question, un « Annuler » dans le message du bas.
 - **Noms longs** : jamais de `truncate` sur un nom écrit par le coach (il passe à la ligne) ; côté coach, `GrowField` (ui.tsx)
   est le champ qui grandit avec le texte. Un extrait voulu porte `data-extrait`.
+- **Audit** : `sh scripts/audit/tout.sh <dossier>` démarre sa propre copie jetable (projet `niikao-audit`, 8085) et l'efface.
+  Ne pas lancer `parcours.mjs` sur 8083 : il laisse des séances et des comptes dans la démo que Jorian essaie.

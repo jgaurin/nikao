@@ -5,7 +5,7 @@ import path from 'node:path';
 import { PHONE, env, open, sleep } from './chrome.mjs';
 
 const out = path.resolve(process.argv[2] ?? 'hors-ligne');
-const project = process.argv[3] ?? 'niikao-perfection';
+const project = process.argv[3] ?? process.env.PROJET ?? 'niikao-perfection';
 const docker = (cmd) => execSync(`docker compose -p ${project} ${cmd}`, { stdio: 'ignore', cwd: path.resolve(import.meta.dirname, '../..') });
 const c = await open({ out });
 let bad = 0;
@@ -65,7 +65,7 @@ try {
 
   docker('start app');
   for (let i = 0; i < 40; i++) {
-    if (await fetch('http://localhost:8083/api/health').then((r) => r.ok, () => false)) break;
+    if (await fetch(`${process.env.BASE ?? 'http://localhost:8083'}/api/health`).then((r) => r.ok, () => false)) break;
     await sleep(1000);
   }
   let sent = false;

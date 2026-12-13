@@ -5,7 +5,7 @@ import path from 'node:path';
 import { PC, PHONE, SMALL_PHONE, env, measure, open, sleep } from './chrome.mjs';
 
 const out = path.resolve(process.argv[2] ?? 'premier-jour');
-const project = process.argv[3] ?? 'niikao-perfection';
+const project = process.argv[3] ?? process.env.PROJET ?? 'niikao-perfection';
 const c = await open({ out });
 let bad = 0;
 const screen = async (name, min = 44) => {
@@ -44,7 +44,7 @@ try {
   await screen('9-bilan');
 
   const email = `coach-${stamp}@demo.test`;
-  const res = execSync(`docker compose -p ${project} exec -T app node server/src/cli.ts creer-coach Paul Durand ${email}`, { encoding: 'utf8', cwd: path.resolve(import.meta.dirname, '../..'), env: { ...process.env, DB_PORT: '5442', APP_PORT: '8083' } });
+  const res = execSync(`docker compose -p ${project} exec -T app node server/src/cli.ts creer-coach Paul Durand ${email}`, { encoding: 'utf8', cwd: path.resolve(import.meta.dirname, '../..'), env: { DB_PORT: '5442', APP_PORT: '8083', ...process.env } });
   const link = /\/nouveau-mot-de-passe\/\S+|\/invitation\/\S+/.exec(res)?.[0];
   await c.size(PC);
   await c.send('Network.clearBrowserCookies');
