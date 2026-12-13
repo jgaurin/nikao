@@ -63,7 +63,7 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     if (user) remember(mine);
   }, [user, mine]);
 
-  const publicPage = pathname === '/' || pathname === '/inscription';
+  const publicPage = pathname === '/' || pathname === '/inscription' || pathname.startsWith('/c/');
   const brand = publicPage ? null : (mine ?? shown ?? (!user && pathname === '/connexion' ? last : null));
 
   useEffect(() => {

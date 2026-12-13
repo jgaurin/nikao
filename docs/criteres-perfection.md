@@ -45,6 +45,16 @@ Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node sc
     l'app installée. Rien ne change pour les clients d'un autre coach, ni sur le site public.
 19. Toujours lisible, quelle que soit la couleur choisie (texte clair ou foncé calculé).
 
+## D bis. La page publique du coach (sa demande du 13/12 : « une page qui lui serve de portfolio, à son nom »)
+
+- Une page à `prenom-nom.<domaine>` (ou `/c/prenom-nom`), en ligne en **2 clics** : un modèle, « Mettre en ligne ».
+- Cinq points de départ déjà écrits ; jamais de faux prix, de faux avis ni de faux résultats : ces parties restent cachées
+  tant qu'elles sont vides.
+- Tout se change avec l'aperçu en direct (téléphone et ordinateur) : 3 dispositions, claire ou sombre, 10 parties à
+  déplacer, cacher, remplir, dupliquer. Sa couleur, son logo et son style de titres viennent de « Ma marque ».
+- Belle aussi **sans aucune photo**, et lisible quelle que soit la couleur. Contact toujours sous le pouce.
+- À cette adresse, rien d'autre que la page : ni compte, ni données. Vérifié par `scripts/audit/vitrine.mjs`.
+
 ## E. Solidité
 
 20. `npm run typecheck` et `npm test` passent, avec des tests pour la marque et les copies.

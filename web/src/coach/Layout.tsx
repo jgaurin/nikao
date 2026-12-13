@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardList, GraduationCap, Layers, Library, Palette, Settings, Users } from 'lucide-react';
+import { ClipboardList, Globe, GraduationCap, Layers, Library, Palette, Settings, Users } from 'lucide-react';
 import { BrandLogo } from '../shared/Brand.tsx';
 import { NavLink, Outlet, useMatch } from 'react-router';
 import type { CoachOverview } from '../../../shared/api.ts';
@@ -18,6 +18,7 @@ const NAV = [
 ];
 /** Réglés une fois : dans le menu sur ordinateur, en haut de l'écran sur téléphone. */
 const SETTINGS = [
+  { to: '/coach/page', end: false, label: 'Ma page', icon: Globe },
   { to: '/coach/marque', end: false, label: 'Ma marque', icon: Palette },
   { to: '/coach/reglages', end: false, label: 'Réglages', icon: Settings },
 ];

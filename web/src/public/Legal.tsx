@@ -46,6 +46,7 @@ export function Conditions() {
       <Part title="3. Le rôle du coach">
         <p>Le coach est seul responsable des programmes, des conseils et du suivi qu'il propose à ses clients, ainsi que de sa qualification professionnelle et de ses assurances.</p>
         <p>Il n'utilise les données de ses clients que pour leur suivi sportif, et n'invite que des personnes qui ont accepté d'être suivies par lui.</p>
+        <p>S'il met en ligne une page publique, il est responsable de ce qu'il y écrit : informations exactes, avis réels, et accord écrit des personnes dont il montre le prénom, l'avis ou la photo.</p>
       </Part>
       <Part title="4. Pas d'avis médical">
         <p>{name} est un outil d'organisation. Il ne remplace ni un avis médical, ni l'avis d'un professionnel de santé. En cas de douleur, de blessure ou de problème de santé, il faut consulter.</p>
@@ -64,7 +65,7 @@ export function Conditions() {
       </Part>
       <Part title="7. Fin d'utilisation">
         <p>Un client peut supprimer son compte à tout moment depuis son profil. Un coach peut archiver ou supprimer ses clients ; pour supprimer son propre espace, il écrit à l'éditeur.</p>
-        <p>Un compte utilisé de façon abusive peut être suspendu.</p>
+        <p>Un compte utilisé de façon abusive peut être suspendu, et une page publique trompeuse ou illégale retirée.</p>
       </Part>
       <Part title="8. Contact">
         <p>

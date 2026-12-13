@@ -20,6 +20,11 @@ const schema = z.object({
   COACH_SIGNUP: z.enum(['open', 'closed']).default('closed'),
   /** Code demandé pour créer le tout premier compte coach (inscriptions fermées). */
   SETUP_CODE: z.string().trim().default(''),
+  /**
+   * Domaine des pages publiques des coachs : « niikao.fr » donne prenom-nom.niikao.fr (il faut l'entrée DNS « * » et un
+   * certificat qui la couvre, voir README). Vide : elles restent sur <adresse de l'app>/c/prenom-nom. En local : « localhost ».
+   */
+  SITE_DOMAIN: z.string().trim().toLowerCase().default(''),
   SEED_DEMO: bool,
   /** Démo avec des noms et un programme inventés (captures pour la page d'accueil publique). */
   DEMO_FICTIONAL: bool,

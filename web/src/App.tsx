@@ -15,12 +15,14 @@ import { Dashboard } from './coach/Dashboard.tsx';
 import { FormEditor, Forms } from './coach/Forms.tsx';
 import { BrandPage } from './coach/BrandPage.tsx';
 import { CoachLayout } from './coach/Layout.tsx';
+import { SitePage } from './coach/SiteEditor.tsx';
 import { CoachLearn } from './coach/Learn.tsx';
 import { CoachSettings, Exercises, Templates } from './coach/Library.tsx';
 import { ProgramEditor } from './coach/ProgramEditor.tsx';
 import { useAuth } from './lib/auth.tsx';
 import { Landing } from './public/Landing.tsx';
 import { Conditions, LegalNotice } from './public/Legal.tsx';
+import { SiteRoute } from './public/SitePage.tsx';
 
 const homeOf = (role: Role): string => (role === 'coach' ? '/coach' : '/accueil');
 
@@ -114,6 +116,7 @@ export function App() {
         <Route path="/inscription" element={guest(state.signupOpen ? <Signup /> : <Navigate to="/connexion" replace />)} />
         <Route path="/confidentialite" element={<Privacy />} />
         <Route path="/conditions" element={<Conditions />} />
+        <Route path="/c/:slug" element={<SiteRoute />} />
         <Route path="/mentions-legales" element={<LegalNotice />} />
 
         <Route
@@ -140,6 +143,7 @@ export function App() {
           <Route path="exercices" element={<Exercises />} />
           <Route path="apprendre" element={<CoachLearn />} />
           <Route path="marque" element={<BrandPage />} />
+          <Route path="page" element={<SitePage />} />
           <Route path="reglages" element={<CoachSettings />} />
         </Route>
 

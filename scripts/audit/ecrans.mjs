@@ -66,6 +66,8 @@ try {
         ['client-apprendre', '/apprendre'],
         ['client-lecon', `/apprendre/${lesson.id}`],
         ['client-profil', '/profil'],
+        // Chaque séance du programme : ses formes ne sont pas toutes dans celle du jour.
+        ...sessions.filter((w) => w.itemCount > 0).slice(0, 6).map((w, i) => [`client-voir-${i + 1}`, `/programme?seance=${w.id}`]),
       ];
       for (const [name, url] of pages) {
         await c.go(url);
@@ -124,6 +126,14 @@ try {
         await screen(name + suffix, size, min);
       }
       const prog = `/coach/programmes/${jorian.program.id}`;
+      // Toutes les séances de la semaine : chacune a ses formes (circuit, drop set, AMRAP…).
+      const week = (await c.api('GET', `/coach/programs/${jorian.program.id}`)).body.weeks[0].workouts;
+      await c.go(prog, 2200);
+      for (const [i, w] of week.entries()) {
+        if (!(await c.click(w.title))) report.push({ name: `coach-seance-${i + 1}${suffix}`, words: 0, problems: [`séance introuvable : ${w.title}`] });
+        await sleep(500);
+        await screen(`coach-seance-${i + 1}${suffix}`, size, min);
+      }
       const states = [
         ['coach-f-nouveau-client', '/coach', async () => c.click('Nouveau client')],
         ['coach-f-nouveau-programme', `/coach/clients/${jorian.id}`, async () => c.click('Nouveau programme')],

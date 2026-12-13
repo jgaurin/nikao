@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Check, ChevronsDown, ClipboardList, Crown, Dumbbell, Gauge, Images, MessageCircle, Repeat, Scale, Timer, WifiOff, Palette } from 'lucide-react';
+import { ArrowDown, ArrowRight, Check, ChevronsDown, ClipboardList, Crown, Dumbbell, Gauge, Globe, Images, MessageCircle, Repeat, Scale, Timer, WifiOff, Palette } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../lib/auth.tsx';
@@ -86,6 +86,7 @@ const HIGHLIGHTS: { icon: typeof Crown; title: string; text: string }[] = [
   { icon: WifiOff, title: 'Sans réseau', text: 'Au sous-sol de la salle, rien ne se perd' },
   { icon: ClipboardList, title: 'Bilans à ton image', text: 'Tes questions, envoyées au bon moment' },
   { icon: Palette, title: 'Ton logo, ta couleur', text: 'L’app de tes clients porte ta marque' },
+  { icon: Globe, title: 'Ton site', text: 'Une page à ton nom pour te faire connaître' },
   { icon: Repeat, title: 'Modèles réutilisables', text: 'Un bon programme sert à tous tes clients' },
 ];
 
@@ -237,6 +238,22 @@ export function Landing() {
               visual={<Browser src={shot('coach-marque')} alt="La page Ma marque : logo, couleur et style, avec l'aperçu de l'app du client." />}
             />
           </div>
+          <div className="border-t border-line">
+            <Feature
+              label="Ta page"
+              title="Ton site, à ton nom"
+              text="Une page publique pour te présenter et te faire contacter."
+              points={['Cinq modèles déjà écrits, tout se modifie', 'Offres, avant / après, avis, photos, vidéo', 'À tes couleurs, claire ou sombre']}
+              visual={
+                <div className="relative pb-8 pr-4 sm:pr-12">
+                  <Browser src={shot('page-coach')} alt="La page publique d'un coach : son accroche, son métier et le bouton pour le contacter." />
+                  <div className="absolute -bottom-4 right-0 w-[30%] min-w-[110px] max-w-[190px] sm:-bottom-8">
+                    <Phone src={shot('page-coach-tel')} alt="La même page sur téléphone." />
+                  </div>
+                </div>
+              }
+            />
+          </div>
         </div>
 
         {/* ───────── Côté client ───────── */}
@@ -299,7 +316,7 @@ export function Landing() {
             <Reveal delay={120} className="flex flex-col gap-6 rounded-3xl bg-ink p-8 text-white sm:p-10">
               <span className="display text-[72px] leading-none">0 €</span>
               <ul className="flex flex-col gap-3">
-                {['Programmes et modèles illimités', 'Séances sans réseau pour tes clients', 'Suivi, alertes et messages', 'Bilans modifiables'].map((t) => (
+                {['Programmes et modèles illimités', 'Séances sans réseau pour tes clients', 'Suivi, alertes et messages', 'Bilans modifiables', 'Ta page publique à ton nom'].map((t) => (
                   <li key={t} className="flex items-center gap-3 text-[17px]">
                     <Check className="size-5 shrink-0 text-brand-light" strokeWidth={2.5} aria-hidden="true" />
                     {t}

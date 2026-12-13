@@ -289,7 +289,7 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 - Pas de bilan de la semaine pendant les 5 premiers jours d'un client qui n'a rien fait.
 - **Accueil du client** : la séance vient toujours en premier ; bilans, réponses du coach et « Choisis tes jours » passent
   après (sinon « Lancer » sort d'un petit écran). Compteurs : `plural()` de `lib/format.ts` (jamais « 1 séries »).
-- Repos et alertes : orange doux (`rest*`), pour ne pas se confondre avec le jaune de la marque.
+- **Couleurs** : un seul rôle par couleur, voir `docs/couleurs.md` avant d'en ajouter une (l'audit refuse une couleur hors palette).
 - **Rien n'est imposé (sa demande du 13/12)** : chaque message de l'accueil a une croix (`Notice` dans `client/Home.tsx`,
   `POST /me/notices/close`, gardé dans `users.settings.closed`) et reste trouvable ailleurs (bilans → profil, réponse → sous
   la séance). Les bilans hebdomadaires sautés ne s'empilent pas. Tout nouveau message doit suivre cette règle.
@@ -299,3 +299,12 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
   est le champ qui grandit avec le texte. Un extrait voulu porte `data-extrait`.
 - **Audit** : `sh scripts/audit/tout.sh <dossier>` démarre sa propre copie jetable (projet `niikao-audit`, 8085) et l'efface.
   Ne pas lancer `parcours.mjs` sur 8083 : il laisse des séances et des comptes dans la démo que Jorian essaie.
+- **La page publique du coach (« Ma page », sa demande du 13/12)** : un portfolio à son nom, dans son style.
+  `shared/site.ts` = le contenu (zod), les modèles déjà écrits (`starterSite`), l'adresse (`slugify`, `slugOfHost`) et les
+  couleurs (`siteVars`) ; `web/src/shared/Site.tsx` = la page, **le même composant** pour le visiteur et l'aperçu (tailles
+  en `@container`, donc jamais de `sm:` / `lg:` dedans) ; `coach/SiteEditor.tsx` + `SiteForms.tsx` = l'éditeur ;
+  `services/site.ts` joint le contenu et les aperçus de lien au HTML (balises `<!--page-->` de `web/index.html`).
+  Adresse : `SITE_DOMAIN` rempli → `prenom-nom.<domaine>` (n'y répondent que la page et ses images), vide → `/c/prenom-nom`.
+  En local : `SITE_DOMAIN=localhost` → http://lucas-martins.localhost:8083. **En ligne il manque** le DNS `*`, le
+  certificat `*.niikao.fr` et le site Apache (`deploy/apache-niikao-coachs.conf`) : à faire seulement avec son accord.
+  Ne jamais inventer d'avis, de prix ou de résultat dans un modèle. Page signalée : `cli.ts retirer-page <prenom-nom>`.

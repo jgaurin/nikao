@@ -36,6 +36,13 @@
       "when": 1797114099684,
       "tag": "0004_marque",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797170822788,
+      "tag": "0005_vitrine",
+      "breakpoints": true
     }
   ]
 }

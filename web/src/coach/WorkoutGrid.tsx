@@ -102,7 +102,8 @@ function IconBtn({ label, onClick, children, danger, className }: { label: strin
   );
 }
 
-const chip = 'inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-soft px-2 py-0.5 text-[13px] font-semibold';
+const pill = 'inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-0.5 text-[13px] font-semibold';
+const chip = `${pill} bg-soft`;
 
 /** Une case du tableau des séries : les durées s'écrivent en mots, la charge reçoit son unité. */
 function Cell({ k, value, onChange, label }: { k: SetKey; value: string; onChange: (v: string) => void; label: string }) {
@@ -186,7 +187,7 @@ function Summary({ item, block }: { item: WorkoutItem; block: WorkoutBlock }) {
       : rows.slice(0, 5).map((r, i) => {
           const Icon = r.tag ? TAG_ICON[r.tag] : null;
           return (
-            <span key={r.id} className={cx(chip, r.tag && TAG_STYLE[r.tag])}>
+            <span key={r.id} className={r.tag ? cx(pill, TAG_STYLE[r.tag]) : chip}>
               {Icon && <Icon className="size-3.5" aria-hidden="true" />}
               {[r.reps || r.time && prettyDuration(r.time), r.load].filter(Boolean).join(' × ') || `S${i + 1}`}
             </span>

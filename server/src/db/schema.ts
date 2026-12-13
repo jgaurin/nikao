@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, customType, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { Answers, AutoAssign, FormSchema } from '../../../shared/forms.ts';
 import type { LogData } from '../../../shared/log.ts';
+import type { SiteContent } from '../../../shared/site.ts';
 import type { Schedule } from '../../../shared/schedule.ts';
 import type { WorkoutContent } from '../../../shared/workout.ts';
 
@@ -456,3 +457,34 @@ export const coachBrands = pgTable('coach_brands', {
   /** Change à chaque nouveau logo : il fait partie de l'adresse de l'image. */
   logoAt: instant(),
 });
+
+/* ───────── La page publique du coach (prenom-nom.niikao.fr) ───────── */
+
+export const coachSites = pgTable(
+  'coach_sites',
+  {
+    coachId: uuid()
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    slug: text().notNull(),
+    published: boolean().notNull().default(false),
+    content: jsonb().$type<SiteContent>().notNull(),
+    updatedAt: instant().notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('coach_sites_slug_uq').on(t.slug)],
+);
+
+/** Les photos de cette page, réduites par le navigateur du coach avant l'envoi. */
+export const siteImages = pgTable(
+  'site_images',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    coachId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    mime: text().notNull(),
+    data: bytea().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('site_images_coach_idx').on(t.coachId)],
+);

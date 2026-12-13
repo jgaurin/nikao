@@ -55,6 +55,8 @@ puis ouvrir l'app. Elle demande alors de créer le compte du coach, avec le code
 
 **Côté coach (ordinateur ou téléphone)**
 
+- **Ma page** : une page publique à son nom, à ses couleurs, avec des textes déjà écrits (offres, avant / après, avis,
+  photos, vidéo, questions, contact). Rien n'est en ligne avant « Mettre en ligne ».
 - **Clients** : où en est chacun cette semaine, et une liste « À traiter » (séances faites, messages,
   bilans reçus). Alertes : client inactif, semaine à envoyer, séance plus dure que prévu.
 - **Invitation** : on crée la fiche, on envoie le lien ; le client choisit son mot de passe.
@@ -120,4 +122,4 @@ ailleurs que sur le VPS. L'app et sa base sont limitées à 512 Mo chacune pour 
 - Tests : `npm test` (la base doit tourner : `docker compose up -d db`).
 - Vérification des types : `npm run typecheck`.
 - Audits à l'écran dans un vrai Chrome (parcours, mesures, hors réseau) : `scripts/audit/`, voir `docs/criteres-perfection.md`.
-- Outils d'administration : `npm run cli` (créer un coach, lien de nouveau mot de passe).
+- Outils d'administration : `npm run cli` (créer un coach, lien de nouveau mot de passe, retirer une page publique signalée).

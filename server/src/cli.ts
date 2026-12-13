@@ -1,7 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { pool, runMigrations, db } from './db/client.ts';
-import { users } from './db/schema.ts';
+import { coachSites, users } from './db/schema.ts';
 import { accessPath, issueAccessToken } from './lib/auth.ts';
 import { createCoach, normalizeEmail } from './services/accounts.ts';
 import { createDemoSpace } from './services/demo.ts';
@@ -11,7 +11,8 @@ import { createDemoSpace } from './services/demo.ts';
  *   npm run cli -- creer-coach <prénom> <nom> <e-mail>
  *   npm run cli -- lien-mot-de-passe <e-mail>
  *   npm run cli -- comptes-test <e-mail du coach> <e-mail du client>   (un espace de test rempli ; ne touche à rien d'autre)
- * Chaque commande affiche un lien à ouvrir pour choisir le mot de passe.
+ *   npm run cli -- retirer-page <prenom-nom>   (page publique signalée : elle n'est plus en ligne)
+ * Les trois premières affichent un lien à ouvrir pour choisir le mot de passe.
  */
 const [command, ...args] = process.argv.slice(2);
 
@@ -42,8 +43,11 @@ try {
     console.log('Chaque lien sert une fois et reste valable 3 jours.');
   } else if (command === 'lien-mot-de-passe' && args.length === 1) {
     console.log(`Lien pour choisir un nouveau mot de passe (valable 3 jours) : ${await resetLink(args[0])}`);
+  } else if (command === 'retirer-page' && args.length === 1) {
+    const gone = await db.update(coachSites).set({ published: false }).where(eq(coachSites.slug, args[0])).returning({ slug: coachSites.slug });
+    console.log(gone.length ? `La page « ${args[0]} » n'est plus en ligne.` : `Aucune page à l'adresse « ${args[0]} ».`);
   } else {
-    console.log('Commandes :\n  creer-coach <prénom> <nom> <e-mail>\n  lien-mot-de-passe <e-mail>');
+    console.log('Commandes :\n  creer-coach <prénom> <nom> <e-mail>\n  lien-mot-de-passe <e-mail>\n  retirer-page <prenom-nom>');
     process.exitCode = 1;
   }
 } catch (err) {

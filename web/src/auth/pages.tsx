@@ -289,7 +289,7 @@ export function Privacy() {
   const items: [string, string][] = [
     ['Quelles données ?', "Ton nom, ton adresse e-mail, ton programme, les séances que tu notes (charges, répétitions, ressenti), tes messages avec ton coach, tes réponses aux formulaires et, si tu le veux, ton poids. Certaines sont des données de santé : c'est pour ça que ton accord est demandé à la création du compte."],
     ['Pour quoi faire ?', 'Uniquement pour ton suivi sportif : ton coach prépare ton programme, suit ta progression et adapte tes séances.'],
-    ['Qui y a accès ?', "Toi et ton coach. Les autres coachs de la plateforme n'y ont pas accès. Rien n'est vendu, partagé ou utilisé pour de la publicité."],
+    ['Qui y a accès ?', "Toi et ton coach. Les autres coachs de la plateforme n'y ont pas accès. Rien n'est vendu, partagé ou utilisé pour de la publicité. Sur sa page publique, ton coach ne peut montrer ton prénom, ton avis ou ta photo qu'avec ton accord."],
     ['Où sont-elles ?', "Sur le serveur de l'app (voir les mentions légales). Ton mot de passe n'est jamais stocké en clair."],
     ['Combien de temps ?', 'Tant que ton compte existe. Si tu le supprimes, tout est effacé définitivement.'],
     ['Tes droits', "Depuis ton profil, tu peux télécharger toutes tes données ou supprimer ton compte. Pour corriger une information, écris à ton coach ; pour toute autre question, à l'éditeur de l'app (voir les mentions légales)."],

@@ -79,7 +79,7 @@ export async function open({ base = process.env.BASE ?? 'http://localhost:8083',
   await send('Network.enable');
   const size = (s) => send('Emulation.setDeviceMetricsOverride', s);
   const go = async (p, wait = 1800) => {
-    await send('Page.navigate', { url: base + p });
+    await send('Page.navigate', { url: p.startsWith('http') ? p : base + p });
     await sleep(wait);
   };
   const shot = async (name) => {
@@ -165,6 +165,8 @@ export function measure(minTarget) {
   const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
   const out = [];
   const overflow = document.documentElement.scrollWidth - window.innerWidth;
+  // Sur téléphone, une page trop large est dézoomée : rien ne « déborde », tout rapetisse.
+  if (visualViewport.scale < 0.99) out.push(`page dézoomée (${visualViewport.scale.toFixed(2)}) : un élément est trop large`);
   if (overflow > 1) out.push(`la page déborde de ${overflow} px en largeur`);
   for (const e of document.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select')) {
     if (!visible(e) || e.disabled) continue;
@@ -198,14 +200,16 @@ export function measure(minTarget) {
     const [r, g, b] = c.slice(0, 3).map((v) => ((v /= 255), v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const brand = getComputedStyle(document.documentElement).getPropertyValue('--color-brand').trim();
+  // La page publique d'un coach porte ses propres couleurs ; dans l'éditeur, elle n'est qu'un aperçu.
+  const themed = [...document.querySelectorAll('[data-site]')].find((e) => !e.closest('[data-apercu]')) ?? document.documentElement;
+  const brand = getComputedStyle(themed).getPropertyValue('--color-brand').trim();
   const brandRgb = brand ? parse(brand).slice(0, 3).join() : '';
   const seen = new Set();
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const p = texts.currentNode.parentElement;
     const text = texts.currentNode.textContent.trim();
-    if (!text || !p || seen.has(p) || !visible(p) || p.closest('button:disabled, a[aria-disabled=true], [data-apercu]')) continue;
+    if (!text || !p || seen.has(p) || !visible(p) || p.closest('button:disabled, a[aria-disabled=true], [data-apercu], [data-sur-photo]')) continue;
     seen.add(p);
     const layers = [];
     let image = false;
@@ -226,7 +230,7 @@ export function measure(minTarget) {
     const ratio = (hi + 0.05) / (lo + 0.05);
     const size = parseFloat(s.fontSize);
     const large = size >= 24 || (size >= 18.6 && Number(s.fontWeight) >= 700);
-    const min = large ? 3 : bg.slice(0, 3).map(Math.round).join() === brandRgb ? 4.1 : 4.5;
+    const min = large ? 3 : [bg, fg].some((x) => x.slice(0, 3).map(Math.round).join() === brandRgb) ? 4.1 : 4.5;
     if (ratio < min - 0.02) out.push(`contraste ${ratio.toFixed(1)} : « ${text.slice(0, 30)} »`);
   }
   for (const e of document.querySelectorAll('button, [role=tab], h1, h2, nav a, nav span')) {
@@ -253,8 +257,8 @@ export function measure(minTarget) {
     }
   }
   // Couleurs (docs/couleurs.md) : seulement celles de l'app, et un bouton d'action jamais noir (le noir = choisi, ou un média).
-  const root = getComputedStyle(document.documentElement);
-  const tokens = ['ink', 'ink-2', 'paper', 'soft', 'line', 'line-2', 'mute', 'brand', 'on-brand', 'brand-dark', 'brand-soft', 'brand-light', 'chart', 'warn', 'warn-soft', 'warn-dark', 'ok', 'ok-soft', 'danger', 'danger-soft'];
+  const root = getComputedStyle(themed);
+  const tokens = ['ink', 'ink-2', 'paper', 'card', 'soft', 'line', 'line-2', 'mute', 'brand', 'on-brand', 'brand-dark', 'brand-soft', 'brand-light', 'chart', 'warn', 'warn-soft', 'warn-dark', 'ok', 'ok-soft', 'danger', 'danger-soft'];
   const allowed = [[255, 255, 255], [0, 0, 0], ...tokens.map((t) => parse(root.getPropertyValue(`--color-${t}`).trim()).slice(0, 3))];
   const near = (c) => allowed.some((a) => a.every((v, i) => Math.abs(v - c[i]) <= 12));
   const strange = new Map();
@@ -278,7 +282,15 @@ export function measure(minTarget) {
   for (const b of document.querySelectorAll('button, a')) {
     if (!visible(b) || !b.innerText?.trim() || parse(getComputedStyle(b).backgroundColor).slice(0, 4).join() !== `${inkRgb},1`) continue;
     const chosen = ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-current'].some((a) => b.hasAttribute(a));
-    if (!chosen && !/vidéo|photo/i.test(name(b)) && !/^[A-ZÀ-Ý]{1,2}$/.test(b.innerText.trim()) && !b.closest('[data-apercu], [data-bouton-noir]')) out.push(`bouton noir : ${name(b)}`);
+    if (!chosen && !/vidéo|photo/i.test(name(b)) && !/^[A-ZÀ-Ý]{1,2}$/.test(b.innerText.trim()) && !b.closest('[data-apercu], [data-bouton-noir], [data-site]')) out.push(`bouton noir : ${name(b)}`);
+  }
+  // Deux fonds ou deux couleurs de texte sur le même élément : l'un écrase l'autre au hasard de la feuille de style.
+  for (const e of document.querySelectorAll('[class]')) {
+    if (!visible(e)) continue;
+    for (const kind of ['bg', 'text']) {
+      const same = [...e.classList].filter((k) => new RegExp(`^${kind}-(${tokens.join('|')}|card|white|black)(/\\d+)?$`).test(k));
+      if (same.length > 1) out.push(`couleurs en double (${same.join(', ')}) : ${name(e) || e.tagName.toLowerCase()}`);
+    }
   }
   // « 1 séries » : un compteur au singulier garde parfois son « s ».
   const spoken = document.body.innerText.match(/(?<![\d,./×–-]\s?)\b[01] (séries|séances|semaines|exercices|questions|étapes|leçons|jours|messages|clients|défis|réponses|tours)\b/g);

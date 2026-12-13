@@ -78,4 +78,17 @@ await c.api('PUT', '/coach/brand', { name: 'Morel Coaching', color: '#7a2fd0', t
 await c.go('/coach/marque', 2500);
 await save('coach-marque');
 await c.api('PUT', '/coach/brand', { name: '', color: null, titles: 'sport', background: 'creme' });
+
+/* ── Sa page publique (le modèle « Muscle et force », tel quel) ── */
+await c.go('/coach/page', 2500);
+await c.click('Muscle et force');
+await sleep(600);
+await c.click('Mettre en ligne');
+await sleep(1200);
+const { slug } = (await c.api('GET', '/coach/site')).body;
+await c.go(`/c/${slug}`, 2500);
+await save('page-coach');
+await c.size(PHONE);
+await c.go(`/c/${slug}`, 2500);
+await save('page-coach-tel');
 process.exit(0);

@@ -37,6 +37,7 @@ services:
       DEMO_CLIENT_EMAIL: ${DEMO_CLIENT_EMAIL:-}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
       SETUP_CODE: ${SETUP_CODE:-}
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
       COACH_SIGNUP: ${COACH_SIGNUP:-closed}
       DEMO_FICTIONAL: ${DEMO_FICTIONAL:-false}
       TZ: Europe/Paris

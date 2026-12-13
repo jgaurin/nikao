@@ -19,7 +19,10 @@ import { coachClientRoutes } from './routes/coach-clients.ts';
 import { coachLibraryRoutes } from './routes/coach-library.ts';
 import { coachProgramRoutes } from './routes/coach-programs.ts';
 import { meRoutes } from './routes/me.ts';
+import { coachSiteRoutes, publicSiteRoutes } from './routes/site.ts';
 import { brandImage, brandOf } from './services/brand.ts';
+import { publicSite, sitePage } from './services/site.ts';
+import { slugOfHost } from '../../shared/site.ts';
 
 z.config(z.locales.fr());
 
@@ -66,6 +69,8 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.addHook('onRequest', async (req, reply) => {
     if (!req.url.startsWith('/api/')) return;
+    // Sur l'adresse d'un coach (prenom-nom.niikao.fr), il n'y a que sa page : ni connexion, ni données de l'app.
+    if (slugOfHost(req.hostname, config.SITE_DOMAIN) && !/^\/api\/(site|site-images|brand)\//.test(req.url)) throw notFound();
     // Protection CSRF : une requête qui modifie des données doit venir de l'app elle-même.
     const origin = req.headers.origin;
     if (origin && req.method !== 'GET' && req.method !== 'HEAD') {
@@ -126,6 +131,8 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(meRoutes, { prefix: '/api/me' });
   await app.register(coachLearnRoutes, { prefix: '/api/coach' });
   await app.register(meLearnRoutes, { prefix: '/api/me' });
+  await app.register(coachSiteRoutes, { prefix: '/api/coach' });
+  await app.register(publicSiteRoutes, { prefix: '/api' });
   /** Photo ou vidéo d'un client : lui seul, et son coach si elle est partagée. */
   app.get('/api/media/:id', serveMedia);
 
@@ -177,6 +184,21 @@ export async function buildApp(): Promise<FastifyInstance> {
       .type('text/html; charset=utf-8')
       .send((template as string).replaceAll('__APP_URL__', escape(`${req.protocol}://${req.host}`)));
 
+  /** La page publique d'un coach : à son adresse (prenom-nom.niikao.fr), ou sur celle de l'app (/c/prenom-nom). */
+  const sendSite = async (req: FastifyRequest, reply: FastifyReply, slug: string, own: boolean) => {
+    const port = req.host.slice(req.hostname.length);
+    const here = `${req.protocol}://${req.host}`;
+    const home = own ? `${req.protocol}://${config.SITE_DOMAIN}${port}` : here;
+    // L'adresse du coach n'a qu'une page : tout autre chemin n'existe pas.
+    const site = own && req.url.split('?')[0] !== '/' ? null : await publicSite(slug);
+    const canonical = config.SITE_DOMAIN ? `${req.protocol}://${slug}.${config.SITE_DOMAIN}${port}/` : `${here}/c/${slug}`;
+    return reply
+      .status(site ? 200 : 404)
+      .header('Cache-Control', 'no-cache')
+      .type('text/html; charset=utf-8')
+      .send(sitePage(template as string, { site, slug, home }, here, canonical));
+  };
+
   if (template) {
     await app.register(fastifyStatic, {
       root: WEB_DIST,
@@ -191,7 +213,13 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   app.setNotFoundHandler((req, reply) => {
     const isPage = req.method === 'GET' && !req.url.startsWith('/api/') && !path.extname(req.url.split('?')[0]);
-    if (isPage && template) return sendIndex(req, reply);
+    if (isPage && template) {
+      const own = slugOfHost(req.hostname, config.SITE_DOMAIN);
+      const path = req.url.split('?')[0].match(/^\/c\/([a-z0-9-]{1,60})\/?$/)?.[1];
+      if (own) return sendSite(req, reply, own, true);
+      if (path) return sendSite(req, reply, path, false);
+      return sendIndex(req, reply);
+    }
     return reply.status(404).send({ error: 'not_found', message: 'Introuvable.' } satisfies ApiError);
   });
 
