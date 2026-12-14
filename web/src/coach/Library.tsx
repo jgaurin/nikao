@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, ChevronRight, Copy, Layers, LogOut, Play, Plus, Search, Undo2, UserPlus } from 'lucide-react';
+import { Archive, ChevronRight, Copy, Layers, LogOut, Play, Plus, Search, Trash2, Undo2, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { ExerciseDto, ProgramSummary } from '../../../shared/api.ts';
@@ -16,7 +16,7 @@ import { NewProgramModal, templatesQuery } from './ProgramDialogs.tsx';
 
 export function Templates() {
   const qc = useQueryClient();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const templates = useQuery(templatesQuery);
   const [creating, setCreating] = useState(false);
   const [giving, setGiving] = useState<ProgramSummary | null>(null);
@@ -29,6 +29,10 @@ export function Templates() {
     onError: (err) => toast(errorMessage(err), 'error'),
   });
   const duplicate = (t: ProgramSummary) => run.mutate(async () => (await api(`/coach/programs/${t.id}/template`, { body: { title: `${t.title} (copie)` } }), `« ${t.title} (copie) » créé.`));
+  const remove = async (t: ProgramSummary) => {
+    const ok = await confirm({ title: `Supprimer « ${t.title} » ?`, body: 'Les programmes déjà créés à partir de ce modèle ne changent pas.', confirmLabel: 'Supprimer', danger: true });
+    if (ok) run.mutate(async () => (await api(`/coach/programs/${t.id}`, { method: 'DELETE' }), 'Modèle supprimé.'));
+  };
   return (
     <>
       <PageTitle
@@ -66,6 +70,9 @@ export function Templates() {
               </Button>
               <Button onClick={() => duplicate(t)} busy={run.isPending} aria-label={`Dupliquer ${t.title}`} title="Dupliquer" className="w-11 shrink-0 px-0">
                 <Copy className="size-4" aria-hidden="true" />
+              </Button>
+              <Button onClick={() => void remove(t)} className="w-11 shrink-0 px-0 hover:text-danger" aria-label={`Supprimer ${t.title}`} title="Supprimer">
+                <Trash2 className="size-4" aria-hidden="true" />
               </Button>
             </div>
           ))}

@@ -46,7 +46,7 @@ Une nouveauté n'entre que si les cinq réponses sont oui. Sinon elle saute, mê
 |---|---|---|
 | L1 | Chaque écran répond à une seule question, et la réponse est en haut | tableau ci-dessous |
 | L2 | Le menu dit son nom : un mot sous chaque icône sur téléphone, menu qui se déplie au survol sur ordinateur (choix du 17/11) | relecture |
-| L3 | Dans une liste, on touche la ligne pour l'ouvrir ; deux petites icônes au plus à côté, le reste est dans ce qu'elle ouvre | mesuré |
+| L3 | Dans une liste, on touche la ligne pour l'ouvrir ; deux petites icônes au plus à côté, le reste est dans ce qu'elle ouvre. Un modèle se donne, se duplique et se supprime depuis la liste (sa demande du 14/11) | mesuré |
 | L4 | Les actions rares (archiver, supprimer, mot de passe) sont dans « Modifier », jamais dans l'en-tête | relecture |
 | L5 | Une information n'est montrée qu'une fois : pas de résumé d'un onglet dans un autre | relecture |
 | L6 | Rien de vide : un onglet ou une carte sans contenu n'apparaît pas, sauf s'il sert à commencer | relecture |
