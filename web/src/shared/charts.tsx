@@ -268,3 +268,28 @@ export function ColumnChart({ points, unit, title, columns, height = 150, format
     </div>
   );
 }
+
+/**
+ * Une toute petite courbe à côté d'un chiffre : ça monte ou ça descend ? Le chiffre lui-même est écrit juste avant.
+ * `range` : bornes fixes (une échelle de 1 à 5) ; sinon la courbe occupe sa hauteur.
+ */
+export function Sparkline({ points, range, name }: { points: ChartPoint[]; range?: [number, number]; name: string }) {
+  const [w, h, pad] = [112, 32, 5];
+  const values = points.map((p) => p.value);
+  const [low, high] = range ?? [Math.min(...values), Math.max(...values)];
+  const step = (w - pad * 2) / Math.max(1, points.length - 1);
+  const x = (i: number) => pad + i * step;
+  const y = (v: number) => (high === low ? h / 2 : h - pad - ((v - low) / (high - low)) * (h - pad * 2));
+  const last = points.length - 1;
+  return (
+    <svg width={w} height={h} role="img" aria-label={`${name} : ${points.map((p) => `${p.label}, ${formatNumber(p.value)}`).join(' ; ')}`} className="shrink-0">
+      <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} fill="none" stroke={SERIES} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(last)} cy={y(values[last])} r={4} fill={LATEST} stroke={SERIES} strokeWidth={1.5} />
+      {points.map((p, i) => (
+        <rect key={i} x={x(i) - step / 2} y={0} width={step} height={h} fill="transparent">
+          <title>{`${p.label} : ${formatNumber(p.value)}`}</title>
+        </rect>
+      ))}
+    </svg>
+  );
+}

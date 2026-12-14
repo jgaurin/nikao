@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { ExerciseDto, FormAssignmentDto, FormTemplateDto } from '../../../shared/api.ts';
+import type { AnswerHistory, ExerciseDto, FormAssignmentDto, FormTemplateDto } from '../../../shared/api.ts';
 import { AUTO_ASSIGN, formSchemaSchema } from '../../../shared/forms.ts';
 import { allItems, uid } from '../../../shared/workout.ts';
 import { BANK_ID, bankIdFor } from '../../../shared/bank.ts';
@@ -11,7 +11,7 @@ import { requireCoach } from '../lib/auth.ts';
 import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { isUniqueViolation } from '../services/accounts.ts';
 import { defaultForms } from '../services/defaults.ts';
-import { toAssignmentDto } from '../services/forms.ts';
+import { answerHistory, toAssignmentDto } from '../services/forms.ts';
 
 const idParam = z.object({ id: z.uuid() });
 
@@ -286,14 +286,14 @@ export async function coachLibraryRoutes(app: FastifyInstance): Promise<void> {
   };
 
   /** Ouvrir les réponses les marque comme lues. */
-  app.get('/form-assignments/:id', async (req): Promise<FormAssignmentDto> => {
+  app.get('/form-assignments/:id', async (req): Promise<FormAssignmentDto & { history: AnswerHistory }> => {
     const coach = requireCoach(req);
     const row = await ownedAssignment(coach.id, idParam.parse(req.params).id);
     if (row.status === 'submitted' && !row.coachSeenAt) {
       row.coachSeenAt = new Date();
       await db.update(formAssignments).set({ coachSeenAt: row.coachSeenAt }).where(eq(formAssignments.id, row.id));
     }
-    return toAssignmentDto(row);
+    return { ...toAssignmentDto(row), history: await answerHistory(row) };
   });
 
   /** Annule un envoi, ou supprime une réponse. */

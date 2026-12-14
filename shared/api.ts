@@ -241,6 +241,9 @@ export type FormAssignmentSummary = {
 
 export type FormAssignmentDto = FormAssignmentSummary & { schema: FormSchema; answers: Answers; message: string };
 
+/** Les réponses chiffrées (échelle, nombre) au même bilan, de la plus ancienne à celle-ci, par question. */
+export type AnswerHistory = Record<string, { on: string; value: number }[]>;
+
 /* ───────── Espace client ───────── */
 
 export type MyWorkout = {

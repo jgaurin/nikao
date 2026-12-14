@@ -314,3 +314,18 @@ test('un exercice remplacé en séance : statistiques, dernière fois et coach s
   assert.equal(seen.data.items[first.id].lines[first.lines[0].id].swaps[0].name, 'Hack squat', 'le nom vient de la bibliothèque');
   assert.equal(seen.content.blocks.flatMap((b: any) => b.items).find((i: any) => i.id === first.id).lines[0].name, first.lines[0].name, 'la séance prévue ne change pas');
 });
+
+test('bilans : le coach voit l’évolution de chaque chiffre, jamais les envois d’après', async () => {
+  const coach = new Agent(app);
+  await coach.post('/api/auth/login', { email: 'coach@demo.test', password: 'mot-de-passe-demo' });
+  const client = (await coach.get('/api/coach/overview')).body.clients.find((c: any) => c.firstName === 'Jorian');
+  const all = (await coach.get(`/api/coach/clients/${client.id}/forms`)).body.filter((f: any) => f.name === 'Bilan de la semaine' && f.status === 'submitted').sort((a: any, b: any) => a.submittedAt.localeCompare(b.submittedAt));
+  assert.ok(all.length >= 6);
+  const open = async (i: number) => (await coach.get(`/api/coach/form-assignments/${all[i].id}`)).body;
+  const [first, third, last] = [await open(0), await open(2), await open(5)];
+  const id = (label: string) => last.schema.sections.flatMap((s: any) => s.questions).find((q: any) => q.label === label).id;
+  assert.deepEqual(first.history, {}, 'un premier bilan n’a pas d’évolution');
+  assert.deepEqual(third.history[id('Ton poids ce matin')].map((p: any) => p.value), [74.2, 74.6, 75]);
+  assert.deepEqual(last.history[id('Ton stress')].map((p: any) => p.value), [4, 4, 4, 3, 2, 2]);
+  assert.equal(last.history[id('Comment se sont passées tes séances ?')], undefined, 'seulement les chiffres');
+});

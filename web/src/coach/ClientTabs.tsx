@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, Play, Send, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, FormTemplateDto, LogDetail, MediaDto } from '../../../shared/api.ts';
+import type { AnswerHistory, ClientStats, CommentDto, FormAssignmentDto, FormAssignmentSummary, FormTemplateDto, LogDetail, MediaDto } from '../../../shared/api.ts';
 import { questionCount } from '../../../shared/forms.ts';
 import { api } from '../lib/api.ts';
 import { formatDate, formatInstant, plural } from '../lib/format.ts';
@@ -216,7 +216,7 @@ export function ClientFormAnswers() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { confirm, toast } = useFeedback();
-  const form = useQuery({ queryKey: ['coach', 'form-assignment', assignmentId], queryFn: () => api<FormAssignmentDto>(`/coach/form-assignments/${assignmentId}`) });
+  const form = useQuery({ queryKey: ['coach', 'form-assignment', assignmentId], queryFn: () => api<FormAssignmentDto & { history: AnswerHistory }>(`/coach/form-assignments/${assignmentId}`) });
   // Ouvrir des réponses les marque comme lues : le tableau de bord et la liste doivent suivre.
   const openedId = form.data?.id;
   useEffect(() => {
@@ -270,7 +270,7 @@ export function ClientFormAnswers() {
               {form.data.started ? `${client.firstName} a commencé à répondre, mais n'a pas encore envoyé. Voici son brouillon.` : `${client.firstName} n'a pas encore ouvert ce formulaire. Voici les questions qu'il verra.`}
             </p>
           )}
-          <FormAnswers schema={form.data.schema} answers={form.data.answers} />
+          <FormAnswers schema={form.data.schema} answers={form.data.answers} history={form.data.history} />
         </>
       )}
     </div>

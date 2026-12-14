@@ -1,6 +1,6 @@
-import { and, eq } from 'drizzle-orm';
-import type { FormAssignmentDto, FormAssignmentSummary } from '../../../shared/api.ts';
-import { todayIso } from '../../../shared/dates.ts';
+import { and, desc, eq, isNotNull, lte } from 'drizzle-orm';
+import type { AnswerHistory, FormAssignmentDto, FormAssignmentSummary } from '../../../shared/api.ts';
+import { dateOfInstant, todayIso } from '../../../shared/dates.ts';
 import { allQuestions, isAnswered, missingRequired, visibleQuestions, type Answers } from '../../../shared/forms.ts';
 import { db } from '../db/client.ts';
 import { bodyWeights, clients, formAssignments } from '../db/schema.ts';
@@ -19,6 +19,25 @@ export const toAssignmentSummary = (a: Assignment): FormAssignmentSummary => ({
 });
 
 export const toAssignmentDto = (a: Assignment): FormAssignmentDto => ({ ...toAssignmentSummary(a), schema: a.schema, answers: a.answers, message: a.message });
+
+/** Les huit derniers envois du même bilan : le coach voit d'un coup d'œil ce qui monte et ce qui descend. */
+export async function answerHistory(a: Assignment): Promise<AnswerHistory> {
+  const out: AnswerHistory = {};
+  if (!a.templateId || !a.submittedAt) return out;
+  const rows = await db
+    .select({ answers: formAssignments.answers, on: formAssignments.submittedAt })
+    .from(formAssignments)
+    .where(and(eq(formAssignments.clientId, a.clientId), eq(formAssignments.templateId, a.templateId), isNotNull(formAssignments.submittedAt), lte(formAssignments.submittedAt, a.submittedAt)))
+    .orderBy(desc(formAssignments.submittedAt))
+    .limit(8);
+  rows.reverse();
+  for (const q of allQuestions(a.schema)) {
+    if (q.type !== 'scale' && q.type !== 'number') continue;
+    const points = rows.flatMap((r) => (typeof r.answers[q.id] === 'number' ? [{ on: dateOfInstant(r.on as Date), value: r.answers[q.id] as number }] : []));
+    if (points.length > 1 && typeof a.answers[q.id] === 'number') out[q.id] = points;
+  }
+  return out;
+}
 
 /**
  * Enregistre les réponses du client. Tant qu'il n'a pas envoyé, c'est un brouillon qu'il
