@@ -36,7 +36,7 @@ Une nouveauté n'entre que si les cinq réponses sont oui. Sinon elle saute, mê
 | M1 | Échelle de texte | 10 tailles au plus dans toute l'app, nommées ; aucune taille écrite à la main |
 | M2 | Action principale | un seul bouton plein à la couleur de la marque visible à la fois (hors choix dans une liste) |
 | M3 | Poids | un client ne télécharge jamais le code du coach ; JavaScript ≤ 160 Ko envoyés à la première ouverture (250 en ligne le 13/12). Le seuil de départ, 130, demandait d'enlever la relecture des séances gardées hors réseau : non. Vérifié à chaque build |
-| M4 | Vitesse | accueil du client affiché en ≤ 2,5 s sur une 4G lente et un téléphone moyen ; rien ne saute (CLS ≤ 0,05) |
+| M4 | Vitesse | accueil du client affiché en ≤ 2,5 s sur une 4G lente et un téléphone moyen (3,5 s pour le site public et l'espace coach) ; rien ne saute (CLS ≤ 0,05) |
 | M5 | Clavier | tout se fait sans souris : focus toujours visible, fenêtre fermée par Échap, focus rendu au bouton |
 | M6 | États | chaque liste a son chargement, son vide (avec l'action qui suit) et son erreur (avec « Réessayer ») |
 
@@ -65,7 +65,7 @@ Une nouveauté n'entre que si les cinq réponses sont oui. Sinon elle saute, mê
 
 1. Rien ne déborde, aucun libellé coupé dans un bouton, un onglet ou un titre.
 2. Zone à toucher : 44 px minimum sur téléphone (40 px de large pour les 7 jours d’un calendrier), 32 px sur ordinateur.
-3. Aucun texte sous 12 px (11 px pour les onglets du bas, comme sur iOS et Android).
+3. Aucun texte sous 12 px.
 4. Contraste 4,5:1 (3:1 pour les gros titres). Blanc sur la couleur de la marque : 4,1:1, pour garder son
    jaune #F2B705 exact (texte noir dessus) ; les couleurs choisies par un coach sont corrigées toutes seules.
 5. Chaque bouton a un nom, aucune erreur JavaScript ni réponse en erreur du serveur.

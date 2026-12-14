@@ -336,4 +336,10 @@ comprendre simplement, bien agencé ». **Avant d'ajouter quoi que ce soit : les
   un fichier de `coach/` ou `public/` depuis `client/`, `shared/` ou `lib/`.
 - **Réseau** : `query.isLoadingError` (première ouverture ratée) et non `isError` (un simple rafraîchissement raté effacerait
   l'écran), toujours avec « Réessayer ». Une erreur d'écran tombe dans `lib/ErrorBoundary.tsx`.
+- **Après la mise en ligne, vérifier la compression** : `curl -sD - -o /dev/null -H "Accept-Encoding: br, gzip"` sur un
+  `/assets/index-*.js` doit montrer un seul `Content-Encoding: br` (~159 Ko), et l'app doit s'ouvrir. Testé avant derrière un
+  Apache 2.4 local réglé comme Ubuntu (mod_deflate) : bon.
+- Retiré dans cette branche, à remettre s'il le demande : tous les records à l'accueil du client (ils étaient dans la
+  maquette du 27/11 ; maintenant seulement les nouveaux), l'onglet Séances de la fiche client (fondu dans Suivi), les flèches
+  « descendre » des leçons et des parties de « Ma page » (remonter suffit).
 - `noUnusedLocals` est actif. Les captures du site (`scripts/captures-site.mjs`) sont à refaire quand ces écrans changent.

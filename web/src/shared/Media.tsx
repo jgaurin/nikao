@@ -170,7 +170,8 @@ export function PhotoPicker({ current, value, onChange, name }: { current: { ima
 export function Photo({ src, fallback }: { src: string | undefined; fallback?: ReactNode }) {
   const [broken, setBroken] = useState<string | null>(null);
   if (!src || broken === src) return <>{fallback ?? <Dumbbell className="m-auto size-5 text-mute/60" aria-hidden="true" />}</>;
-  return <img src={src} alt="" onError={() => setBroken(src)} className="size-full object-cover" />;
+  // Après le reste : ce sont des vignettes, le texte et les boutons passent avant.
+  return <img loading="lazy" fetchPriority="low" src={src} alt="" onError={() => setBroken(src)} className="size-full object-cover" />;
 }
 
 /** Garde sur le téléphone les photos du programme, pendant qu'il y a du réseau : à la salle, elles seront là. */

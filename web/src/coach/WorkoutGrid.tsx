@@ -337,7 +337,7 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
       <label className="relative flex items-center">
         <span className="sr-only">Chercher un exercice</span>
         <Search className="pointer-events-none absolute left-3 size-4 text-mute" aria-hidden="true" />
-        <Input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Squat, développé couché…" className="pl-9" />
+        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Squat, développé couché…" className="pl-9" />
       </label>
       {categories.length > 0 && (
         <div className="flex gap-1.5 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none] sm:flex-wrap">
