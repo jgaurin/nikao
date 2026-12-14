@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (!value) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        {query.isError ? (
+        {query.isLoadingError ? (
           <>
             <p className="display text-2xl">Pas de connexion</p>
             <p className="max-w-sm text-mute">Impossible de joindre l'app pour l'instant. Vérifie ton réseau puis réessaie.</p>

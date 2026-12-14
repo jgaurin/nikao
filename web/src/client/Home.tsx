@@ -509,7 +509,7 @@ export function Home() {
       <main className="flex flex-col gap-4 px-4">
         {home.isPending ? (
           <Spinner />
-        ) : home.isError || !home.data ? (
+        ) : home.isLoadingError || !home.data ? (
           <ErrorNote error={home.error} retry={() => home.refetch()} />
         ) : (
           <>

@@ -25,7 +25,7 @@ export function Learn() {
       <main className="flex flex-col gap-3 px-4">
         {lessons.isPending ? (
           <Spinner />
-        ) : lessons.isError ? (
+        ) : lessons.isLoadingError ? (
           <ErrorNote error={lessons.error} retry={() => lessons.refetch()} />
         ) : (
           <>
@@ -82,7 +82,7 @@ export function LessonPage() {
     return (
       <>
         <ScreenHeader title="Leçon" back="/apprendre" />
-        <main className="px-4">{lessons.isError ? <ErrorNote error={lessons.error} retry={() => lessons.refetch()} /> : <EmptyState title="Leçon introuvable">Elle a peut-être été retirée par ton coach.</EmptyState>}</main>
+        <main className="px-4">{lessons.isLoadingError ? <ErrorNote error={lessons.error} retry={() => lessons.refetch()} /> : <EmptyState title="Leçon introuvable">Elle a peut-être été retirée par ton coach.</EmptyState>}</main>
       </>
     );
   }

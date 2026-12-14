@@ -40,6 +40,6 @@ export function SiteRoute() {
   const home = window.location.origin;
   if (ready !== undefined) return <Vitrine site={ready} home={home} />;
   if (query.isPending) return <Spinner />;
-  if (query.isError && !(query.error instanceof ApiFailure && query.error.status === 404)) return <ErrorNote error={query.error} retry={() => query.refetch()} />;
+  if (query.isLoadingError && !(query.error instanceof ApiFailure && query.error.status === 404)) return <ErrorNote error={query.error} retry={() => query.refetch()} />;
   return <Vitrine site={query.data ?? null} home={home} />;
 }

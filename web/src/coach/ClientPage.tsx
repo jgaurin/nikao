@@ -111,7 +111,7 @@ export function ClientPage() {
   });
 
   if (query.isPending) return <Spinner />;
-  if (query.isError || !query.data) return <ErrorNote error={query.error} retry={() => query.refetch()} />;
+  if (query.isLoadingError || !query.data) return <ErrorNote error={query.error} retry={() => query.refetch()} />;
   const client = query.data;
   const [statusLabel, statusTone] = STATUS[client.status];
   const base = `/coach/clients/${client.id}`;
@@ -360,7 +360,9 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
           Ajouter un test
         </Button>
       </div>
-      {latest.length > 0 ? (
+      {list.isLoadingError ? (
+        <ErrorNote error={list.error} retry={() => list.refetch()} />
+      ) : latest.length > 0 ? (
         <ul className="divide-y divide-line">
           {latest.map((r) => (
             <li key={r.id} className="flex items-center gap-3 py-2 text-sm">
@@ -494,6 +496,8 @@ export function ClientOverview() {
           </div>
           {logs.isPending ? (
             <Spinner />
+          ) : logs.isLoadingError ? (
+            <ErrorNote error={logs.error} retry={() => logs.refetch()} />
           ) : recent.length ? (
             <Card className="divide-y divide-line overflow-hidden">
               {recent.map((log) => (

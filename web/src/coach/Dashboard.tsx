@@ -344,7 +344,7 @@ export function Dashboard() {
   }, [all, filter, search]);
 
   if (overview.isPending) return <Spinner />;
-  if (overview.isError || !data) return <ErrorNote error={overview.error} retry={() => overview.refetch()} />;
+  if (overview.isLoadingError || !data) return <ErrorNote error={overview.error} retry={() => overview.refetch()} />;
 
   const options: { value: Filter; label: string }[] = [
     { value: 'active', label: `Tous · ${counts.active}` },

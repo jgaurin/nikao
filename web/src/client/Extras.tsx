@@ -24,7 +24,7 @@ export function Challenges() {
   const today = todayIso();
 
   if (list.isPending) return <Spinner />;
-  if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
+  if (list.isLoadingError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
   if (!list.data.length) return <EmptyState title="Pas de défi en ce moment" />;
 
   return (
@@ -138,7 +138,7 @@ export function MediaLibrary() {
       </div>
       {list.isPending ? (
         <Spinner />
-      ) : list.isError ? (
+      ) : list.isLoadingError ? (
         <ErrorNote error={list.error} retry={() => list.refetch()} />
       ) : list.data.length === 0 ? (
         <EmptyState title="Aucune photo">Ton avant / après, ou une vidéo pour {coach}.</EmptyState>

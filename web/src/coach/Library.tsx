@@ -44,7 +44,7 @@ export function Templates() {
       />
       {templates.isPending ? (
         <Spinner />
-      ) : templates.isError ? (
+      ) : templates.isLoadingError ? (
         <ErrorNote error={templates.error} retry={() => templates.refetch()} />
       ) : templates.data.length === 0 ? (
         <EmptyState icon={<Layers className="size-5" aria-hidden="true" />} title="Aucun modèle">
@@ -227,7 +227,7 @@ export function Exercises() {
       />
       {list.isPending ? (
         <Spinner />
-      ) : list.isError ? (
+      ) : list.isLoadingError ? (
         <ErrorNote error={list.error} retry={() => list.refetch()} />
       ) : (
         <>

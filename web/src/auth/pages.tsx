@@ -235,7 +235,7 @@ export function Access() {
       </AuthShell>
     );
   }
-  if (info.isError || !info.data) {
+  if (info.isLoadingError || !info.data) {
     return (
       <AuthShell title="Lien expiré" subtitle="Ce lien n'est plus valable : il a déjà servi, ou il est trop ancien.">
         <p className="rounded-xl bg-soft p-4 text-ink-2">Demande un nouveau lien à ton coach. Si tu as déjà créé ton compte, connecte-toi simplement.</p>

@@ -38,7 +38,7 @@ export function SitePage() {
   const user = useUser();
   const [chosen, setChosen] = useState<SiteContent | null>(null);
   if (site.isPending || brand.isPending) return <Spinner />;
-  if (site.isError || brand.isError) return <ErrorNote error={site.error ?? brand.error} retry={() => (void site.refetch(), void brand.refetch())} />;
+  if (site.isLoadingError || brand.isLoadingError) return <ErrorNote error={site.error ?? brand.error} retry={() => (void site.refetch(), void brand.refetch())} />;
   const content = site.data.content ?? chosen;
   if (!content)
     return (

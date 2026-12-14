@@ -520,7 +520,7 @@ export function ProgramEditor() {
   });
 
   if (query.isPending) return <Spinner />;
-  if (query.isError || !program || !week || !workout) return <ErrorNote error={query.error ?? new Error('Programme introuvable.')} retry={() => query.refetch()} />;
+  if (query.isLoadingError || !program || !week || !workout) return <ErrorNote error={query.error ?? new Error('Programme introuvable.')} retry={() => query.refetch()} />;
 
   const dates = program.startDate ? weekDates(program.startDate, week.position) : null;
 

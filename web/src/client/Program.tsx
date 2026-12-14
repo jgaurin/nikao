@@ -36,7 +36,7 @@ export function ProgramPage() {
   const navigate = useNavigate();
 
   if (home.isPending) return <Spinner />;
-  if (home.isError || !home.data) return <ErrorNote error={home.error} retry={() => home.refetch()} />;
+  if (home.isLoadingError || !home.data) return <ErrorNote error={home.error} retry={() => home.refetch()} />;
   const program = home.data.program;
   if (!program || !program.weeks.length) {
     return (
@@ -187,7 +187,7 @@ function perWeek(home: MyHome): number {
 export function PlanningPage() {
   const home = useHome();
   if (home.isPending) return <Spinner />;
-  if (home.isError || !home.data) return <ErrorNote error={home.error} retry={() => home.refetch()} />;
+  if (home.isLoadingError || !home.data) return <ErrorNote error={home.error} retry={() => home.refetch()} />;
   if (!home.data.program) {
     return (
       <>

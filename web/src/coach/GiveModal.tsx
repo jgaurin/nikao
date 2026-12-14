@@ -53,6 +53,8 @@ export function GiveModal({ source, onClose }: { source: { id: string; title: st
     >
       {overview.isPending ? (
         <Spinner />
+      ) : overview.isLoadingError ? (
+        <ErrorNote error={overview.error} retry={() => overview.refetch()} />
       ) : clients.length === 0 ? (
         <EmptyState title="Aucun client">Crée d'abord la fiche d'un client.</EmptyState>
       ) : (

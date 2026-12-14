@@ -53,7 +53,7 @@ export function LogPanel({ logId, hideTitle }: { logId: string; hideTitle?: bool
   };
 
   if (log.isPending) return <Spinner />;
-  if (log.isError) return <ErrorNote error={log.error} retry={() => log.refetch()} />;
+  if (log.isLoadingError) return <ErrorNote error={log.error} retry={() => log.refetch()} />;
   return <LogView log={log.data} clientFirstName={null} coachFirstName={home.data?.coachFirstName} onSend={send} hideTitle={hideTitle} />;
 }
 
@@ -133,7 +133,7 @@ function Records({ unit }: { unit: LoadUnit }) {
   const stats = useQuery(statsQuery);
   const [open, setOpen] = useState<string | null>(null);
   if (records.isPending) return <Spinner />;
-  if (records.isError) return <ErrorNote error={records.error} retry={() => records.refetch()} />;
+  if (records.isLoadingError) return <ErrorNote error={records.error} retry={() => records.refetch()} />;
   if (!records.data.length) return <EmptyState title="Pas encore de record">Ils arrivent dès tes premières séries avec une charge.</EmptyState>;
   return (
     <Card className="flex flex-col divide-y divide-line overflow-hidden">
@@ -195,7 +195,7 @@ function VolumeCard() {
 function WeightCard() {
   const stats = useQuery(statsQuery);
   if (stats.isPending) return <Spinner />;
-  if (stats.isError) return <ErrorNote error={stats.error} retry={() => stats.refetch()} />;
+  if (stats.isLoadingError) return <ErrorNote error={stats.error} retry={() => stats.refetch()} />;
   const weights = stats.data.weights;
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -213,7 +213,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
   const history = useQuery({ queryKey: ['me', 'history'], queryFn: () => api<HistoryItem[]>('/me/history') });
   const [open, setOpen] = useState<string | null>(null);
   if (history.isPending) return <Spinner />;
-  if (history.isError) return <ErrorNote error={history.error} retry={() => history.refetch()} />;
+  if (history.isLoadingError) return <ErrorNote error={history.error} retry={() => history.refetch()} />;
   if (!history.data.length) return <EmptyState title="Aucune séance faite">Ta première séance terminée arrivera ici.</EmptyState>;
   return (
     <section aria-label="Séances faites" className="flex flex-col gap-2">
@@ -378,7 +378,7 @@ export function FormFill() {
   const sections = useMemo(() => (form.data && answers ? form.data.schema.sections.filter((s) => visibleInSection(form.data.schema, s, answers).length > 0) : []), [form.data, answers]);
 
   if (form.isPending || (form.data && answers === null)) return <Spinner />;
-  if (form.isError || !form.data || !answers) {
+  if (form.isLoadingError || !form.data || !answers) {
     return (
       <>
         <ScreenHeader title="Formulaire" back="/accueil" />

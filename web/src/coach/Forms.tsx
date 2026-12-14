@@ -54,7 +54,7 @@ export function Forms() {
       />
       {forms.isPending ? (
         <Spinner />
-      ) : forms.isError ? (
+      ) : forms.isLoadingError ? (
         <ErrorNote error={forms.error} retry={() => forms.refetch()} />
       ) : forms.data.length === 0 ? (
         <EmptyState
@@ -320,7 +320,11 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 className="display text-2xl">Envoyer</h2>
         <p className="rounded-xl bg-soft p-3.5 text-base text-ink-2">{WHERE_CLIENT_SEES_IT}</p>
-        {clients.length === 0 ? (
+        {overview.isPending ? (
+          <Spinner />
+        ) : overview.isLoadingError ? (
+          <ErrorNote error={overview.error} retry={() => overview.refetch()} />
+        ) : clients.length === 0 ? (
           <p className="text-base text-mute">Tu n'as pas encore de client.</p>
         ) : (
           <>
@@ -463,8 +467,8 @@ export function FormEditor() {
 
   const all = useMemo(() => (draft ? allQuestions(draft.schema) : []), [draft]);
 
-  if (query.isPending || (!draft && !query.isError)) return <Spinner />;
-  if (query.isError || !draft || !query.data) return <ErrorNote error={query.error ?? new Error('Formulaire introuvable.')} retry={() => query.refetch()} />;
+  if (query.isPending || (!draft && !query.isLoadingError)) return <Spinner />;
+  if (query.isLoadingError || !draft || !query.data) return <ErrorNote error={query.error ?? new Error('Formulaire introuvable.')} retry={() => query.refetch()} />;
 
   const sections = draft.schema.sections;
   const setSchema = (fn: (schema: FormSchema) => void) => {

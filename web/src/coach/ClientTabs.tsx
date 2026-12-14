@@ -27,7 +27,7 @@ export function ClientLogs() {
   const client = useClient();
   const logs = useQuery(clientLogsQuery(client.id));
   if (logs.isPending) return <Spinner />;
-  if (logs.isError) return <ErrorNote error={logs.error} retry={() => logs.refetch()} />;
+  if (logs.isLoadingError) return <ErrorNote error={logs.error} retry={() => logs.refetch()} />;
   if (!logs.data.length) return <EmptyState title="Aucune séance pour l'instant">Dès que {client.firstName} terminera une séance, tu la verras ici avec le détail de ce qui était prévu et de ce qu'il a fait.</EmptyState>;
   return (
     <Card className="divide-y divide-line overflow-hidden">
@@ -61,7 +61,7 @@ export function ClientLog() {
   return (
     <div className="flex flex-col gap-4">
       <BackLink to="..">Toutes les séances</BackLink>
-      {log.isPending ? <Spinner /> : log.isError ? <ErrorNote error={log.error} retry={() => log.refetch()} /> : <LogView log={log.data} clientFirstName={client.firstName} onSend={send} />}
+      {log.isPending ? <Spinner /> : log.isLoadingError ? <ErrorNote error={log.error} retry={() => log.refetch()} /> : <LogView log={log.data} clientFirstName={client.firstName} onSend={send} />}
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function ClientProgress() {
   const client = useClient();
   const stats = useQuery({ queryKey: ['coach', 'client', client.id, 'stats'], queryFn: () => api<ClientStats>(`/coach/clients/${client.id}/stats`) });
   if (stats.isPending) return <Spinner />;
-  if (stats.isError) return <ErrorNote error={stats.error} retry={() => stats.refetch()} />;
+  if (stats.isLoadingError) return <ErrorNote error={stats.error} retry={() => stats.refetch()} />;
   return (
     <div className="flex flex-col gap-4">
       <OneRmCard client={client} />
@@ -149,6 +149,8 @@ function SendFormModal({ open, onClose }: { open: boolean; onClose: () => void }
     >
       {templates.isPending ? (
         <Spinner />
+      ) : templates.isLoadingError ? (
+        <ErrorNote error={templates.error} retry={() => templates.refetch()} />
       ) : (
         <>
           <Field label="Formulaire" hint="Tu peux modifier tes formulaires dans le menu « Formulaires ».">
@@ -187,7 +189,7 @@ export function ClientForms() {
       </div>
       {forms.isPending ? (
         <Spinner />
-      ) : forms.isError ? (
+      ) : forms.isLoadingError ? (
         <ErrorNote error={forms.error} retry={() => forms.refetch()} />
       ) : forms.data.length === 0 ? (
         <EmptyState title="Aucun formulaire envoyé">Envoie ton bilan initial pour connaître son objectif, sa santé et ses disponibilités, ou un bilan de la semaine pour faire le point.</EmptyState>
@@ -251,7 +253,7 @@ export function ClientFormAnswers() {
       <BackLink to="..">Tous ses formulaires</BackLink>
       {form.isPending ? (
         <Spinner />
-      ) : form.isError ? (
+      ) : form.isLoadingError ? (
         <ErrorNote error={form.error} retry={() => form.refetch()} />
       ) : (
         <>

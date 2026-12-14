@@ -509,7 +509,7 @@ export function WorkoutRun() {
   if (!home.data || !workout || !found) {
     return (
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 p-5">
-        <ErrorNote error={home.error ?? new Error('Cette séance est introuvable.')} retry={home.isError ? () => home.refetch() : undefined} />
+        <ErrorNote error={home.error ?? new Error('Cette séance est introuvable.')} retry={home.isLoadingError ? () => home.refetch() : undefined} />
         <Button onClick={() => navigate('/accueil')}>Retour à l'accueil</Button>
       </div>
     );

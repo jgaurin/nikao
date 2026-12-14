@@ -25,7 +25,7 @@ export function BrandPage() {
   return (
     <>
       <PageTitle title="Ma marque" />
-      {query.isPending ? <Spinner /> : query.isError ? <ErrorNote error={query.error} retry={() => query.refetch()} /> : <Editor saved={query.data} />}
+      {query.isPending ? <Spinner /> : query.isLoadingError ? <ErrorNote error={query.error} retry={() => query.refetch()} /> : <Editor saved={query.data} />}
     </>
   );
 }

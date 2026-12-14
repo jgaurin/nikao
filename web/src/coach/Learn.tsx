@@ -67,7 +67,7 @@ function Lessons({ adding, onAdded }: Adding) {
     void refresh();
   };
   if (list.isPending) return <Spinner />;
-  if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
+  if (list.isLoadingError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
   const move = (i: number) => {
     const ids = list.data.map((l) => l.id);
     [ids[i], ids[i - 1]] = [ids[i - 1], ids[i]];
@@ -303,7 +303,7 @@ function Challenges({ adding, onAdded }: Adding) {
     void refresh();
   };
   if (list.isPending) return <Spinner />;
-  if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
+  if (list.isLoadingError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
   return (
     <div className="flex flex-col gap-3">
       {list.data.length === 0 && <EmptyState title="Aucun défi">Lance un défi : un mois sans sucre, 10 000 pas par jour, 2 litres d'eau…</EmptyState>}
