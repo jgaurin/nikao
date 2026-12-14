@@ -318,8 +318,8 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 
 ## Branche `ameliorations` (13-14/12/2026)
 
-**Mise en ligne le 14/12/2026** (son accord), commit `2525e50`, sans migration. Pas fusionnée dans `main` ni envoyée sur GitHub
-(pas demandé). Retour en arrière (base inchangée) : sur le VPS, dans `/opt/app-coach`,
+**Mise en ligne, fusionnée dans `main` et envoyée sur GitHub le 14/12/2026** (son accord), commit `2525e50`, sans
+migration. Retour en arrière (base inchangée) : sur le VPS, dans `/opt/app-coach`,
 `docker tag app-coach-app:avant-ameliorations app-coach-app:latest` puis la commande `up -d --no-build` habituelle.
 Sauvegardes d'avant : `sauvegardes/avant-ameliorations-2026-12-14.dump` et `code-avant-ameliorations-2026-12-14.tgz`.
 Les téléphones gardent hors réseau les données de la version d'avant : tout champ ajouté à `/api/me/home` peut manquer
