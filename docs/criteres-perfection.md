@@ -8,6 +8,38 @@ plus rien**.
 Audit : `node scripts/audit/ecrans.mjs <dossier>` (tous les écrans) et `node scripts/audit/parcours.mjs <dossier>`
 (les parcours, avec le nombre de touches) ; `MARQUE="#e63c00,moderne,blanc"` devant la commande audite avec une marque. L'app doit tourner (`BASE=http://localhost:8083` par défaut).
 
+## Avant d'ajouter quoi que ce soit (14/12/2026 : « ajoute pas si inutile, améliore selon des critères définis au préalable »)
+
+Une nouveauté n'entre que si les cinq réponses sont oui. Sinon elle saute, même déjà codée.
+
+1. **Fréquent** : elle règle un problème que le coach ou le client rencontre chaque semaine.
+2. **Moins** : elle enlève des gestes, une erreur ou une question par rapport à aujourd'hui.
+3. **À sa place** : pas de nouvel écran, de nouvel onglet ni de nouveau réglage.
+4. **Discrète** : celui qui n'en a pas besoin ne voit presque rien de plus.
+5. **Juste** : les chiffres enregistrés deviennent plus vrais, ou restent vrais (hors réseau compris).
+
+| Idée | Verdict |
+|---|---|
+| Voir la dernière performance en écrivant la séance | oui : aujourd'hui le coach change d'écran pour chaque exercice |
+| Copier une semaine en progressant (+2,5 kg) | oui : remplace une retouche charge par charge |
+| ± sur toutes les charges d'un exercice | oui : 1 geste au lieu d'une saisie par série |
+| « Reprendre » les charges faites dans les lignes | **non** : la copie avec progression fait mieux, et il n'apparaissait que parfois |
+| Remplacer un exercice en séance | oui : machine prise ou douleur ; aujourd'hui la charge est notée sur le mauvais exercice |
+| Réglage « autoriser le remplacement » | **non** : un réglage de plus pour un cas que personne n'a demandé ; le coach voit l'échange |
+| Évolution des bilans | oui, dans l'onglet existant : aujourd'hui il faut ouvrir les bilans un par un |
+| Formulaire de contact sur la page publique | **non** : le contact direct (téléphone, message) est déjà sous le pouce |
+
+## Le niveau visé (mesuré, pas ressenti)
+
+| | Critère | Seuil |
+|---|---|---|
+| M1 | Échelle de texte | 10 tailles au plus dans toute l'app, nommées ; aucune taille écrite à la main |
+| M2 | Action principale | un seul bouton plein à la couleur de la marque visible à la fois (hors choix dans une liste) |
+| M3 | Poids | un client ne télécharge jamais le code du coach ; JavaScript ≤ 130 Ko compressé à la première ouverture |
+| M4 | Vitesse | accueil du client affiché en ≤ 2,5 s sur une 4G lente et un téléphone moyen ; rien ne saute (CLS ≤ 0,05) |
+| M5 | Clavier | tout se fait sans souris : focus toujours visible, fenêtre fermée par Échap, focus rendu au bouton |
+| M6 | États | chaque liste a son chargement, son vide (avec l'action qui suit) et son erreur (avec « Réessayer ») |
+
 ## A. Mesuré sur chaque écran (360 × 640, 390 × 844, 1440 × 900)
 
 1. Rien ne déborde, aucun libellé coupé dans un bouton, un onglet ou un titre.
