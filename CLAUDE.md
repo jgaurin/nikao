@@ -316,7 +316,14 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
   certificat `*.niikao.fr` et le site Apache (`deploy/apache-niikao-coachs.conf`) : à faire seulement avec son accord.
   Ne jamais inventer d'avis, de prix ou de résultat dans un modèle. Page signalée : `cli.ts retirer-page <prenom-nom>`.
 
-## Branche `ameliorations` (13-14/12/2026, pas encore en ligne)
+## Branche `ameliorations` (13-14/12/2026)
+
+**Mise en ligne le 14/12/2026** (son accord), commit `2525e50`, sans migration. Pas fusionnée dans `main` ni envoyée sur GitHub
+(pas demandé). Retour en arrière (base inchangée) : sur le VPS, dans `/opt/app-coach`,
+`docker tag app-coach-app:avant-ameliorations app-coach-app:latest` puis la commande `up -d --no-build` habituelle.
+Sauvegardes d'avant : `sauvegardes/avant-ameliorations-2026-12-14.dump` et `code-avant-ameliorations-2026-12-14.tgz`.
+Les téléphones gardent hors réseau les données de la version d'avant : tout champ ajouté à `/api/me/home` peut manquer
+(testé par `hors-ligne.mjs`).
 
 Sa consigne : « ajoute pas si inutile, améliore selon des critères définis au préalable » et « pas trop le bordel, on doit
 comprendre simplement, bien agencé ». **Avant d'ajouter quoi que ce soit : les 5 questions de `docs/criteres-perfection.md`.**
@@ -339,7 +346,7 @@ comprendre simplement, bien agencé ». **Avant d'ajouter quoi que ce soit : les
   l'écran), toujours avec « Réessayer ». Une erreur d'écran tombe dans `lib/ErrorBoundary.tsx`.
 - Derniers contrôles (14/12) : tout est bon sauf la vitesse, à la limite : accueil et programme du client entre 2,36 et 2,62 s
   selon la mesure (objectif 2,5 s).
-- **Après la mise en ligne, vérifier la compression** : `curl -sD - -o /dev/null -H "Accept-Encoding: br, gzip"` sur un
+- **Après chaque mise en ligne, vérifier la compression** (bon le 14/12) : `curl -sD - -o /dev/null -H "Accept-Encoding: br, gzip"` sur un
   `/assets/index-*.js` doit montrer un seul `Content-Encoding: br` (~159 Ko), et l'app doit s'ouvrir. Testé avant derrière un
   Apache 2.4 local réglé comme Ubuntu (mod_deflate) : bon.
 - Retiré dans cette branche, à remettre s'il le demande : tous les records à l'accueil du client (ils étaient dans la
