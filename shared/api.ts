@@ -268,7 +268,8 @@ export type MyHome = {
   previous: Record<string, PreviousPerf>;
   /** 1RM de référence par exercice : test du coach, sinon meilleure estimation récente. */
   oneRms: Record<string, number>;
-  exercises: Record<string, { videoUrl: string; imageUrl: string; bankId: string; cues: string }>;
+  /** Toute la bibliothèque du coach : un exercice peut être remplacé pendant la séance, hors réseau aussi. */
+  exercises: Record<string, { name: string; category: string; videoUrl: string; imageUrl: string; bankId: string; cues: string; archived: boolean }>;
   /** Bilans à remplir que le client n'a pas fermés (tous restent dans son profil). */
   pendingForms: FormAssignmentSummary[];
   /** Proposer « Choisis tes jours » : pas de planning, et le message n'a pas été fermé. */

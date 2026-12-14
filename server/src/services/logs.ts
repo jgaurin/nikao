@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import type { CommentDto, LogDetail, LogListItem, ServerLog } from '../../../shared/api.ts';
 import { dateOfInstant } from '../../../shared/dates.ts';
-import { doneSets, summarizeLog, type LogUpsert } from '../../../shared/log.ts';
-import { db } from '../db/client.ts';
-import { comments, logSets, programWeeks, programs, users, workoutLogs, workouts, type LogSnapshot } from '../db/schema.ts';
+import { doneSets, summarizeLog, type LogData, type LogUpsert } from '../../../shared/log.ts';
+import { db, type DbOrTx } from '../db/client.ts';
+import { comments, exercises, logSets, programWeeks, programs, users, workoutLogs, workouts, type LogSnapshot } from '../db/schema.ts';
 import type { AuthUser } from '../lib/auth.ts';
 import { forbidden, notFound } from '../lib/errors.ts';
 
@@ -46,6 +46,24 @@ export const toLogListItem = (row: LogRow, unread = 0): LogListItem => ({
 });
 
 /**
+ * Exercices remplacés pendant la séance : le nom vient de la bibliothèque du coach. Un exercice inconnu (supprimé depuis,
+ * ou d'un autre coach) garde son nom mais pas son lien : la séance arrive quand même.
+ */
+async function checkSwaps(tx: DbOrTx, coachId: string, data: LogData): Promise<void> {
+  const swaps = Object.values(data.items).flatMap((i) => Object.values(i.lines).flatMap((l) => l.swaps ?? []));
+  const ids = [...new Set(swaps.flatMap((s) => s.exerciseId ?? []))];
+  if (!ids.length) return;
+  const rows = await tx.select({ id: exercises.id, name: exercises.name }).from(exercises).where(and(eq(exercises.coachId, coachId), inArray(exercises.id, ids)));
+  const names = new Map(rows.map((r) => [r.id, r.name]));
+  for (const s of swaps) {
+    if (!s.exerciseId) continue;
+    const name = names.get(s.exerciseId);
+    if (name) s.name = name;
+    else s.exerciseId = null;
+  }
+}
+
+/**
  * Reçoit le journal d'une séance depuis le téléphone (en cours ou terminée).
  * L'envoi est idempotent : le téléphone peut le rejouer autant de fois qu'il veut après
  * une coupure de réseau, la version la plus récente gagne.
@@ -73,6 +91,7 @@ export async function upsertLog(client: AuthUser, workoutId: string, input: LogU
       existing?.status === 'done'
         ? existing.snapshot
         : { title: target.workout.title, weekPosition: target.week.position, workoutPosition: target.workout.position, programTitle: target.program.title, content: target.workout.content };
+    await checkSwaps(tx, target.program.coachId, input.data);
     const summary = summarizeLog(snapshot.content, input.data);
     const done = input.status === 'done';
     const finishedAt = done ? new Date(input.finishedAt ?? Date.now()) : null;

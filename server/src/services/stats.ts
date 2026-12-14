@@ -272,7 +272,7 @@ export async function clientHistory(clientId: string, limit = 30): Promise<Histo
     .select({ logId: logSets.logId, key: sql<string>`coalesce(${logSets.exerciseId}::text, lower(${logSets.exerciseName}))`, name: logSets.exerciseName, loadKg: logSets.loadKg, reps: logSets.reps, e1rm: logSets.e1rm, setIndex: logSets.setIndex })
     .from(logSets)
     .where(and(eq(logSets.clientId, clientId), eq(logSets.isDrop, false)))
-    .orderBy(asc(logSets.setIndex));
+    .orderBy(asc(logSets.id));
   type Top = { name: string; loadKg: number | null; reps: number; score: number };
   const byLog = new Map<string, Map<string, Top>>();
   for (const r of rows) {

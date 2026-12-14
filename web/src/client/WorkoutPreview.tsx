@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { MyHome, MyWorkout, PreviousPerf } from '../../../shared/api.ts';
 import { formatDayMonth } from '../../../shared/dates.ts';
-import { emptySet, type LogData, type SetEntry } from '../../../shared/log.ts';
+import { emptySet, lineParts, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatLoad, formatNumber, fromUnit, parseLoad, parseLoadKg, parsePct, prettyDuration, roundLoad, toUnit, type LoadUnit } from '../../../shared/parse.ts';
 import { FORMAT_HINTS, FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, namedLines, plannedRounds, setPlan, type BlockKind, type SetPlan, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
@@ -123,7 +123,7 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
       {items.map(({ block, item }) =>
         namedLines(item).map((line) => (
           <Card key={line.id} className="flex flex-col gap-2 p-3.5">
-            <h3 className="text-[17px] font-bold">{line.name}</h3>
+            <h3 className="text-[17px] font-bold">{[...new Set(lineParts(line, data.items[item.id]?.lines[line.id]).map((p) => p.line.name))].join(' puis ')}</h3>
             {setsOf(block, item, line).map((set, i) => (
               <div key={i} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
                 <label className="flex min-h-11 items-center gap-2 pr-1 text-[15px] font-semibold">

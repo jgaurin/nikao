@@ -1,9 +1,9 @@
-import { Check, ChevronLeft, ChevronRight, Info, Link2, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Info, Link2, MessageSquareText, Minus, Pause, Play, Plus, Repeat, RotateCcw, Send, Sparkles, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Photo } from '../shared/Media.tsx';
 import { useNavigate, useParams } from 'react-router';
 import type { MyHome } from '../../../shared/api.ts';
-import { RPE_HINTS, doneSets, emptySet, summarizeLog, type LogData, type SetEntry } from '../../../shared/log.ts';
+import { RPE_HINTS, applySwaps, doneSets, emptySet, summarizeLog, swapExercise, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatClock, formatLoad, formatMinutes, formatNumber, fromUnit, parseDuration, parseLoadKg, parseRange, parseTempo, roundLoad, toUnit, type LoadUnit, type Range } from '../../../shared/parse.ts';
 import { BLOCK_KINDS, BLOCK_LABELS, SET_TAG_HINTS, SET_TAG_LABELS, blockRounds, blockTitle, filledBlocks, isCircuit, isFilledItem, lineSetCount, namedLines, plannedRounds, restAfter, setPlan, setPlanText, type SetPlan, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { useUser } from '../lib/auth.tsx';
@@ -13,6 +13,7 @@ import { beep, keepScreenOn, unlockAudio, vibrate } from '../lib/sound.ts';
 import { Button, ErrorNote, Modal, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { findWorkout, sessionName, useHome } from './data.ts';
 import { SyncBanner } from './Home.tsx';
+import { SwapExercise } from './SwapExercise.tsx';
 import { ExerciseThumbButton, useExerciseSheet } from './ExerciseSheet.tsx';
 import { exerciseImages } from '../../../shared/bank.ts';
 import { SetTagBadge } from '../shared/SetTag.tsx';
@@ -78,11 +79,13 @@ function shownValues(home: MyHome, data: LogData, item: WorkoutItem, line: Worko
   if (!isCounted(plan)) return { load: null, reps: null };
 
   // Une série détaillée garde sa propre charge : on ne recopie pas celle de la série d'avant (top set → back off).
-  const before = !line.rows && sets[i - 1]?.done ? sets[i - 1] : null;
+  // Après un changement d'exercice, la série d'avant (et sa charge) n'est plus un repère.
+  const last = data.items[item.id]?.lines[line.id]?.swaps?.at(-1)?.from === i ? undefined : sets[i - 1];
+  const before = !line.rows && last?.done ? last : null;
   const history = (line.exerciseId ? home.previous[line.exerciseId]?.sets : undefined) ?? [];
   const past = history.filter((s) => !s.isDrop);
   const range = parseRange(plan.reps);
-  const previousLoad = sets[i - 1]?.done ? sets[i - 1].load : null;
+  const previousLoad = last?.done ? last.load : null;
   const prescribed = parseLoadKg(plan.load) ?? loadFromPct(plan.pctRm, line.exerciseId, home);
   if (line.rows) {
     // Série détaillée : ce que le coach a prévu pour cette série passe avant l'historique.
@@ -498,7 +501,9 @@ export function WorkoutRun() {
     return () => clearInterval(timer);
   }, []);
 
-  const steps = useMemo(() => (workout ? stepsOf(workout.content) : []), [workout]);
+  // La séance telle qu'il la fait : un exercice remplacé prend la place de celui qui était prévu.
+  const steps = useMemo(() => (workout ? stepsOf(applySwaps(workout.content, local?.data)) : []), [workout, local?.data]);
+  const [swapping, setSwapping] = useState<{ item: WorkoutItem; line: WorkoutLine } | null>(null);
 
   if (home.isPending) return <Spinner />;
   if (!home.data || !workout || !found) {
@@ -590,6 +595,32 @@ export function WorkoutRun() {
     setRest(null);
     document.getElementById('seance-contenu')?.scrollTo({ top: 0 });
   };
+
+  /** Ce que le coach avait prévu pour cette ligne. */
+  const plannedLine = (line: WorkoutLine): WorkoutLine => workout.content.blocks.flatMap((b) => b.items).flatMap((it) => it.lines).find((l) => l.id === line.id) ?? line;
+  const swap = (to: { exerciseId: string; name: string } | null) => {
+    const { item: it, line } = swapping!;
+    const plan = plannedLine(line);
+    update((draft) => {
+      const log = (draft.items[it.id] ??= { skipped: false, lines: {} });
+      log.skipped = false;
+      log.lines[line.id] = swapExercise(plan, log.lines[line.id] ?? { sets: [] }, to ?? plan);
+    });
+    setSwapping(null);
+  };
+  const insteadOf = (line: WorkoutLine) =>
+    plannedLine(line).name !== line.name && (
+      <span className="flex items-center gap-1.5 text-[13px] text-mute">
+        <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />
+        Prévu : {plannedLine(line).name}
+      </span>
+    );
+  const swapButton = (it: WorkoutItem, line: WorkoutLine) =>
+    !done && (
+      <button type="button" onClick={() => setSwapping({ item: it, line })} aria-label={`Remplacer ${line.name}`} title="Remplacer" className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-line">
+        <ArrowLeftRight className="size-5" aria-hidden="true" />
+      </button>
+    );
 
   const infoButton = (line: WorkoutLine) => (
     <button type="button" onClick={() => openSheet({ name: line.name, exerciseId: line.exerciseId, note: item.note })} aria-label={`Fiche de l'exercice : ${line.name}`} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-line">
@@ -685,7 +716,9 @@ export function WorkoutRun() {
                         <span className="mr-1.5 text-mute">{n + 1}{it.lines.length > 1 ? 'abcd'[li] : ''}.</span>
                         {line.name}
                       </h2>
+                      {swapButton(it, line)}
                     </div>
+                    {insteadOf(line)}
                     <PlanLine item={it} line={line} home={homeData} block={step.block} />
                     {it.note && li === 0 && <p className="text-sm text-ink-2">{it.note}</p>}
                   </li>
@@ -706,8 +739,10 @@ export function WorkoutRun() {
                 <div key={line.id} className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <h1 className="display min-w-0 flex-1 text-[30px] leading-none">{line.name}</h1>
+                    {swapButton(item, line)}
                     {infoButton(line)}
                   </div>
+                  {insteadOf(line)}
                   {/* Séries détaillées : chaque série montre ses valeurs plus bas, une par une. */}
                   <PlanLine item={item} line={line} home={homeData} block={step.block} />
                   {!line.rows && line.tempo && <TempoPanel tempo={line.tempo} />}
@@ -802,8 +837,10 @@ export function WorkoutRun() {
                           <div className="flex items-center gap-2 border-t border-line pt-2.5">
                             <div className="flex min-w-0 flex-1 flex-col">
                               <strong className="break-words text-[16px] leading-snug">{line.name}</strong>
+                              {insteadOf(line)}
                               <span className="text-[13px] text-ink-2">{[setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) }), before && `avant ${before}`].filter(Boolean).join(' · ')}</span>
                             </div>
+                            {swapButton(item, line)}
                             {infoButton(line)}
                           </div>
                         )}
@@ -875,6 +912,8 @@ export function WorkoutRun() {
           )}
         </div>
       </footer>
+
+      {swapping && <SwapExercise planned={plannedLine(swapping.line)} current={swapping.line} home={homeData} onPick={swap} onClose={() => setSwapping(null)} />}
 
       <FinishSheet
         open={finishing && local.status === 'done'}

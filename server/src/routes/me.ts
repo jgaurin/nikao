@@ -6,7 +6,6 @@ import { planDates, scheduleSchema, type Schedule } from '../../../shared/schedu
 import { addDays, daysBetween, todayIso, weekDates } from '../../../shared/dates.ts';
 import { answersSchema } from '../../../shared/forms.ts';
 import { logUpsertSchema } from '../../../shared/log.ts';
-import { allItems } from '../../../shared/workout.ts';
 import { db } from '../db/client.ts';
 import { bodyWeights, comments, exercises, formAssignments, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
 import { endSession, requireClient, verifyPassword } from '../lib/auth.ts';
@@ -90,15 +89,9 @@ export async function meRoutes(app: FastifyInstance): Promise<void> {
       }));
       programDto = { id: program.id, title: program.title, startDate, weeksCount: allWeeks.length, weeks, schedule: program.schedule ?? null };
 
-      const exerciseIds = new Set<string>();
-      for (const s of sessions) for (const item of allItems(s.workout.content)) for (const line of item.lines) if (line.exerciseId) exerciseIds.add(line.exerciseId);
-      if (exerciseIds.size) {
-        const rows = await db
-          .select({ id: exercises.id, videoUrl: exercises.videoUrl, cues: exercises.cues, imageAt: exercises.imageAt, bankId: exercises.bankId })
-          .from(exercises)
-          .where(inArray(exercises.id, [...exerciseIds]));
-        for (const e of rows) if (e.videoUrl || e.cues || e.imageAt || e.bankId) library[e.id] = { videoUrl: e.videoUrl, imageUrl: imageUrlOf(e), bankId: e.bankId ?? '', cues: e.cues };
-      }
+      // Toute la bibliothèque du coach : hors réseau aussi, le client peut remplacer un exercice.
+      const rows = await db.select().from(exercises).where(eq(exercises.coachId, client.coachId)).orderBy(asc(sql`lower(${exercises.name})`));
+      for (const e of rows) library[e.id] = { name: e.name, category: e.category, videoUrl: e.videoUrl, imageUrl: imageUrlOf(e), bankId: e.bankId ?? '', cues: e.cues, archived: e.archivedAt !== null };
     }
 
     return {

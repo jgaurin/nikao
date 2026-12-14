@@ -1,8 +1,8 @@
-import { Send } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { ArrowLeftRight, Send } from 'lucide-react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { CommentDto, LogDetail } from '../../../shared/api.ts';
 import { dateOfInstant, formatLongDate } from '../../../shared/dates.ts';
-import { RPE_VERDICT_LABELS, rpeVerdict, type ItemLog, type SetEntry } from '../../../shared/log.ts';
+import { RPE_VERDICT_LABELS, lineParts, rpeVerdict, type ItemLog, type SetEntry } from '../../../shared/log.ts';
 import { formatClock, formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
 import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from './SetTag.tsx';
@@ -38,6 +38,8 @@ export function describeSets(sets: SetEntry[], unit: LoadUnit = 'kg'): { main: s
   return { main, rpe: rpes.length ? `RPE ${rpes.join(', ')}` : '', drop };
 }
 
+type Part = ReturnType<typeof lineParts>[number];
+
 function lineVerdict(line: WorkoutLine, sets: SetEntry[]) {
   const target = parseRange(line.rpe);
   const rated = sets.filter((s) => s.done && s.rpe !== null);
@@ -52,12 +54,12 @@ const VERDICT_TONE = { harder: 'warn', easier: 'info', as_planned: 'ok' } as con
 const doneText = (s: SetEntry, unit: LoadUnit): string => [s.load !== null ? `${formatLoad(s.load, unit)} × ${s.reps ?? '✓'}` : s.reps !== null ? `${s.reps} rép.` : 'fait', s.rpe !== null ? `RPE ${formatNumber(s.rpe)}` : ''].filter(Boolean).join(' · ');
 
 /** Séries détaillées : chaque série avec son rôle, ce qui était prévu et ce qui a été fait. */
-function RowsResult({ line, log, unit }: { line: WorkoutLine; log: ItemLog | undefined; unit: LoadUnit }) {
-  const sets = log?.lines[line.id]?.sets ?? [];
+function RowsResult({ part: { line, from, sets }, instead, skipped, unit }: { part: Part; instead: ReactNode; skipped: boolean; unit: LoadUnit }) {
   return (
     <div className="flex flex-col gap-1.5 py-2.5">
       <span className="font-semibold">{line.name}</span>
-      {log?.skipped ? (
+      {instead}
+      {skipped ? (
         <span className="text-sm text-mute">Exercice passé</span>
       ) : (
         <ol className="flex flex-col gap-1">
@@ -65,7 +67,7 @@ function RowsResult({ line, log, unit }: { line: WorkoutLine; log: ItemLog | und
             const s = sets[i];
             return (
               <li key={row.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-sm">
-                <span className="w-7 text-[13px] font-extrabold text-ink-2">S{i + 1}</span>
+                <span className="w-7 text-[13px] font-extrabold text-ink-2">S{from + i + 1}</span>
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                   {row.tag && <SetTagBadge tag={row.tag} />}
                   <span className={cx('font-semibold tabular-nums', !s?.done && 'text-mute')}>{s?.done ? doneText(s, unit) : 'pas faite'}</span>
@@ -80,9 +82,14 @@ function RowsResult({ line, log, unit }: { line: WorkoutLine; log: ItemLog | und
   );
 }
 
-function LineResult({ item, line, log, unit }: { item: WorkoutItem; line: WorkoutLine; log: ItemLog | undefined; unit: LoadUnit }) {
-  if (line.rows) return <RowsResult line={line} log={log} unit={unit} />;
-  const sets = log?.lines[line.id]?.sets ?? [];
+function LineResult({ item, planned, part, log, unit }: { item: WorkoutItem; planned: WorkoutLine; part: Part; log: ItemLog | undefined; unit: LoadUnit }) {
+  const { line, sets } = part;
+  const instead = part.instead && (
+    <span className="flex items-center gap-1.5 text-[13px] text-ink-2">
+      <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />À la place de {planned.name}
+    </span>
+  );
+  if (line.rows) return <RowsResult part={part} instead={instead} skipped={log?.skipped ?? false} unit={unit} />;
   const result = describeSets(sets, unit);
   const verdict = lineVerdict(line, sets);
   const prescribed = prescriptionText(item, line);
@@ -90,6 +97,7 @@ function LineResult({ item, line, log, unit }: { item: WorkoutItem; line: Workou
     <div className="grid gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)]">
       <div className="flex min-w-0 flex-col">
         <span className="font-semibold">{line.name}</span>
+        {instead}
         {prescribed && <span className="text-[13px] text-mute">Prévu : {prescribed}</span>}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
@@ -212,7 +220,7 @@ export function LogView({ log: raw, clientFirstName, coachFirstName, onSend, hid
             {log.data.times?.[block.id] !== undefined && <span className="ml-auto normal-case tracking-normal text-ink">Temps : {formatClock(log.data.times[block.id])}</span>}
           </h3>
           <div className="divide-y divide-line">
-            {block.items.flatMap((item) => namedLines(item).map((line) => <LineResult key={line.id} item={item} line={line} log={log.data.items[item.id]} unit={log.unit} />))}
+            {block.items.flatMap((item) => namedLines(item).flatMap((line) => lineParts(line, log.data.items[item.id]?.lines[line.id]).map((part) => <LineResult key={`${line.id}-${part.from}`} item={item} planned={line} part={part} log={log.data.items[item.id]} unit={log.unit} />)))}
           </div>
         </Card>
       ))}

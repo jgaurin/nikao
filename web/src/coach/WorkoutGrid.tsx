@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, ChevronUp, Copy, CornerLeftDown, Flag, GripVertical, History, Hourglass, Link2, MessageSquareText, Pencil, Play, Plus, Repeat, Search, Timer, Trash2, Weight, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronUp, Copy, Flag, GripVertical, History, Hourglass, Link2, MessageSquareText, Pencil, Play, Plus, Repeat, Search, Timer, Trash2, Weight, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ExerciseDto, PreviousPerf } from '../../../shared/api.ts';
@@ -228,7 +228,7 @@ function LastTop({ perf }: { perf: PreviousPerf }) {
   );
 }
 
-function LastTime({ perf, onReuse }: { perf: PreviousPerf; onReuse?: () => void }) {
+function LastTime({ perf }: { perf: PreviousPerf }) {
   const unit = useContext(UnitContext);
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
@@ -241,12 +241,6 @@ function LastTime({ perf, onReuse }: { perf: PreviousPerf; onReuse?: () => void 
           {doneText(s, unit)}
         </span>
       ))}
-      {onReuse && (
-        <button type="button" onClick={onReuse} title="Mettre ces charges dans les séries" className="inline-flex h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ink-2 hover:bg-soft lg:h-8">
-          <CornerLeftDown className="size-3.5" aria-hidden="true" />
-          Reprendre
-        </button>
-      )}
     </div>
   );
 }
@@ -767,26 +761,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                   )}
                 </div>
               )}
-              {lastOf(line) && (
-                <LastTime
-                  perf={lastOf(line)!}
-                  onReuse={
-                    line.rows?.length === lastOf(line)!.sets.length && lastOf(line)!.sets.some((s) => s.loadKg)
-                      ? () =>
-                          update((it) => {
-                            const done = lastOf(line)!.sets;
-                            it.lines[li].rows!.forEach((r, i) => {
-                              const kg = done[i].loadKg;
-                              if (kg) r.load = formatLoad(kg, unit);
-                            });
-                            // La colonne « Charge » réapparaît si le coach l'avait retirée.
-                            const fields = lines.length > 1 ? it.lines[li].fields : it.fields;
-                            if (fields && !fields.includes('load')) fields.push('load');
-                          })
-                      : undefined
-                  }
-                />
-              )}
+              {lastOf(line) && <LastTime perf={lastOf(line)!} />}
               {tableFor(line, li)}
             </div>
           ))}

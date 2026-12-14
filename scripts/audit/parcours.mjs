@@ -103,6 +103,23 @@ try {
     check('Copier une semaine : 2 clics', taps <= 3 && filled(p1.weeks[1]).startsWith(filled(p1.weeks[0])), `${taps} clics`);
   });
 
+  await step('Copier une semaine jusqu’à la fin en progressant : 4 clics', async () => {
+    const loads = (w) => w.workouts.flatMap((x) => x.content.blocks).filter((b) => b.kind === 'main').flatMap((b) => b.items).flatMap((i) => i.lines).flatMap((l) => l.rows ?? [l]).map((r) => parseFloat(r.load.replace(',', '.'))).filter(Number.isFinite);
+    await c.go(`/coach/programmes/${globalThis.copyId}`, 2500);
+    await tap('Copier cette semaine');
+    await sleep(400);
+    await tap('Toutes les semaines suivantes', 'dialog[open] label');
+    await tap('+2,5 kg', 'dialog[open] button');
+    await c.shot('coach-copier-progression');
+    await tap('Copier dans', 'dialog[open] button');
+    await sleep(2500);
+    const p = await program(globalThis.copyId);
+    const base = loads(p.weeks[0]);
+    const last = loads(p.weeks.at(-1)).slice(-base.length);
+    const gain = (p.weeks.length - 1) * 2.5;
+    check('Copier une semaine jusqu’à la fin en progressant : 4 clics', taps === 4 && base.length > 0 && last.every((kg, i) => kg === base[i] + gain), `${p.weeks.length - 1} semaines, +${gain} kg à la fin`);
+  });
+
   await step('Dupliquer un exercice et un bloc : 1 et 2 clics', async () => {
     await c.go(`/coach/programmes/${globalThis.copyId}`, 2500);
     await c.ev(() => [...document.querySelectorAll('section[aria-label="Corps de séance"] [role=button]')][0].click());
@@ -269,6 +286,26 @@ try {
     await c.shot('client-serie-validee');
   });
 
+  await step('Machine prise : remplacer l’exercice en 2 touches', async () => {
+    const title = () => c.ev(() => document.querySelector('#seance-contenu h1')?.innerText ?? '');
+    // Un exercice de la séance qui a encore une série, après en avoir déjà fait une.
+    const planned = await title();
+    await tap('Remplacer', '#seance-contenu button');
+    await sleep(700);
+    await c.shot('client-remplacer');
+    await c.ev(() => document.querySelector('dialog[open] li button').click());
+    taps++;
+    await sleep(500);
+    const now = await title();
+    await c.shot('client-remplace');
+    const t = taps;
+    const note = await c.ev(() => document.querySelector('#seance-contenu section')?.innerText ?? '');
+    await c.ev(() => [...document.querySelectorAll('#seance-contenu button')].find((b) => b.innerText.trim().startsWith('Valider la série')).click());
+    await sleep(1500);
+    globalThis.swap = { planned, now };
+    check('Machine prise : remplacer l’exercice en 2 touches', t === 2 && now !== planned && note.toLowerCase().includes(`prévu : ${planned}`.toLowerCase()), `${planned} → ${now}`);
+  });
+
   await step('Finir avec un mot pour le coach : 3 touches', async () => {
     for (let i = 0; i < 20; i++) if (!(await c.ev(() => { const b = [...document.querySelectorAll('footer button')].find((x) => /suivant/.test(x.innerText)); b?.click(); return !!b; }))) break;
     await sleep(300);
@@ -280,6 +317,15 @@ try {
     await tap('Enregistrer');
     await sleep(2500);
     const logs = (await c.api('GET', '/me/logs')).body;
+    const detail = (await c.api('GET', `/me/logs/${logs[0].id}`)).body;
+    const swaps = Object.values(detail.data.items).flatMap((i) => Object.values(i.lines).flatMap((l) => l.swaps ?? []));
+    check('L’exercice remplacé est enregistré, les séries d’avant gardent le leur', swaps.length === 1 && swaps[0].from === 1 && swaps[0].name.toLowerCase() === globalThis.swap.now.toLowerCase(), JSON.stringify(swaps));
+    await c.go(`/programme?seance=${logs[0].workoutId}`, 2000);
+    await c.ev(() => [...document.querySelectorAll('span')].find((x) => /À la place de/.test(x.textContent))?.scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    await c.shot('client-seance-remplacee');
+    check('La séance faite montre l’échange', await c.ev((n) => document.body.innerText.toLowerCase().includes(`à la place de ${n.toLowerCase()}`), globalThis.swap.planned));
+    await c.go('/accueil', 1500);
     check('Finir avec un mot pour le coach : 3 touches', taps <= 3 && logs[0].clientNote === 'Bonne séance !' && (await where()) === '/accueil', `${taps} touches`);
   });
 
@@ -368,7 +414,8 @@ try {
     // Une règle du projet : dès que le coach écrit un tempo, le client le voit dans Programme et pendant la séance.
     const w = before.weeks.flatMap((x) => x.workouts).find((x) => x.content.blocks.some((b) => b.format === 'classic' && b.items.some((i) => i.lines.some((l) => l.tempo || l.rows?.some((r) => r.tempo)))));
     const home = (await c.api('GET', '/me/home')).body;
-    const mine = home.program.weeks.flatMap((x) => x.workouts).find((x) => x.log?.status !== 'done' && JSON.stringify(x.content).includes('"tempo":"3010"'));
+    const mine = home.program.weeks.flatMap((x) => x.workouts).find((x) => x.log?.status !== 'done' && /"tempo":"\d{4}"/.test(JSON.stringify(x.content)));
+    const tempo = mine && JSON.stringify(mine.content).match(/"tempo":"(\d{4})"/)[1];
     if (!w || !mine) throw new Error('aucune séance avec un tempo à vérifier');
     await c.go(`/programme?seance=${mine.id}`, 2000);
     const rows = await c.ev(() => document.querySelectorAll('main button[aria-expanded]').length);
@@ -376,13 +423,13 @@ try {
     for (let i = 0; i < rows && !seen; i++) {
       await c.ev((n) => document.querySelectorAll('main button[aria-expanded]')[n].click(), i);
       await sleep(150);
-      seen = await c.ev(() => /Tempo 3010/.test(document.body.innerText));
+      seen = await c.ev((v) => document.body.innerText.includes(`Tempo ${v}`), tempo);
     }
     await c.go(`/seance/${mine.id}/go`, 2500);
     await c.ev(() => document.querySelectorAll('nav[aria-label="Blocs de la séance"] button')[0]?.click());
     let run = false;
     for (let i = 0; i < 20 && !run; i++) {
-      run = await c.ev(() => !!document.querySelector('[aria-label="Tempo 3010"]'));
+      run = await c.ev((v) => !!document.querySelector(`[aria-label="Tempo ${v}"]`), tempo);
       if (!run && !(await c.click('suivant', 'footer button'))) break;
     }
     check('Le tempo ne manque jamais', seen && run, `programme ${seen}, séance ${run}`);

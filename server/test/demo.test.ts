@@ -281,3 +281,36 @@ test('à traiter : le coach ferme une ligne ou tout, et peut annuler', async () 
   assert.equal((await jorian.post('/api/coach/inbox/seen', { items: keys, seen: true })).status, 403);
   assert.equal((await coach.post('/api/coach/inbox/seen', { items: [], seen: true })).status, 400);
 });
+
+test('un exercice remplacé en séance : statistiques, dernière fois et coach suivent le vrai exercice', async () => {
+  const jorian = new Agent(app);
+  await jorian.post('/api/auth/login', { email: 'client@demo.test', password: 'mot-de-passe-demo' });
+  const home = (await jorian.get('/api/me/home')).body;
+  const byName = (name: string) => Object.entries<any>(home.exercises).find(([, e]) => e.name === name)![0];
+  const workout = home.program.weeks[0].workouts.find((w: any) => w.itemCount > 0 && !w.log);
+  const items = workout.content.blocks.filter((b: any) => b.kind === 'main').flatMap((b: any) => b.items);
+  const [first, second] = items;
+  const set = (load: number) => ({ done: true, load, reps: 8, rpe: 8, dropLoad: null, dropReps: null });
+  const squat = byName('Hack squat');
+  const data = {
+    items: {
+      [first.id]: { skipped: false, lines: { [first.lines[0].id]: { sets: [set(50), set(60)], swaps: [{ from: 1, exerciseId: squat, name: 'nom écrit par le téléphone' }] } } },
+      // Un exercice supprimé entre-temps (ou inventé) : la séance arrive quand même, sans lien.
+      [second.id]: { skipped: false, lines: { [second.lines[0].id]: { sets: [set(12)], swaps: [{ from: 0, exerciseId: '99999999-9999-4999-8999-999999999999', name: 'Exercice disparu' }] } } },
+    },
+  };
+  const now = new Date().toISOString();
+  const sent = await jorian.put(`/api/me/workouts/${workout.id}/log`, { status: 'done', startedAt: now, finishedAt: now, durationS: 1200, sessionRpe: 7, clientNote: '', data, clientUpdatedAt: Date.now() + 5000 });
+  assert.equal(sent.status, 200);
+  const after = (await jorian.get('/api/me/home')).body;
+  assert.deepEqual(after.previous[squat].sets.map((s: any) => s.loadKg), [60]);
+  const history = (await jorian.get('/api/me/history')).body.find((h: any) => h.logId === sent.body.id);
+  assert.deepEqual(history.exercises.map((e: any) => [e.name, e.loadKg]), [[first.lines[0].name, 50], ['Hack squat', 60], ['Exercice disparu', 12]]);
+
+  const coach = new Agent(app);
+  await coach.post('/api/auth/login', { email: 'coach@demo.test', password: 'mot-de-passe-demo' });
+  const client = (await coach.get('/api/coach/overview')).body.clients.find((c: any) => c.firstName === 'Jorian');
+  const seen = (await coach.get(`/api/coach/clients/${client.id}/logs/${sent.body.id}`)).body;
+  assert.equal(seen.data.items[first.id].lines[first.lines[0].id].swaps[0].name, 'Hack squat', 'le nom vient de la bibliothèque');
+  assert.equal(seen.content.blocks.flatMap((b: any) => b.items).find((i: any) => i.id === first.id).lines[0].name, first.lines[0].name, 'la séance prévue ne change pas');
+});

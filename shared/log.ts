@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { estimate1Rm, parseRange, type Range } from './parse.ts';
-import { isFilledItem, namedLines, plannedRounds, setPlan, type BlockKind, type WorkoutContent } from './workout.ts';
+import { isFilledItem, namedLines, plannedRounds, setPlan, type BlockKind, type WorkoutContent, type WorkoutLine } from './workout.ts';
 
 /**
  * Journal d'une séance : ce que le client a réellement fait, série par série.
@@ -20,9 +20,18 @@ export const setEntrySchema = z.object({
   dropReps: count,
 });
 
+/** Machine prise, douleur : le client fait un autre exercice de la bibliothèque, à partir de la série n° `from` (0 = toutes). */
+export const swapSchema = z.object({
+  from: z.number().int().min(0).max(20),
+  exerciseId: z.uuid().nullable(),
+  name: z.string().trim().min(1).max(120),
+});
+
+export const lineLogSchema = z.object({ sets: z.array(setEntrySchema).max(20), swaps: z.array(swapSchema).max(20).optional() });
+
 export const itemLogSchema = z.object({
   skipped: z.boolean().default(false),
-  lines: z.record(z.string().max(40), z.object({ sets: z.array(setEntrySchema).max(20) })),
+  lines: z.record(z.string().max(40), lineLogSchema),
 });
 
 export const logDataSchema = z.object({
@@ -44,12 +53,55 @@ export const logUpsertSchema = z.object({
 });
 
 export type SetEntry = z.infer<typeof setEntrySchema>;
+export type Swap = z.infer<typeof swapSchema>;
+export type LineLog = z.infer<typeof lineLogSchema>;
 export type ItemLog = z.infer<typeof itemLogSchema>;
 export type LogData = z.infer<typeof logDataSchema>;
 export type LogUpsert = z.infer<typeof logUpsertSchema>;
 export type LogStatus = LogUpsert['status'];
 
 export const emptySet = (): SetEntry => ({ done: false, load: null, reps: null, rpe: null, dropLoad: null, dropReps: null });
+
+type Exercise = Pick<WorkoutLine, 'exerciseId' | 'name'>;
+const sameExercise = (a: Exercise, b: Exercise): boolean => (a.exerciseId || b.exerciseId ? a.exerciseId === b.exerciseId : a.name === b.name);
+
+/** L'exercice réellement fait à la série n° i. */
+export const exerciseAt = (line: WorkoutLine, log: LineLog | undefined, i: number): Exercise => log?.swaps?.findLast((s) => s.from <= i) ?? line;
+
+/** La prescription avec l'exercice choisi à la place : séries et répétitions restent, pas les charges (elles valaient pour l'autre). */
+export function swapLine(line: WorkoutLine, to: Exercise): WorkoutLine {
+  if (sameExercise(line, to)) return line;
+  return { ...line, exerciseId: to.exerciseId, name: to.name, load: '', pctRm: '', rows: line.rows?.map((r) => ({ ...r, load: '', pctRm: '' })) ?? null };
+}
+
+/** La séance telle que le client la fait : chaque exercice remplacé prend la place de celui qui était prévu. */
+export const applySwaps = (content: WorkoutContent, data: LogData | undefined): WorkoutContent => ({
+  blocks: content.blocks.map((block) => ({
+    ...block,
+    items: block.items.map((item) => ({ ...item, lines: item.lines.map((line) => swapLine(line, exerciseAt(line, data?.items[item.id]?.lines[line.id], 20))) })),
+  })),
+});
+
+/** Remplace l'exercice pour les séries qui restent : celles déjà faites gardent le leur. Revenir à l'exercice prévu efface l'échange. */
+export function swapExercise(line: WorkoutLine, log: LineLog, to: Exercise): LineLog {
+  const from = log.sets.findLastIndex((s) => s.done) + 1;
+  const swaps = (log.swaps ?? []).filter((s) => s.from < from);
+  const current = exerciseAt(line, { sets: [], swaps }, from);
+  if (!sameExercise(current, to)) swaps.push({ from, exerciseId: to.exerciseId, name: to.name });
+  // Les charges préparées pour l'autre exercice ne valent plus rien.
+  const sets = log.sets.map((s, i) => (i < from ? s : emptySet()));
+  return swaps.length ? { sets, swaps } : { sets };
+}
+
+/** Un morceau d'exercice par exercice réellement fait : « 2 séries de développé couché, puis 2 aux haltères ». */
+export function lineParts(line: WorkoutLine, log: LineLog | undefined): { line: WorkoutLine; from: number; sets: SetEntry[]; instead: boolean }[] {
+  const starts = [...new Set([0, ...(log?.swaps ?? []).map((s) => s.from)])].sort((a, b) => a - b);
+  return starts.map((from, n) => {
+    const to = starts[n + 1];
+    const part = swapLine(line, exerciseAt(line, log, from));
+    return { line: part.rows && starts.length > 1 ? { ...part, rows: part.rows.slice(from, to) } : part, from, sets: (log?.sets ?? []).slice(from, to), instead: part !== line };
+  });
+}
 
 export type DoneSet = {
   blockKind: BlockKind;
@@ -78,13 +130,14 @@ export function doneSets(content: WorkoutContent, data: LogData): DoneSet[] {
         sets.forEach((s, setIndex) => {
           if (!s.done) return;
           const plan = setPlan(item, line, setIndex);
+          const did = exerciseAt(line, log.lines[line.id], setIndex);
           const isDrop = plan.tag === 'drop';
           out.push({
             blockKind: block.kind,
             itemId: item.id,
             lineId: line.id,
-            exerciseId: line.exerciseId,
-            name: line.name,
+            exerciseId: did.exerciseId,
+            name: did.name,
             setIndex,
             loadKg: s.load,
             reps: s.reps,
