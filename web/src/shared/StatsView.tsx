@@ -10,8 +10,8 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
   return (
     <Card className="flex flex-col gap-1 p-4">
       <Label>{label}</Label>
-      <span className="display text-[30px]">{value}</span>
-      {detail && <span className="text-[13px] text-mute">{detail}</span>}
+      <span className="display text-2xl">{value}</span>
+      {detail && <span className="text-sm text-mute">{detail}</span>}
     </Card>
   );
 }
@@ -53,9 +53,9 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
             <div className="flex flex-col gap-1">
               <Label>{you ? 'Ton max estimé' : '1RM estimé'}</Label>
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <span className="display text-[40px]">{formatLoad(exercise.series[exercise.series.length - 1].e1rm, unit)}</span>
+                <span className="display text-3xl">{formatLoad(exercise.series[exercise.series.length - 1].e1rm, unit)}</span>
                 {gain !== null && gain !== 0 && (
-                  <span className="rounded-md bg-soft px-2 py-0.5 text-[13px] font-bold text-ink">
+                  <span className="rounded-md bg-soft px-2 py-0.5 text-sm font-bold text-ink">
                     {gain > 0 ? '+' : '−'}
                     {formatLoad(Math.abs(gain), unit)} depuis le début
                   </span>
@@ -78,7 +78,7 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
             columns={['Semaine du', '1RM estimé']}
             points={exercise.series.map((p) => ({ label: formatDayMonth(p.week), value: toUnit(p.e1rm, unit), detail: `Semaine du ${formatDayMonth(p.week)}` }))}
           />
-          <p className="text-[13px] text-mute">
+          <p className="text-sm text-mute">
             {you ? 'La charge que tu pourrais soulever une fois, estimée avec ta meilleure série de chaque semaine.' : `${exercise.name} · meilleure série de chaque semaine, avec la formule du coach : poids ÷ (1,0278 − 0,0278 × répétitions).`}
           </p>
         </Card>
@@ -113,7 +113,7 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
             columns={['Semaine du', 'Volume']}
             points={stats.weeks.map((w) => ({ label: formatDayMonth(w.week), value: Math.round(w.volumeKg / 100) / 10, detail: `Semaine du ${formatDayMonth(w.week)} · ${w.sessions} séance${w.sessions > 1 ? 's' : ''}` }))}
           />
-          <p className="text-[13px] text-mute">{you ? 'Le poids total que tu as soulevé chaque semaine.' : 'Séries × répétitions × charge, toutes séances confondues, sur les 12 dernières semaines.'}</p>
+          <p className="text-sm text-mute">{you ? 'Le poids total que tu as soulevé chaque semaine.' : 'Séries × répétitions × charge, toutes séances confondues, sur les 12 dernières semaines.'}</p>
         </Card>
       )}
 
@@ -121,12 +121,12 @@ export function StatsView({ stats, you, weightSlot }: { stats: ClientStats; you:
         <Card className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex items-baseline justify-between gap-3">
             <Label>Poids de corps</Label>
-            {stats.weights.length > 0 && <span className="display text-2xl">{formatKg(stats.weights[stats.weights.length - 1].kg)}</span>}
+            {stats.weights.length > 0 && <span className="display text-xl">{formatKg(stats.weights[stats.weights.length - 1].kg)}</span>}
           </div>
           {stats.weights.length > 1 && (
             <LineChart title="Poids de corps" unit="kg" columns={['Date', 'Poids']} height={150} points={stats.weights.map((w) => ({ label: formatDayMonth(w.on), value: w.kg, detail: `Le ${formatDate(w.on)}` }))} />
           )}
-          {stats.weights.length === 1 && <p className="text-[13px] text-mute">Une seule pesée pour l'instant, le {formatDate(stats.weights[0].on)} : la courbe apparaîtra à la suivante.</p>}
+          {stats.weights.length === 1 && <p className="text-sm text-mute">Une seule pesée pour l'instant, le {formatDate(stats.weights[0].on)} : la courbe apparaîtra à la suivante.</p>}
           {weightSlot}
         </Card>
       )}

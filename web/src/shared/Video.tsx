@@ -12,7 +12,7 @@ export function ExerciseTitle({ name, videoUrl, images = [], children }: { name:
   const [open, setOpen] = useState(false);
   const [photo, setPhoto] = useState(false);
   const yt = videoUrl ? parseYouTube(videoUrl) : null;
-  const button = 'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition';
+  const button = 'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-bold transition';
 
   return (
     <div className="flex flex-col gap-2.5">
@@ -61,8 +61,8 @@ export function Player({ id, start, vertical, url, name }: { id: string; start: 
           className="size-full border-0"
         />
       </div>
-      {!navigator.onLine && <p className="text-[13px] text-mute">La vidéo a besoin du réseau pour se charger.</p>}
-      <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 self-end text-[13px] font-semibold text-mute">
+      {!navigator.onLine && <p className="text-sm text-mute">La vidéo a besoin du réseau pour se charger.</p>}
+      <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 self-end text-sm font-semibold text-mute">
         <ExternalLink className="size-3.5" aria-hidden="true" />
         Ouvrir dans YouTube
       </a>

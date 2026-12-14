@@ -149,12 +149,12 @@ function Records({ unit }: { unit: LoadUnit }) {
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <strong className="break-words leading-snug">{r.name}</strong>
-                <span className="text-[13px] text-mute">
+                <span className="text-sm text-mute">
                   {r.kind === 'real' ? `le ${formatDayMonth(r.on)}` : `${formatLoad(r.loadKg, unit)} × ${r.reps}`}
-                  {r.isNew && <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[12px] font-bold text-brand-dark">nouveau</span>}
+                  {r.isNew && <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-xs font-bold text-brand-dark">nouveau</span>}
                 </span>
               </span>
-              <span className="display shrink-0 text-[24px]" aria-label={`${formatLoad(r.valueKg, unit)}${r.kind === 'estimated' ? ', estimé' : ''}`}>
+              <span className="display shrink-0 text-xl" aria-label={`${formatLoad(r.valueKg, unit)}${r.kind === 'estimated' ? ', estimé' : ''}`}>
                 {r.kind === 'estimated' ? '≈ ' : ''}
                 {formatLoad(r.valueKg, unit)}
               </span>
@@ -167,7 +167,7 @@ function Records({ unit }: { unit: LoadUnit }) {
                 ) : series.length > 1 ? (
                   <LineChart title={`Max estimé, ${r.name}, par semaine`} unit={unit} columns={['Semaine du', 'Max estimé']} points={series.map((p) => ({ label: formatDayMonth(p.week), value: toUnit(p.e1rm, unit), detail: `Semaine du ${formatDayMonth(p.week)}` }))} />
                 ) : (
-                  <p className="text-[14px] text-mute">La courbe arrive à ta prochaine séance.</p>
+                  <p className="text-sm text-mute">La courbe arrive à ta prochaine séance.</p>
                 )}
               </div>
             )}
@@ -185,8 +185,8 @@ function VolumeCard() {
   return (
     <Card className="flex flex-col gap-2 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-bold">Tonnes par semaine</h2>
-        <span className="text-[13px] font-semibold text-mute">{plural(stats.data.totals.sessions, 'séance', 'séances')}</span>
+        <h2 className="text-base font-bold">Tonnes par semaine</h2>
+        <span className="text-sm font-semibold text-mute">{plural(stats.data.totals.sessions, 'séance', 'séances')}</span>
       </div>
       <ColumnChart title="Volume soulevé par semaine, en tonnes" unit="t" columns={['Semaine du', 'Volume']} points={stats.data.weeks.map((w) => ({ label: formatDayMonth(w.week), value: Math.round(w.volumeKg / 100) / 10, detail: `Semaine du ${formatDayMonth(w.week)} · ${w.sessions} séance${w.sessions > 1 ? 's' : ''}` }))} />
     </Card>
@@ -201,8 +201,8 @@ function WeightCard() {
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[15px] font-bold">Poids</h2>
-        {weights.length > 0 && <span className="display text-2xl">{formatKg(weights[weights.length - 1].kg)}</span>}
+        <h2 className="text-base font-bold">Poids</h2>
+        {weights.length > 0 && <span className="display text-xl">{formatKg(weights[weights.length - 1].kg)}</span>}
       </div>
       {weights.length > 1 && <LineChart title="Poids de corps" unit="kg" columns={['Date', 'Poids']} height={150} points={weights.map((w) => ({ label: formatDayMonth(w.on), value: w.kg, detail: `Le ${formatDate(w.on)}` }))} />}
       <WeightForm weights={weights} />
@@ -226,13 +226,13 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
             <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? '' : h.logId)} className="flex min-h-11 items-center justify-between gap-2 text-left">
               <span className="flex min-w-0 flex-col">
                 <strong className="break-words leading-snug">{h.title}</strong>
-                <span className="text-[13px] text-mute first-letter:uppercase">
+                <span className="text-sm text-mute first-letter:uppercase">
                   {formatLongDate(h.on)}
                   {h.durationS ? ` · ${formatMinutes(h.durationS)}` : ''}
                 </span>
               </span>
               {ups > 0 ? (
-                <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-[12px] font-bold text-ok">
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-bold text-ok">
                   <ArrowUpRight className="size-3.5" aria-hidden="true" />
                   {ups} progrès
                 </span>
@@ -246,7 +246,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
                   const t = TREND[e.trend];
                   const Icon = t.icon;
                   return (
-                    <li key={i} className="flex items-center justify-between gap-2 text-[14px]">
+                    <li key={i} className="flex items-center justify-between gap-2 text-sm">
                       <span className="min-w-0 break-words">{e.name}</span>
                       <span className={cx('flex shrink-0 items-center gap-1 font-semibold tabular-nums', t.cls, e.trend !== 'same' && 'font-bold')} title={t.label}>
                         {e.trend !== 'new' && <Icon className="size-4" aria-label={t.label} />}
@@ -257,7 +257,7 @@ function HistoryList({ unit }: { unit: LoadUnit }) {
                   );
                 })}
                 <li>
-                  <Link to={`/historique/${h.logId}`} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-brand-dark">
+                  <Link to={`/historique/${h.logId}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-dark">
                     Détail et messages
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </Link>
@@ -288,7 +288,7 @@ export function ProgressPage() {
       <main className="flex flex-col gap-4 px-4">
         <div role="tablist" aria-label="Progrès" className="grid grid-cols-4 gap-1 rounded-2xl bg-line/70 p-1">
           {TABS.map((t) => (
-            <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setParams({ onglet: t.value }, { replace: true })} className={cx('min-h-11 rounded-xl text-[14px] font-bold', tab === t.value ? 'bg-white text-ink shadow-sm' : 'text-ink-2')}>
+            <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setParams({ onglet: t.value }, { replace: true })} className={cx('min-h-11 rounded-xl text-sm font-bold', tab === t.value ? 'bg-white text-ink shadow-sm' : 'text-ink-2')}>
               {t.label}
             </button>
           ))}
@@ -448,7 +448,7 @@ export function FormFill() {
       <main className="flex flex-col gap-5 px-4 pb-28">
         {form.data.message && index === 0 && <p className="rounded-xl bg-soft p-3.5 text-ink-2">« {form.data.message} »</p>}
         <div className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-2 text-[13px] font-bold">
+          <div className="flex items-baseline justify-between gap-2 text-sm font-bold">
             <span>
               Partie {index + 1} sur {sections.length} · {section?.title || 'Sans titre'}
             </span>
@@ -507,7 +507,7 @@ export function InstallBanner() {
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">
         <Smartphone className="size-5" aria-hidden="true" />
       </span>
-      <span className="flex-1 text-[15px] font-bold leading-snug">L'app sur ton téléphone</span>
+      <span className="flex-1 text-base font-bold leading-snug">L'app sur ton téléphone</span>
       {deferredInstall ? (
         <Button size="sm" onClick={() => void deferredInstall?.prompt()}>
           Installer
@@ -600,7 +600,7 @@ export function Profile() {
                 <li key={f.id}>
                   <Link to={`/formulaires/${f.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5">
                     <span className="font-semibold">{f.name}</span>
-                    <span className="flex items-center gap-1.5 text-[13px] text-mute">
+                    <span className="flex items-center gap-1.5 text-sm text-mute">
                       {f.submittedAt ? formatDate(dateOfInstant(f.submittedAt)) : <span className="font-bold text-warn-dark">À remplir</span>}
                       <ChevronRight className="size-4" aria-hidden="true" />
                     </span>
@@ -609,7 +609,7 @@ export function Profile() {
               ))}
             </ul>
             {!allForms && listed.length > 3 && (
-              <button type="button" onClick={() => setAllForms(true)} className="min-h-11 self-start text-[14px] font-bold text-brand-dark">
+              <button type="button" onClick={() => setAllForms(true)} className="min-h-11 self-start text-sm font-bold text-brand-dark">
                 Tout voir ({listed.length})
               </button>
             )}

@@ -13,8 +13,8 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     target: 'es2022',
-    // Un seul fichier d'application : tout est disponible hors-ligne dès la première visite.
-    rollupOptions: { output: { manualChunks: undefined } },
-    chunkSizeWarningLimit: 900,
+    // Trois fichiers : l'app du client (gardée sur le téléphone dès la première visite), l'espace du coach, le site public
+    // (voir web/src/lib/parts.ts). scripts/build-sw.ts refuse un build trop lourd pour le téléphone d'un client.
+    rollupOptions: { output: { chunkFileNames: (chunk) => `assets/${chunk.facadeModuleId?.replaceAll('\\', '/').match(/src\/(coach|public)\/index/)?.[1] ?? chunk.name}-[hash].js` } },
   },
 });

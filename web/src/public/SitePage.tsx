@@ -4,22 +4,9 @@ import { useEffect } from 'react';
 import { useParams } from 'react-router';
 import type { PublicSite } from '../../../shared/site.ts';
 import { api, ApiFailure } from '../lib/api.ts';
+import { joined } from '../lib/vitrine.ts';
 import { Site } from '../shared/Site.tsx';
 import { buttonClass, ErrorNote, Spinner } from '../ui.tsx';
-
-/** Ce que le serveur a joint à la page (server/src/services/site.ts) : rien à attendre pour l'afficher. */
-type Joined = { site: PublicSite | null; slug: string; home: string };
-export const joined = ((): Joined | null => {
-  const raw = document.getElementById('vitrine')?.textContent;
-  try {
-    return raw ? (JSON.parse(raw) as Joined) : null;
-  } catch {
-    return null;
-  }
-})();
-
-/** Le coach a sa propre adresse (prenom-nom.niikao.fr) : la page ne contient que sa vitrine, sans l'app autour. */
-export const ownAddress = joined !== null && joined.home !== window.location.origin;
 
 const titleOf = (site: PublicSite) => `${site.brand.name || `${site.firstName} ${site.lastName}`.trim()} · ${site.content.hero.kicker || 'Coach sportif'}`;
 
@@ -36,7 +23,7 @@ export function Vitrine({ site, home }: { site: PublicSite | null; home: string 
         <span className="flex size-14 items-center justify-center rounded-2xl bg-brand text-on-brand">
           <SearchX className="size-7" aria-hidden="true" />
         </span>
-        <h1 className="display text-[40px]">Cette page n'est pas en ligne</h1>
+        <h1 className="display text-3xl">Cette page n'est pas en ligne</h1>
         <a href={home} className={buttonClass('outline', 'lg')}>
           Aller sur Niikao
         </a>

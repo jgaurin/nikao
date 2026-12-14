@@ -185,7 +185,7 @@ function Inbox({ items }: { items: InboxItem[] }) {
       <div className="flex items-center justify-between gap-3">
         <SectionTitle>À traiter · {items.length}</SectionTitle>
         {items.length > 1 && (
-          <button type="button" onClick={() => void mark(items, true)} className="flex min-h-11 items-center gap-1.5 text-[14px] font-bold text-brand-dark">
+          <button type="button" onClick={() => void mark(items, true)} className="flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-dark">
             <CheckCheck className="size-4" aria-hidden="true" />
             Tout est vu
           </button>
@@ -202,11 +202,11 @@ function Inbox({ items }: { items: InboxItem[] }) {
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words leading-snug font-semibold">{item.clientName}</span>
-                  <span data-extrait className="truncate text-[13px] text-mute">
+                  <span data-extrait className="truncate text-sm text-mute">
                     <span className="text-ink-2">{item.title}</span> · {item.detail}
                   </span>
                 </span>
-                <span className="hidden shrink-0 text-[13px] text-mute sm:block">{formatInstant(item.at)}</span>
+                <span className="hidden shrink-0 text-sm text-mute sm:block">{formatInstant(item.at)}</span>
               </Link>
               <button type="button" onClick={() => void mark([item], true)} aria-label={`Vu : ${item.clientName}, ${item.title}`} className="mx-1 flex size-11 shrink-0 items-center justify-center rounded-xl text-mute hover:text-ink">
                 <X className="size-5" aria-hidden="true" />
@@ -216,7 +216,7 @@ function Inbox({ items }: { items: InboxItem[] }) {
         })}
       </Card>
       {!all && items.length > INBOX_SHORT && (
-        <button type="button" onClick={() => setAll(true)} className="min-h-11 self-start text-[14px] font-bold text-brand-dark">
+        <button type="button" onClick={() => setAll(true)} className="min-h-11 self-start text-sm font-bold text-brand-dark">
           Tout voir ({items.length})
         </button>
       )}
@@ -234,7 +234,7 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
         <Avatar text={initials(client)} size="sm" />
         <span className="flex min-w-0 flex-col">
           <span className="break-words leading-snug font-semibold">{fullName(client)}</span>
-          <span className="truncate text-[13px] text-mute">{client.goal || 'Objectif à définir'}</span>
+          <span className="truncate text-sm text-mute">{client.goal || 'Objectif à définir'}</span>
         </span>
       </span>
       <ChevronRight className="size-4 justify-self-end text-mute md:order-last" aria-hidden="true" />
@@ -242,12 +242,12 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
         {client.program ? (
           <>
             <span className="break-words leading-snug font-semibold">{client.program.title}</span>
-            <span className="text-[13px] text-mute">
+            <span className="text-sm text-mute">
               Semaine {client.program.weekPosition} sur {client.program.weeksCount}
             </span>
           </>
         ) : (
-          <span className="text-[13px] text-mute">Pas de programme en cours</span>
+          <span className="text-sm text-mute">Pas de programme en cours</span>
         )}
       </span>
       <span className="flex flex-col gap-1.5">
@@ -259,10 +259,10 @@ function ClientLine({ client, today }: { client: ClientRow; today: string }) {
             <Progress value={client.week.done} max={client.week.planned} className="max-w-28" />
           </>
         ) : (
-          <span className="text-[13px] text-mute">—</span>
+          <span className="text-sm text-mute">—</span>
         )}
       </span>
-      <span className="whitespace-nowrap text-right text-[13px] text-ink-2 md:text-left">{client.lastSessionOn ? formatRelativeDay(client.lastSessionOn, today).replace(/^./, (c) => c.toUpperCase()) : 'Aucune séance'}</span>
+      <span className="whitespace-nowrap text-right text-sm text-ink-2 md:text-left">{client.lastSessionOn ? formatRelativeDay(client.lastSessionOn, today).replace(/^./, (c) => c.toUpperCase()) : 'Aucune séance'}</span>
       <span className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1">
         {client.flags.map((f) => (
           <FlagBadge key={f.kind + f.label} flag={f} />
@@ -288,8 +288,8 @@ function FirstSteps({ onClient }: { onClient: () => void }) {
         const inner = (
           <>
             <span className={cx('flex size-11 items-center justify-center rounded-xl', s.done ? 'bg-ok-soft text-ok' : i === next ? 'bg-brand text-on-brand' : 'bg-soft text-ink')}>{s.done ? <Check className="size-5" strokeWidth={3} aria-label="fait" /> : <s.icon className="size-5" aria-hidden="true" />}</span>
-            <strong className="text-[17px]">{s.title}</strong>
-            <span className="text-[14px] text-mute">{s.text}</span>
+            <strong className="text-lg">{s.title}</strong>
+            <span className="text-sm text-mute">{s.text}</span>
           </>
         );
         const cls = cx('flex w-full flex-col items-start gap-2 rounded-2xl bg-white p-4 text-left transition hover:bg-soft', i === next ? 'ring-2 ring-ink' : 'ring-1 ring-line');

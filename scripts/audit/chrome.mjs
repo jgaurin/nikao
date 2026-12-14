@@ -178,6 +178,11 @@ export function measure(minTarget) {
     const w = Math.max(r.width, box?.width ?? 0);
     if ((h < minTarget || w < Math.min(minTarget, 40)) && getComputedStyle(e).display !== 'inline' && e.type !== 'file') out.push(`trop petit (${Math.round(w)}×${Math.round(h)}) : ${name(e) || e.tagName}`);
   }
+  // Deux tailles de texte sur le même élément : laquelle gagne dépend du hasard de la feuille de style.
+  for (const e of document.querySelectorAll('[class*="text-"]')) {
+    const sizes = [...e.classList].filter((x) => /^text-(xs|sm|base|lg|[2-6]?xl)$/.test(x));
+    if (sizes.length > 1) out.push(`deux tailles (${sizes.join(', ')}) : ${name(e)}`);
+  }
   const small = new Set();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
@@ -278,6 +283,13 @@ export function measure(minTarget) {
     }
   }
   for (const [c, where] of strange) out.push(`couleur hors palette (${c}) : ${where}`);
+  // Une seule action principale à l'écran (critère M2) : deux boutons pleins à la couleur de la marque se disputent l'œil.
+  const main = [...document.querySelectorAll('button, a')].filter((b) => {
+    if (!visible(b) || b.closest('[data-apercu], [data-site], nav, aside, [data-liste]') || ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-current', 'aria-expanded'].some((a) => b.hasAttribute(a))) return false;
+    const r = b.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight && b.innerText?.trim() && brandRgb && parse(getComputedStyle(b).backgroundColor).join() === `${brandRgb},1`;
+  });
+  if (main.length > 1) out.push(`${main.length} actions principales : ${main.map(name).join(' / ')}`);
   const inkRgb = parse(root.getPropertyValue('--color-ink').trim()).slice(0, 3).join();
   for (const b of document.querySelectorAll('button, a')) {
     if (!visible(b) || !b.innerText?.trim() || parse(getComputedStyle(b).backgroundColor).slice(0, 4).join() !== `${inkRgb},1`) continue;

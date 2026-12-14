@@ -123,7 +123,7 @@ function useDrafts(program: ProgramDto | undefined) {
 function SaveBadge({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
   if (state === 'error') {
     return (
-      <button type="button" onClick={onRetry} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-danger-soft px-3 text-[13px] font-semibold text-danger">
+      <button type="button" onClick={onRetry} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-danger-soft px-3 text-sm font-semibold text-danger">
         <CircleAlert className="size-4" aria-hidden="true" />
         Non enregistré · Réessayer
       </button>
@@ -184,7 +184,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
   const label = (w: WorkoutDto) => `Séance ${w.position}${w.title ? ` · ${w.title}` : ''}`;
   const choice = (on: boolean, title: string, detail: string, click: () => void) => (
     <button type="button" aria-pressed={on} onClick={click} className={cx('flex flex-col items-center gap-0.5 rounded-xl border bg-white px-3 py-3 text-center', on ? 'border-2 border-ink' : 'border-line-2 hover:bg-soft')}>
-      <strong className="text-[15px]">{title}</strong>
+      <strong className="text-base">{title}</strong>
       <span className="text-xs text-mute">{detail}</span>
     </button>
   );
@@ -235,7 +235,7 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
       {chosen !== current.id && other.isPending ? (
         <Spinner />
       ) : weeks.length === 0 ? (
-        <p className="rounded-xl bg-soft p-3.5 text-[15px] text-ink-2">Aucune séance remplie à importer ici.</p>
+        <p className="rounded-xl bg-soft p-3.5 text-base text-ink-2">Aucune séance remplie à importer ici.</p>
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Semaine">
@@ -274,10 +274,10 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
                 <label className="flex min-h-9 items-center gap-2.5 font-bold">
                   <input type="checkbox" checked={all} onChange={(e) => toggle(ids, e.target.checked)} className="size-[18px] accent-brand" />
                   {blockTitle(b)}
-                  {b.format !== 'classic' && <span className="text-[13px] font-medium text-mute">{FORMAT_LABELS[b.format]}</span>}
+                  {b.format !== 'classic' && <span className="text-sm font-medium text-mute">{FORMAT_LABELS[b.format]}</span>}
                 </label>
                 {b.items.filter(isFilledItem).map((item) => (
-                  <label key={item.id} className="ml-7 flex min-h-9 items-center gap-2.5 text-[15px]">
+                  <label key={item.id} className="ml-7 flex min-h-9 items-center gap-2.5 text-base">
                     <input type="checkbox" checked={picked.has(item.id)} onChange={(e) => toggle([item.id], e.target.checked)} className="size-[18px] accent-brand" />
                     {item.lines.map((l) => l.name).filter(Boolean).join(' + ')}
                   </label>
@@ -288,9 +288,9 @@ function ImportModal({ open, onClose, current, target, onImport }: { open: boole
         </div>
       )}
       {locked ? (
-        <p className="rounded-xl bg-danger-soft p-3.5 text-[15px] text-danger">Le client a déjà commencé cette séance : on ne la modifie plus.</p>
+        <p className="rounded-xl bg-danger-soft p-3.5 text-base text-danger">Le client a déjà commencé cette séance : on ne la modifie plus.</p>
       ) : (
-        whole && !target.empty && source && <p className="rounded-xl bg-warn-soft p-3.5 text-[15px] text-warn-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
+        whole && !target.empty && source && <p className="rounded-xl bg-warn-soft p-3.5 text-base text-warn-dark">Les exercices actuels de la séance {target.position} seront remplacés.</p>
       )}
     </Modal>
   );
@@ -330,7 +330,7 @@ function ProgressPicker({ contents, unit, value, onChange }: { contents: Workout
   const options = [{ value: '', label: 'Identique' }, ...steps.map((p) => ({ value: JSON.stringify(p), label: progressLabel(p) }))];
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold">Progression chaque semaine</span>
+      <span className="text-sm font-semibold">Progression chaque semaine</span>
       <Pills label="Progression chaque semaine" options={options} value={value ? JSON.stringify(value) : ''} onChange={(v) => onChange(v ? (JSON.parse(v) as Progress) : null)} className="flex-wrap" />
     </div>
   );
@@ -399,17 +399,17 @@ function CopyWeekModal({ open, onClose, program, week, contents, filled, busy, o
                   return next;
                 })
               }
-              className={cx('flex h-12 flex-col items-center justify-center rounded-xl text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-35', on ? 'bg-ink text-white' : w.workouts.some(filled) ? 'bg-soft hover:bg-line' : 'border border-dashed border-line-2 hover:border-ink')}
+              className={cx('flex h-12 flex-col items-center justify-center rounded-xl text-base font-bold transition disabled:cursor-not-allowed disabled:opacity-35', on ? 'bg-ink text-white' : w.workouts.some(filled) ? 'bg-soft hover:bg-line' : 'border border-dashed border-line-2 hover:border-ink')}
             >
               S{w.position}
-              {on && step(w.id) && <span className="text-[12px] font-semibold leading-tight">{step(w.id)}</span>}
+              {on && step(w.id) && <span className="text-xs font-semibold leading-tight">{step(w.id)}</span>}
             </button>
           );
         })}
-        <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} className={cx('flex h-12 flex-col items-center justify-center rounded-xl text-[13px] font-bold', addNew ? 'bg-ink text-white' : 'border border-dashed border-line-2 text-mute hover:border-ink hover:text-ink')}>
+        <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} className={cx('flex h-12 flex-col items-center justify-center rounded-xl text-sm font-bold', addNew ? 'bg-ink text-white' : 'border border-dashed border-line-2 text-mute hover:border-ink hover:text-ink')}>
           {addNew && step(null) ? null : <Plus className="size-4" aria-hidden="true" />}
           <span className="leading-tight">Nouvelle</span>
-          {addNew && step(null) && <span className="text-[12px] font-semibold leading-tight">{step(null)}</span>}
+          {addNew && step(null) && <span className="text-xs font-semibold leading-tight">{step(null)}</span>}
         </button>
       </div>
       {later.length > 1 && <Checkbox checked={all} onChange={(e) => setChosen(new Set(e.target.checked ? later : []))} label="Toutes les semaines suivantes" />}
@@ -437,7 +437,7 @@ function CopySessionModal({ open, onClose, program, week, workout, content, busy
   const all = later.length > 1 && later.every((id) => chosen.includes(id));
   const count = chosen.length + (addNew ? 1 : 0);
   const step = stepsFor(program, week.position, chosen, progress);
-  const cell = (on: boolean) => cx('flex h-12 flex-col items-center justify-center rounded-xl text-[15px] font-bold transition', on ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2 hover:ring-ink');
+  const cell = (on: boolean) => cx('flex h-12 flex-col items-center justify-center rounded-xl text-base font-bold transition', on ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2 hover:ring-ink');
   return (
     <Modal
       open={open}
@@ -456,13 +456,13 @@ function CopySessionModal({ open, onClose, program, week, workout, content, busy
           return (
             <button key={w.id} type="button" aria-pressed={on} aria-label={`Semaine ${w.position}${w.id === week.id ? ' (la même)' : ''}`} onClick={() => setChosen(on ? chosen.filter((id) => id !== w.id) : [...chosen, w.id])} className={cell(on)}>
               S{w.position}
-              {on && step(w.id) && <span className="text-[12px] font-semibold leading-tight">{step(w.id)}</span>}
+              {on && step(w.id) && <span className="text-xs font-semibold leading-tight">{step(w.id)}</span>}
             </button>
           );
         })}
         <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} aria-label="Une nouvelle semaine" className={cell(addNew)}>
           <Plus className="size-4" aria-hidden="true" />
-          {addNew && step(null) && <span className="text-[12px] font-semibold leading-tight">{step(null)}</span>}
+          {addNew && step(null) && <span className="text-xs font-semibold leading-tight">{step(null)}</span>}
         </button>
       </div>
       {later.length > 1 && <Checkbox checked={all} onChange={(e) => setChosen(e.target.checked ? later : [])} label="Toutes les semaines suivantes" />}
@@ -639,13 +639,13 @@ export function ProgramEditor() {
       {/* ── Le programme : semaines, séances de la semaine, envoi ── */}
       <aside aria-label="Programme" className="flex flex-col border-b border-line bg-white lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-b-0">
         <div className="flex items-start gap-2.5 border-b border-line p-4">
-          <Link to={back} aria-label="Retour" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
+          <Link to={back} aria-label="Retour" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
             {program.clientName ? program.clientName.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase() : <Layers className="size-4" aria-hidden="true" />}
           </Link>
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate px-0 text-[13px] text-mute">{program.clientName ?? 'Modèle'}</span>
+            <span className="truncate px-0 text-sm text-mute">{program.clientName ?? 'Modèle'}</span>
             <div className="-ml-1.5">
-              <GrowField label="Nom du programme" value={title ?? program.title} onValue={setTitle} onDone={saveTitle} maxLength={120} className="display text-[22px]" />
+              <GrowField label="Nom du programme" value={title ?? program.title} onValue={setTitle} onDone={saveTitle} maxLength={120} className="display text-xl" />
             </div>
           </div>
         </div>
@@ -670,8 +670,8 @@ export function ProgramEditor() {
 
         <div className="flex flex-col gap-2.5 p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-bold uppercase tracking-wide text-mute">Semaines</span>
-            {program.startDate && program.weeks.length > 0 && <span className="text-[12px] text-mute">{formatDayMonth(program.startDate)} → {formatDayMonth(weekDates(program.startDate, program.weeks.length).to)}</span>}
+            <span className="text-xs font-bold uppercase tracking-wide text-mute">Semaines</span>
+            {program.startDate && program.weeks.length > 0 && <span className="text-xs text-mute">{formatDayMonth(program.startDate)} → {formatDayMonth(weekDates(program.startDate, program.weeks.length).to)}</span>}
           </div>
           <nav aria-label="Choisir la semaine" className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-5">
             {program.weeks.map((w) => {
@@ -686,7 +686,7 @@ export function ProgramEditor() {
                   title={`Semaine ${w.position} · ${STATE_LABEL[st]}`}
                   onClick={() => setWeekId(w.id)}
                   className={cx(
-                    'relative flex h-11 items-center justify-center rounded-[10px] text-[14px] lg:h-10 font-bold transition',
+                    'relative flex h-11 items-center justify-center rounded-[10px] text-sm lg:h-10 font-bold transition',
                     on ? 'bg-brand text-on-brand' : st === 'done' ? 'bg-ok-soft text-ok' : st === 'empty' ? 'border border-dashed border-line-2 text-mute' : 'bg-soft hover:bg-line',
                   )}
                 >
@@ -703,8 +703,8 @@ export function ProgramEditor() {
         <div className="flex flex-col gap-3 border-t border-line p-4">
           <div className="flex items-center gap-2">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <h2 className="display whitespace-nowrap text-[24px]">Semaine {week.position}</h2>
-              {dates && <span className="text-[12px] text-mute">{formatDayMonth(dates.from)} → {formatDayMonth(dates.to)}</span>}
+              <h2 className="display whitespace-nowrap text-xl">Semaine {week.position}</h2>
+              {dates && <span className="text-xs text-mute">{formatDayMonth(dates.from)} → {formatDayMonth(dates.to)}</span>}
             </div>
             <div className="ml-auto flex">
               <button type="button" onClick={() => setCopying(true)} aria-label="Copier cette semaine" title="Copier cette semaine vers…" disabled={weekEmpty || action.isPending} className={icon}>
@@ -720,7 +720,7 @@ export function ProgramEditor() {
           {/* Téléphone : des numéros, comme chez le client ; la séance ouverte est juste en dessous. */}
           <div role="group" aria-label="Choisir la séance" className="grid grid-cols-5 gap-1.5 lg:hidden">
             {week.workouts.map((w) => (
-              <button key={w.id} type="button" aria-pressed={w.id === workout.id} aria-label={`Séance ${w.position}${w.logStatus === 'done' ? ', faite' : filled(w) ? '' : ', vide'}`} onClick={() => setSlot(w.position)} className={cx('relative flex h-11 items-center justify-center rounded-[10px] text-[15px] font-bold', w.id === workout.id ? 'bg-brand text-on-brand' : w.logStatus === 'done' ? 'bg-ok-soft text-ok' : filled(w) ? 'bg-soft' : 'border border-dashed border-line-2 text-mute')}>
+              <button key={w.id} type="button" aria-pressed={w.id === workout.id} aria-label={`Séance ${w.position}${w.logStatus === 'done' ? ', faite' : filled(w) ? '' : ', vide'}`} onClick={() => setSlot(w.position)} className={cx('relative flex h-11 items-center justify-center rounded-[10px] text-base font-bold', w.id === workout.id ? 'bg-brand text-on-brand' : w.logStatus === 'done' ? 'bg-ok-soft text-ok' : filled(w) ? 'bg-soft' : 'border border-dashed border-line-2 text-mute')}>
                 {w.position}
                 {w.logStatus === 'done' && <Check className="absolute right-1 top-1 size-3.5" strokeWidth={3} aria-hidden="true" />}
               </button>
@@ -736,7 +736,7 @@ export function ProgramEditor() {
               const on = w.id === workout.id;
               const count = drafts[w.id] ? countItems(drafts[w.id].content) : w.itemCount;
               const circle = (
-                <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
+                <span aria-hidden="true" className={cx('flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold', w.logStatus === 'done' ? 'bg-ok-soft text-ok' : on ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
                   {w.logStatus === 'done' ? <Check className="size-4" strokeWidth={3} /> : w.position}
                 </span>
               );
@@ -748,9 +748,9 @@ export function ProgramEditor() {
                     {circle}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="-mx-1.5">
-                        <GrowField label="Nom de la séance" value={draft?.title ?? workout.title} onValue={(title) => edit(workout, { title })} placeholder={`Séance ${w.position}`} maxLength={80} className="text-[15px] font-semibold placeholder:text-ink focus:placeholder:text-mute lg:text-[14px]" />
+                        <GrowField label="Nom de la séance" value={draft?.title ?? workout.title} onValue={(title) => edit(workout, { title })} placeholder={`Séance ${w.position}`} maxLength={80} className="text-base font-semibold placeholder:text-ink focus:placeholder:text-mute lg:text-sm" />
                       </span>
-                      <span className="truncate text-[12px] text-mute max-lg:hidden">{status}</span>
+                      <span className="truncate text-xs text-mute max-lg:hidden">{status}</span>
                     </span>
                     {filled(workout) && (
                       <button type="button" onClick={() => setCopyingSession(true)} aria-label={`Copier la séance ${w.position}`} title="Copier la séance vers…" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-white lg:size-9">
@@ -769,14 +769,14 @@ export function ProgramEditor() {
                 <button key={w.id} type="button" role="tab" aria-selected={false} onClick={() => setSlot(w.position)} className="flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-paper max-lg:hidden">
                   {circle}
                   <span className="flex min-w-0 flex-col">
-                    <span className="break-words text-[14px] font-semibold leading-snug">{sessionName(w)}</span>
-                    <span className="truncate text-[12px] text-mute">{status}</span>
+                    <span className="break-words text-sm font-semibold leading-snug">{sessionName(w)}</span>
+                    <span className="truncate text-xs text-mute">{status}</span>
                   </span>
                 </button>
               );
             })}
             {week.workouts.length < 14 && (
-              <button type="button" onClick={addWorkout} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] font-semibold text-mute hover:bg-paper hover:text-ink max-lg:hidden">
+              <button type="button" onClick={addWorkout} className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-semibold text-mute hover:bg-paper hover:text-ink max-lg:hidden">
                 <span className="flex size-7 items-center justify-center rounded-full border border-dashed border-line-2">
                   <Plus className="size-4" aria-hidden="true" />
                 </span>
@@ -788,7 +788,7 @@ export function ProgramEditor() {
             (week.publishedAt ? (
               <div className="flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2">
                 <Send className="size-4 text-ok" aria-hidden="true" />
-                <span className="flex-1 text-[13px] font-bold text-ok">Envoyée à {clientFirstName}</span>
+                <span className="flex-1 text-sm font-bold text-ok">Envoyée à {clientFirstName}</span>
                 <button type="button" onClick={() => publish(false)} title={`Retirer : ${clientFirstName} ne la verra plus`} aria-label="Retirer la semaine" className="flex size-11 items-center justify-center rounded-lg text-ok hover:bg-white/60 lg:size-9">
                   <Undo2 className="size-4" aria-hidden="true" />
                 </button>
@@ -802,7 +802,7 @@ export function ProgramEditor() {
               )
             ))}
           {!isTemplate && unpublishedReady >= 2 && (
-            <button type="button" onClick={publishAll} className="self-start text-[13px] font-semibold text-brand-dark hover:underline">
+            <button type="button" onClick={publishAll} className="self-start text-sm font-semibold text-brand-dark hover:underline">
               Envoyer les {unpublishedReady} semaines prêtes
             </button>
           )}
@@ -825,7 +825,7 @@ export function ProgramEditor() {
             )}
           </div>
           {workout.logStatus && (
-            <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-[14px] font-semibold text-warn-dark">
+            <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn-dark">
               {workout.logStatus === 'done' ? `Déjà faite par ${clientFirstName} : tes changements ne touchent pas ce qui est noté.` : `${clientFirstName} est en train de la faire.`}
             </p>
           )}

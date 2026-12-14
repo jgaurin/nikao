@@ -87,7 +87,7 @@ export function CoachLayout() {
       <nav aria-label="Menu du coach" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white lg:hidden">
         <div className="mx-auto grid max-w-xl grid-cols-5 px-1 pt-1.5 pb-safe">
           {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-extrabold text-ink' : 'font-semibold text-mute')}>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('relative flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-xs', isActive ? 'font-extrabold text-ink' : 'font-semibold text-mute')}>
               {({ isActive }) => (
                 <>
                   <span className={cx('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-brand text-on-brand')}>
@@ -95,7 +95,7 @@ export function CoachLayout() {
                   </span>
                   {label}
               {to === '/coach' && todo > 0 && (
-                <span className="absolute right-[14%] top-0 rounded-full bg-ink px-1.5 text-[11px] font-bold text-white ring-2 ring-white" aria-label={`${todo} à traiter`}>
+                <span className="absolute right-[14%] top-0 rounded-full bg-ink px-1.5 text-xs font-bold text-white ring-2 ring-white" aria-label={`${todo} à traiter`}>
                   {todo}
                 </span>
               )}

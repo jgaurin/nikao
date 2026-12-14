@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         {query.isError ? (
           <>
-            <p className="display text-3xl">Pas de connexion</p>
+            <p className="display text-2xl">Pas de connexion</p>
             <p className="max-w-sm text-mute">Impossible de joindre l'app pour l'instant. Vérifie ton réseau puis réessaie.</p>
             <Button variant="primary" onClick={() => query.refetch()}>
               Réessayer

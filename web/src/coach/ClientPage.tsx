@@ -149,7 +149,7 @@ export function ClientPage() {
         <div className="flex min-w-0 items-center gap-4">
           <Avatar text={initials(client)} size="lg" />
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="display text-[34px] sm:text-[40px]">{fullName(client)}</h1>
+            <h1 className="display text-3xl sm:text-3xl">{fullName(client)}</h1>
             <div className="flex flex-wrap gap-1.5">
               <Badge>{client.goal || 'Objectif à définir'}</Badge>
               <Badge tone={statusTone}>{statusLabel}</Badge>
@@ -180,7 +180,7 @@ export function ClientPage() {
 
       <nav aria-label="Rubriques du client" className="flex gap-1 overflow-x-auto border-b border-line-2 [scrollbar-width:none]">
         {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cx('min-h-11 shrink-0 border-b-[3px] px-3 pt-3 text-[15px] font-bold transition sm:px-4', isActive ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink')}>
+          <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cx('min-h-11 shrink-0 border-b-[3px] px-3 pt-3 text-base font-bold transition sm:px-4', isActive ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink')}>
             {t.label}
           </NavLink>
         ))}
@@ -254,7 +254,7 @@ function ProgramCard({ client }: { client: ClientDetail }) {
               <li key={p.id}>
                 <Link to={`/coach/programmes/${p.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2.5 hover:text-brand-dark">
                   <span className="font-semibold">{p.title}</span>
-                  <span className="flex items-center gap-2 text-[13px] text-mute">
+                  <span className="flex items-center gap-2 text-sm text-mute">
                     {plural(p.weeksCount, 'semaine', 'semaines')}{p.startDate ? ` · dès le ${formatDate(p.startDate)}` : ''}
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </span>
@@ -279,7 +279,7 @@ export function LogRow({ log, to }: { log: LogListItem; to: string }) {
           {log.title}
           <span className="font-normal text-mute"> · sem. {log.weekPosition}</span>
         </span>
-        <span data-extrait className="line-clamp-2 text-[13px] text-mute">
+        <span data-extrait className="line-clamp-2 text-sm text-mute">
           {log.status === 'done' ? `${formatRelativeDay(day)} · ${plural(log.setsDone, 'série', 'séries')} sur ${log.setsPlanned}` : `commencée ${formatRelativeDay(day)}, pas terminée`}
           {log.clientNote ? ` · « ${log.clientNote} »` : ''}
         </span>
@@ -388,8 +388,8 @@ export function OneRmCard({ client }: { client: ClientDetail }) {
           </Field>
         </div>
         <div className="flex items-baseline justify-between gap-3 rounded-xl bg-soft p-3.5">
-          <span className="text-[13px] text-mute">Poids ÷ (1,0278 − 0,0278 × répétitions)</span>
-          <span className="display text-[28px]">{estimate !== null ? formatKg(estimate) : '—'}</span>
+          <span className="text-sm text-mute">Poids ÷ (1,0278 − 0,0278 × répétitions)</span>
+          <span className="display text-2xl">{estimate !== null ? formatKg(estimate) : '—'}</span>
         </div>
         {add.isError && <ErrorNote error={add.error} />}
       </Modal>
@@ -438,7 +438,7 @@ function PrivateNotes({ client }: { client: ClientDetail }) {
       <label className="flex flex-col gap-2.5">
         <span className="flex items-center justify-between gap-3">
           <SectionTitle>Tes notes</SectionTitle>
-          <span className={cx('text-[13px]', state === 'error' ? 'font-semibold text-danger' : 'text-mute')} aria-live="polite">
+          <span className={cx('text-sm', state === 'error' ? 'font-semibold text-danger' : 'text-mute')} aria-live="polite">
             {state === 'saving' ? 'Enregistrement…' : state === 'saved' ? 'Enregistré' : state === 'error' ? 'Non enregistré : vérifie ta connexion' : 'Visibles par toi seul'}
           </span>
         </span>
@@ -461,7 +461,7 @@ export function ClientOverview() {
           <div className="flex items-center justify-between gap-3">
             <SectionTitle>Dernières séances</SectionTitle>
             {(logs.data?.length ?? 0) > 5 && (
-              <Link to="seances" className="-my-2 inline-flex min-h-11 items-center px-1 text-[15px] font-bold text-brand-dark hover:underline">
+              <Link to="seances" className="-my-2 inline-flex min-h-11 items-center px-1 text-base font-bold text-brand-dark hover:underline">
                 Tout voir
               </Link>
             )}

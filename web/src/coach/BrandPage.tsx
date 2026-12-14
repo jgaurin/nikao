@@ -30,7 +30,7 @@ export function BrandPage() {
   );
 }
 
-const Label = ({ children }: { children: string }) => <h2 className="text-[15px] font-bold">{children}</h2>;
+const Label = ({ children }: { children: string }) => <h2 className="text-base font-bold">{children}</h2>;
 
 function Editor({ saved }: { saved: Brand }) {
   const qc = useQueryClient();
@@ -147,7 +147,7 @@ function Editor({ saved }: { saved: Brand }) {
           <div role="group" aria-label="Style des titres" className="grid grid-cols-3 gap-2">
             {TITLE_STYLES.map((t) => (
               <button key={t} type="button" aria-pressed={draft.titles === t} data-titres={t} onClick={() => setDraft({ ...draft, titles: t })} className={option(draft.titles === t)}>
-                <span className="display text-[22px]">{TITLE_LABELS[t]}</span>
+                <span className="display text-xl">{TITLE_LABELS[t]}</span>
               </button>
             ))}
           </div>
@@ -157,7 +157,7 @@ function Editor({ saved }: { saved: Brand }) {
           <Label>Fond</Label>
           <div role="group" aria-label="Fond" data-couleurs className="grid grid-cols-3 gap-2">
             {BACKGROUNDS.map((b) => (
-              <button key={b} type="button" aria-pressed={draft.background === b} onClick={() => setDraft({ ...draft, background: b })} style={brandVars({ color: null, background: b })} className={cx(option(draft.background === b), '!bg-paper text-[15px] font-semibold')}>
+              <button key={b} type="button" aria-pressed={draft.background === b} onClick={() => setDraft({ ...draft, background: b })} style={brandVars({ color: null, background: b })} className={cx(option(draft.background === b), '!bg-paper text-base font-semibold')}>
                 {BACKGROUND_LABELS[b]}
               </button>
             ))}
@@ -169,7 +169,7 @@ function Editor({ saved }: { saved: Brand }) {
       <aside aria-label="Aperçu" className="z-10 flex flex-col items-center gap-3 max-lg:sticky max-lg:top-0 max-lg:order-first max-lg:-mx-4 max-lg:border-b max-lg:border-line max-lg:bg-soft max-lg:pt-3 lg:sticky lg:top-6">
         <div role="group" aria-label="Écran de l'aperçu" className="flex rounded-full bg-soft p-1 max-lg:hidden">
           {(['accueil', 'seance'] as const).map((s) => (
-            <button key={s} type="button" aria-pressed={screen === s} onClick={() => setScreen(s)} className={cx('min-h-11 rounded-full px-4 text-[14px] font-bold lg:min-h-9', screen === s ? 'bg-white shadow-sm' : 'text-mute')}>
+            <button key={s} type="button" aria-pressed={screen === s} onClick={() => setScreen(s)} className={cx('min-h-11 rounded-full px-4 text-sm font-bold lg:min-h-9', screen === s ? 'bg-white shadow-sm' : 'text-mute')}>
               {s === 'accueil' ? 'Accueil' : 'Séance'}
             </button>
           ))}
@@ -209,15 +209,15 @@ function PhonePreview({ brand, screen }: { brand: Brand; screen: 'accueil' | 'se
             <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-6">
               <div className="flex min-w-0 flex-col gap-1.5">
                 <CoachMark brand={brand} />
-                <span className="display text-[26px]">Salut Léa</span>
+                <span className="display text-2xl">Salut Léa</span>
               </div>
               <span className="flex size-9 shrink-0 items-center justify-center self-start rounded-full bg-ink text-xs font-bold text-white">LM</span>
             </div>
             <div className="flex flex-1 flex-col gap-3 px-3.5">
               <div className="flex flex-col gap-2.5 rounded-[20px] bg-brand p-3.5 text-on-brand">
-                <span className="text-[12px] font-bold">Aujourd'hui</span>
-                <span className="display text-[34px]">Séance 3</span>
-                <span className="flex items-center gap-3 text-[12px] font-semibold">
+                <span className="text-xs font-bold">Aujourd'hui</span>
+                <span className="display text-3xl">Séance 3</span>
+                <span className="flex items-center gap-3 text-xs font-semibold">
                   <span className="flex items-center gap-1">
                     <Timer className="size-3.5" />1 h
                   </span>
@@ -225,7 +225,7 @@ function PhonePreview({ brand, screen }: { brand: Brand; screen: 'accueil' | 'se
                     <Dumbbell className="size-3.5" />6 exercices
                   </span>
                 </span>
-                <span className="flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-white text-[14px] font-extrabold text-ink">
+                <span className="flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-white text-sm font-extrabold text-ink">
                   <Play className="size-4 fill-current" />
                   Lancer la séance
                 </span>
@@ -237,18 +237,18 @@ function PhonePreview({ brand, screen }: { brand: Brand; screen: 'accueil' | 'se
                   ['5', 'semaines'],
                 ].map(([v, l]) => (
                   <span key={l} className="flex flex-col rounded-2xl border border-line bg-white p-2.5">
-                    <span className="display text-[22px]">{v}</span>
-                    <span className="text-[11px] font-semibold text-mute">{l}</span>
+                    <span className="display text-xl">{v}</span>
+                    <span className="text-xs font-semibold text-mute">{l}</span>
                   </span>
                 ))}
               </div>
               <div className="flex items-center justify-between px-1">
-                <span className="display text-[20px]">Tes records</span>
-                <span className="text-[12px] font-bold text-brand-dark">Tous</span>
+                <span className="display text-xl">Tes records</span>
+                <span className="text-xs font-bold text-brand-dark">Tous</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl bg-ink p-3 text-white">
-                <span className="text-[13px] font-semibold">Squat</span>
-                <span className="display text-[22px]">120 kg</span>
+                <span className="text-sm font-semibold">Squat</span>
+                <span className="display text-xl">120 kg</span>
               </div>
             </div>
             <div className="grid grid-cols-4 border-t border-line bg-white pb-3 pt-2">
@@ -264,32 +264,32 @@ function PhonePreview({ brand, screen }: { brand: Brand; screen: 'accueil' | 'se
         ) : (
           <>
             <div className="flex items-center justify-between bg-ink px-4 pb-3 pt-6 text-white">
-              <span className="display text-[22px]">Séance 3</span>
-              <span className="display text-[18px] text-brand-light">24:10</span>
+              <span className="display text-xl">Séance 3</span>
+              <span className="display text-lg text-brand-light">24:10</span>
             </div>
             <div className="flex flex-1 flex-col gap-3 p-3.5">
-              <span className="display text-[28px]">Développé couché</span>
+              <span className="display text-2xl">Développé couché</span>
               <div className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-3.5">
-                <span className="flex items-center gap-2 text-[14px] font-bold">
-                  <span className="flex size-7 items-center justify-center rounded-full bg-brand text-[12px] font-extrabold text-on-brand">3</span>
+                <span className="flex items-center gap-2 text-sm font-bold">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-brand text-xs font-extrabold text-on-brand">3</span>
                   Série 3 sur 4
                 </span>
-                <span className="rounded-lg bg-brand-soft px-2.5 py-1.5 text-[12px] font-semibold text-brand-dark">Top set : ta série la plus lourde</span>
+                <span className="rounded-lg bg-brand-soft px-2.5 py-1.5 text-xs font-semibold text-brand-dark">Top set : ta série la plus lourde</span>
                 <div className="grid grid-cols-2 gap-2">
                   {['80', '5'].map((v) => (
                     <span key={v} className="flex h-11 items-center justify-between rounded-xl bg-soft px-2">
                       <Minus className="size-4" />
-                      <span className="display text-[22px]">{v}</span>
+                      <span className="display text-xl">{v}</span>
                       <Plus className="size-4" />
                     </span>
                   ))}
                 </div>
-                <span className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-extrabold text-on-brand">
+                <span className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand text-sm font-extrabold text-on-brand">
                   <Check className="size-4" strokeWidth={3} />
                   Valider la série 3
                 </span>
               </div>
-              <span className="mt-auto text-center text-[12px] text-mute">Programme de {coach.firstName}</span>
+              <span className="mt-auto text-center text-xs text-mute">Programme de {coach.firstName}</span>
             </div>
           </>
         )}

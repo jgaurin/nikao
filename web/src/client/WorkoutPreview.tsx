@@ -63,7 +63,7 @@ export function PlanLine({ item, line, home, block }: { item: WorkoutItem; line:
     circuit && line.tempo && `tempo ${line.tempo}`,
     !circuit && item.rest && `récup ${prettyDuration(item.rest)}`,
   ].filter(Boolean);
-  return parts.length ? <p className="text-[15px] font-semibold text-ink-2">{parts.join(' · ')}</p> : null;
+  return parts.length ? <p className="text-base font-semibold text-ink-2">{parts.join(' · ')}</p> : null;
 }
 
 /** Le format d'un bloc circuit, en clair : « AMRAP : le plus de tours possible en 8 min ». */
@@ -74,11 +74,11 @@ export function FormatBanner({ block }: { block: WorkoutBlock }) {
     <div className="flex items-start gap-2.5 rounded-xl bg-ink px-3.5 py-2.5 text-white">
       <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-bold">
+        <span className="text-base font-bold">
           {FORMAT_LABELS[block.format]}
           {text ? ` : ${text}` : ''}
         </span>
-        <span className="text-[13px] text-white/75">{FORMAT_HINTS[block.format]}</span>
+        <span className="text-sm text-white/75">{FORMAT_HINTS[block.format]}</span>
       </span>
     </div>
   );
@@ -123,15 +123,15 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
       {items.map(({ block, item }) =>
         namedLines(item).map((line) => (
           <Card key={line.id} className="flex flex-col gap-2 p-3.5">
-            <h3 className="text-[17px] font-bold">{[...new Set(lineParts(line, data.items[item.id]?.lines[line.id]).map((p) => p.line.name))].join(' puis ')}</h3>
+            <h3 className="text-lg font-bold">{[...new Set(lineParts(line, data.items[item.id]?.lines[line.id]).map((p) => p.line.name))].join(' puis ')}</h3>
             {setsOf(block, item, line).map((set, i) => (
               <div key={i} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
-                <label className="flex min-h-11 items-center gap-2 pr-1 text-[15px] font-semibold">
+                <label className="flex min-h-11 items-center gap-2 pr-1 text-base font-semibold">
                   <input type="checkbox" checked={set.done} onChange={(e) => change(item, line, i, { done: e.target.checked })} className="size-5 accent-brand" />
                   {isCircuit(block) ? 'Tour' : 'Série'} {i + 1}
                 </label>
                 {!setPlan(item, line, i).reps.trim() && set.reps === null ? (
-                  <span className="col-span-2 text-right text-[14px] text-mute">{prettyDuration(setPlan(item, line, i).time)}</span>
+                  <span className="col-span-2 text-right text-sm text-mute">{prettyDuration(setPlan(item, line, i).time)}</span>
                 ) : (
                 <>
                 <label className="flex items-center gap-1.5">
@@ -145,7 +145,7 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
                         done: true,
                       })
                     }
-                    className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-[16px]"
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-base"
                   />
                   <span className="text-sm text-mute">{unit}</span>
                 </label>
@@ -160,7 +160,7 @@ function CorrectSets({ workout, local, unit, onDone }: { workout: MyWorkout; loc
                         done: true,
                       })
                     }
-                    className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-[16px]"
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-line-2 bg-white px-2 text-center text-base"
                   />
                   <span className="text-sm text-mute">rép.</span>
                 </label>
@@ -190,7 +190,7 @@ export function DoneSession({ workout, local, unit }: { workout: MyWorkout; loca
   if (correcting && local) return <CorrectSets workout={workout} local={local} unit={unit} onDone={() => setCorrecting(false)} />;
   return (
     <>
-      {logId ? <LogPanel logId={logId} hideTitle /> : <p className="rounded-xl bg-ok-soft p-3.5 text-[15px] font-semibold text-ok">Séance faite. Elle partira dès que tu auras du réseau.</p>}
+      {logId ? <LogPanel logId={logId} hideTitle /> : <p className="rounded-xl bg-ok-soft p-3.5 text-base font-semibold text-ok">Séance faite. Elle partira dès que tu auras du réseau.</p>}
       {local && (
         <div className="fixed inset-x-0 bottom-[76px] z-20 mx-auto max-w-xl border-t border-line bg-paper/95 px-4 py-2 backdrop-blur">
           <Button size="lg" className="w-full" onClick={() => setCorrecting(true)}>

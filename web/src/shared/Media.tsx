@@ -82,7 +82,7 @@ export function BankModal({ open, query: initial, onClose, onPick }: { open: boo
       ) : !index ? (
         <Spinner />
       ) : results.length === 0 ? (
-        <p className="text-[15px] text-mute">Aucune image pour « {query} ». Essaie un autre mot (en français ou en anglais).</p>
+        <p className="text-base text-mute">Aucune image pour « {query} ». Essaie un autre mot (en français ou en anglais).</p>
       ) : (
         <ul className="-mx-1 grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto px-1 sm:grid-cols-3">
           {results.map((e) => (
@@ -96,7 +96,7 @@ export function BankModal({ open, query: initial, onClose, onPick }: { open: boo
                 className="flex w-full flex-col gap-1 rounded-xl border border-line p-1.5 text-left hover:border-ink"
               >
                 <img src={bankImages(e.id, 1)[0]} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-lg bg-soft object-cover" />
-                <span data-extrait className="line-clamp-3 break-words px-0.5 text-[13px] font-semibold leading-tight">{e.f || e.n}</span>
+                <span data-extrait className="line-clamp-3 break-words px-0.5 text-sm font-semibold leading-tight">{e.f || e.n}</span>
                 <span className="truncate px-0.5 text-xs text-mute">{[e.m, e.e].filter(Boolean).join(' · ')}</span>
               </button>
             </li>
@@ -119,7 +119,7 @@ export function PhotoPicker({ current, value, onChange, name }: { current: { ima
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[15px] font-semibold">Image (facultatif)</span>
+      <span className="text-base font-semibold">Image (facultatif)</span>
       <div className="flex items-center gap-3">
         <ExerciseImages images={shown} className="size-24 shrink-0" />
         <div className="flex flex-wrap gap-2">
@@ -159,7 +159,7 @@ export function PhotoPicker({ current, value, onChange, name }: { current: { ima
           )}
         </div>
       </div>
-      <span className="text-[13px] text-mute">Une image de la banque (départ et arrivée du mouvement) ou ta propre photo. Le client la voit dans sa séance.</span>
+      <span className="text-sm text-mute">Une image de la banque (départ et arrivée du mouvement) ou ta propre photo. Le client la voit dans sa séance.</span>
       {error && <span className="text-sm font-medium text-danger">{error}</span>}
       <BankModal open={bankOpen} query={name} onClose={() => setBankOpen(false)} onPick={(bank) => onChange({ bank })} />
     </div>

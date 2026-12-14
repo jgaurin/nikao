@@ -106,7 +106,7 @@ function IconBtn({ label, onClick, children, danger, className }: { label: strin
   );
 }
 
-const pill = 'inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-0.5 text-[13px] font-semibold';
+const pill = 'inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-0.5 text-sm font-semibold';
 const chip = `${pill} bg-soft`;
 
 /** Une case du tableau des séries : les durées s'écrivent en mots, la charge reçoit son unité. */
@@ -129,7 +129,7 @@ function Cell({ k, value, onChange, label }: { k: SetKey; value: string; onChang
       maxLength={40}
       autoComplete="off"
       className={cx(
-        'h-11 rounded-lg border px-1.5 text-center text-[15px] lg:h-10 placeholder:text-transparent focus:border-ink focus:bg-white focus:outline-none focus:placeholder:text-mute/50',
+        'h-11 rounded-lg border px-1.5 text-center text-base lg:h-10 placeholder:text-transparent focus:border-ink focus:bg-white focus:outline-none focus:placeholder:text-mute/50',
         def.width,
         value ? 'border-line-2 bg-white' : 'border-line bg-paper',
         k === 'tempo' && 'font-semibold tracking-[0.12em]',
@@ -144,7 +144,7 @@ function SetNumber({ n, tag, onChange }: { n: number; tag: SetTag | null; onChan
   return (
     <ActionMenu
       label={`Type de la série ${n}`}
-      triggerClass={cx('flex h-11 w-[52px] items-center lg:h-10 justify-center gap-0.5 rounded-lg text-[13px] font-extrabold', tag ? TAG_STYLE[tag] : 'bg-soft text-ink-2 hover:bg-line')}
+      triggerClass={cx('flex h-11 w-[52px] items-center lg:h-10 justify-center gap-0.5 rounded-lg text-sm font-extrabold', tag ? TAG_STYLE[tag] : 'bg-soft text-ink-2 hover:bg-line')}
       trigger={
         <>
           {n}
@@ -221,7 +221,7 @@ const topSet = (perf: PreviousPerf) => [...perf.sets].sort((a, b) => (b.loadKg ?
 function LastTop({ perf }: { perf: PreviousPerf }) {
   const unit = useContext(UnitContext);
   return (
-    <span title={`La dernière fois, le ${formatDayMonth(perf.on)}`} className="flex items-center gap-1 text-[13px] text-mute">
+    <span title={`La dernière fois, le ${formatDayMonth(perf.on)}`} className="flex items-center gap-1 text-sm text-mute">
       <History className="size-3.5 shrink-0" aria-label="La dernière fois" />
       {doneText(topSet(perf), unit)}
     </span>
@@ -231,7 +231,7 @@ function LastTop({ perf }: { perf: PreviousPerf }) {
 function LastTime({ perf }: { perf: PreviousPerf }) {
   const unit = useContext(UnitContext);
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+    <div className="flex flex-wrap items-center gap-1.5 text-sm">
       <span className="flex items-center gap-1 font-semibold text-mute">
         <History className="size-3.5 shrink-0" aria-hidden="true" />
         Fait le {formatDayMonth(perf.on)}
@@ -312,7 +312,7 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
               <Check className="size-4" strokeWidth={3} aria-hidden="true" />
             </span>
           )}
-          <span data-extrait className="line-clamp-3 break-words px-2.5 pt-2 text-[14px] font-semibold leading-tight">{name}</span>
+          <span data-extrait className="line-clamp-3 break-words px-2.5 pt-2 text-sm font-semibold leading-tight">{name}</span>
           <span className="truncate px-2.5 pb-2 text-xs text-mute">{detail}</span>
         </button>
       </li>
@@ -342,7 +342,7 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
       {categories.length > 0 && (
         <div className="flex gap-1.5 max-sm:-mx-5 max-sm:overflow-x-auto max-sm:px-5 max-sm:[scrollbar-width:none] sm:flex-wrap">
           {['', ...categories].map((c) => (
-            <button key={c || 'tous'} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={cx('min-h-11 shrink-0 rounded-full px-3.5 text-[13px] lg:min-h-8 font-semibold', category === c ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
+            <button key={c || 'tous'} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={cx('min-h-11 shrink-0 rounded-full px-3.5 text-sm lg:min-h-8 font-semibold', category === c ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
               {c || 'Tous'}
             </button>
           ))}
@@ -352,13 +352,13 @@ function AddExerciseModal({ target, library, onClose, onAdd }: { target: { title
         {mine.length > 0 && <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">{mine.map((e) => card(e.id, e.name, exerciseImages(e), { pick: { name: e.name, exerciseId: e.id, category: e.category } }, e.category))}</ul>}
         {fromBank.length > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-bold uppercase tracking-wide text-mute">Dans la banque d'images</span>
+            <span className="text-sm font-bold uppercase tracking-wide text-mute">Dans la banque d'images</span>
             <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">{fromBank.map((e) => card(`bank-${e.id}`, e.f || e.n, bankImages(e.id, e.i), { pick: { name: e.f || e.n, exerciseId: null, category: '' }, bank: e }, [e.m, e.e].filter(Boolean).join(' · ')))}</ul>
           </div>
         )}
-        {!mine.length && !fromBank.length && <p className="text-[15px] text-mute">{q ? 'Aucun exercice ne correspond.' : 'Ta liste est vide.'}</p>}
+        {!mine.length && !fromBank.length && <p className="text-base text-mute">{q ? 'Aucun exercice ne correspond.' : 'Ta liste est vide.'}</p>}
         {q && !exact && (
-          <button type="button" onClick={() => toggle(`new-${q}`, { pick: { name: query.trim(), exerciseId: null, category: '' } })} className={cx('flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[14px]', chosen.has(`new-${q}`) ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
+          <button type="button" onClick={() => toggle(`new-${q}`, { pick: { name: query.trim(), exerciseId: null, category: '' } })} className={cx('flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm', chosen.has(`new-${q}`) ? 'bg-ink text-white' : 'bg-soft hover:bg-line')}>
             <Pencil className="size-4 shrink-0" aria-hidden="true" />
             Pas trouvé ? <strong>Créer « {query.trim()} »</strong>
           </button>
@@ -480,15 +480,15 @@ function BlockModal({ block, canMove, onClose, onChange, onMove, onRemove, onDup
             <Input value={block.title} onChange={(e) => onChange({ title: e.target.value })} placeholder={BLOCK_LABELS[block.kind]} maxLength={60} />
           </Field>
           <div className="flex flex-col gap-2">
-            <span className="text-[15px] font-semibold">Format</span>
+            <span className="text-base font-semibold">Format</span>
             <div className="flex flex-wrap gap-1.5">
               {BLOCK_FORMATS.map((f) => (
-                <button key={f} type="button" aria-pressed={block.format === f} onClick={() => onChange({ format: f, every: f === 'emom' && !block.every ? '1 min' : block.every })} className={cx('min-h-11 rounded-full border px-3.5 text-[13px] lg:min-h-9 font-semibold', block.format === f ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white hover:bg-soft')}>
+                <button key={f} type="button" aria-pressed={block.format === f} onClick={() => onChange({ format: f, every: f === 'emom' && !block.every ? '1 min' : block.every })} className={cx('min-h-11 rounded-full border px-3.5 text-sm lg:min-h-9 font-semibold', block.format === f ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white hover:bg-soft')}>
                   {FORMAT_LABELS[f]}
                 </button>
               ))}
             </div>
-            <span className="text-[13px] text-mute">{FORMAT_HINTS[block.format]}</span>
+            <span className="text-sm text-mute">{FORMAT_HINTS[block.format]}</span>
           </div>
           {params.length > 0 && (
             <div className="grid grid-cols-2 gap-3">
@@ -596,7 +596,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       `Colonne ${FIELDS[k].label} retirée.`,
     );
 
-  const action = 'inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-ink-2 hover:bg-soft';
+  const action = 'inline-flex h-11 items-center lg:h-9 gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-soft';
   /** Une série de plus, sur le modèle de la dernière (après une top set : une back off). */
   const addSet = (only?: number) =>
     update((it) => {
@@ -616,9 +616,9 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
         {thumb(main)}
         <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
           <span className="min-w-0 sm:w-56 sm:shrink-0">
-            <strong className="block break-words text-[16px] leading-snug">{main.name || <span className="font-normal text-mute">Exercice sans nom</span>}</strong>
+            <strong className="block break-words text-base leading-snug">{main.name || <span className="font-normal text-mute">Exercice sans nom</span>}</strong>
             {lines.length > 1 && (
-              <span className="flex items-start gap-1 text-[12px] font-semibold text-ink-2">
+              <span className="flex items-start gap-1 text-xs font-semibold text-ink-2">
                 <Link2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                 {lines.slice(1).map((l) => l.name || '…').join(' + ')}
               </span>
@@ -640,7 +640,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
       <>
         {!circuit && <span />}
         {keys.map((k) => (
-          <span key={k} title={FIELD_HELP[k]} className="group/col flex items-center gap-0.5 text-[12px] font-semibold text-mute">
+          <span key={k} title={FIELD_HELP[k]} className="group/col flex items-center gap-0.5 text-xs font-semibold text-mute">
             {FIELDS[k].label}
             {keys.length > 1 && (
               <button type="button" onClick={() => removeColumn(li, keys, k)} aria-label={`Retirer la colonne ${FIELDS[k].label}`} className="rounded p-0.5 text-mute/70 opacity-0 hover:text-danger group-hover/col:opacity-100 focus:opacity-100">
@@ -711,9 +711,9 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           }}
           placeholder="Nom de l'exercice"
           maxLength={120}
-          className="text-[17px] font-bold"
+          className="text-lg font-bold"
         />
-          <GrowField label="Consigne pour le client" value={item.note} onValue={(note) => update((it) => void (it.note = note))} placeholder="Consigne : coudes serrés, amplitude complète…" maxLength={400} className="text-[14px] text-ink-2 placeholder:text-mute" />
+          <GrowField label="Consigne pour le client" value={item.note} onValue={(note) => update((it) => void (it.note = note))} placeholder="Consigne : coudes serrés, amplitude complète…" maxLength={400} className="text-sm text-ink-2 placeholder:text-mute" />
         </div>
         <div className="flex shrink-0 items-center justify-end max-sm:w-full max-sm:border-b max-sm:border-line max-sm:pb-1">
           <IconBtn label="Monter" onClick={() => move(-1)} className={cx('sm:hidden', first && 'pointer-events-none opacity-25')}>
@@ -743,7 +743,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                   {li > 0 && thumb(line, 'size-8')}
                   {li === 0 ? (
                     <>
-                      <span className="flex items-center gap-1 text-[13px] font-bold text-ink-2">
+                      <span className="flex items-center gap-1 text-sm font-bold text-ink-2">
                         <Link2 className="size-4" aria-hidden="true" />
                         Biset : enchaîne sans repos
                       </span>
@@ -753,7 +753,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                     </>
                   ) : (
                     <>
-                      <input value={line.name} onChange={(e) => update((it) => void Object.assign(it.lines[li], { name: e.target.value, exerciseId: library.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase())?.id ?? null }))} aria-label={`Exercice ${li + 1} du biset`} className="min-w-0 rounded-lg border border-transparent px-1.5 py-1 text-[15px] font-bold hover:border-line-2 focus:border-ink focus:outline-none" />
+                      <input value={line.name} onChange={(e) => update((it) => void Object.assign(it.lines[li], { name: e.target.value, exerciseId: library.find((x) => x.name.toLowerCase() === e.target.value.trim().toLowerCase())?.id ?? null }))} aria-label={`Exercice ${li + 1} du biset`} className="min-w-0 rounded-lg border border-transparent px-1.5 py-1 text-base font-bold hover:border-line-2 focus:border-ink focus:outline-none" />
                       <IconBtn label={`Retirer ${line.name || 'cet exercice'} du biset`} danger onClick={() => update((it) => unlink(it, li), `${line.name || 'Exercice'} retiré du biset.`)}>
                         <X className="size-4" aria-hidden="true" />
                       </IconBtn>
@@ -792,7 +792,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
           )}
         </div>
         {lines.length > 1 && !circuit && (
-          <label className="flex items-center gap-2 text-[13px] font-semibold text-mute">
+          <label className="flex items-center gap-2 text-sm font-semibold text-mute">
             <Hourglass className="size-4" aria-hidden="true" />
             Récup après le biset
             <Cell k="rest" label="Récup après le biset" value={item.rest} onChange={(v) => update((it) => void (it.rest = v))} />
@@ -886,11 +886,11 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg', prev
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setBlockEdit(bi)} title="Réglages du bloc" className="group/bloc flex min-h-11 items-center gap-2 rounded-lg pr-2 hover:bg-soft lg:min-h-9">
                 <span aria-hidden="true" className={cx('h-4 w-1 rounded-full', BLOCK_DOT[block.kind])} />
-                <span className="display text-[19px]">{blockTitle(block)}</span>
+                <span className="display text-lg">{blockTitle(block)}</span>
                 <Pencil className="size-3.5 text-mute" aria-hidden="true" />
               </button>
               {isCircuit(block) && (
-                <button type="button" onClick={() => setBlockEdit(bi)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line-2 bg-white lg:min-h-8 px-2.5 text-[13px] font-semibold hover:bg-soft">
+                <button type="button" onClick={() => setBlockEdit(bi)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line-2 bg-white lg:min-h-8 px-2.5 text-sm font-semibold hover:bg-soft">
                   <Flag className="size-3.5" aria-hidden="true" />
                   {FORMAT_LABELS[block.format]}
                   {formatText(block) ? ` · ${formatText(block)}` : ''}
@@ -956,7 +956,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg', prev
                   />
                 </div>
               ))}
-              <button type="button" onClick={() => setAdding({ bi })} className="flex w-full items-center gap-2 rounded-b-2xl px-4 py-3 text-left text-[14px] font-semibold text-mute hover:bg-paper/70 hover:text-ink">
+              <button type="button" onClick={() => setAdding({ bi })} className="flex w-full items-center gap-2 rounded-b-2xl px-4 py-3 text-left text-sm font-semibold text-mute hover:bg-paper/70 hover:text-ink">
                 <Plus className="size-4" aria-hidden="true" />
                 Ajouter un exercice
               </button>
@@ -967,7 +967,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg', prev
         <ActionMenu
           label="Ajouter un bloc"
           className="self-start"
-          triggerClass="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-[14px] font-semibold text-mute hover:bg-soft hover:text-ink"
+          triggerClass="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-mute hover:bg-soft hover:text-ink"
           trigger={
             <>
               <Plus className="size-4" aria-hidden="true" />

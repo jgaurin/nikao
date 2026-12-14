@@ -22,7 +22,7 @@ function Items<T>({ items, onChange, make, name, add, max, children }: { items: 
       {items.map((item, i) => (
         <div key={i} role="group" aria-label={`${name} ${i + 1}`} className="flex flex-col gap-3 rounded-xl bg-soft p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[13px] font-bold text-mute">
+            <span className="text-sm font-bold text-mute">
               {name} {i + 1}
             </span>
             <span className="-my-1 flex">
@@ -190,7 +190,7 @@ export function SectionForm({ s, set, content, setContent }: { s: SiteSection; s
   );
 }
 
-const Consent = ({ children }: { children: ReactNode }) => <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-[14px] font-semibold text-warn-dark">{children}</p>;
+const Consent = ({ children }: { children: ReactNode }) => <p className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm font-semibold text-warn-dark">{children}</p>;
 
 function OffersForm({ s, set }: { s: SectionOf<'offres'>; set: (s: SiteSection) => void }) {
   return (
@@ -235,12 +235,12 @@ function ContactForm({ content, set }: { content: SiteContent; set: (c: Partial<
       </Field>
       {ready.length > 0 && (
         <div className="flex flex-col gap-2">
-          <span className="text-[13px] font-semibold text-ink-2">Bouton principal</span>
+          <span className="text-sm font-semibold text-ink-2">Bouton principal</span>
           <div role="group" aria-label="Bouton principal" className="flex flex-wrap gap-2">
             {ready.map((k) => {
               const Icon = CTA_ICON[k];
               return (
-                <button key={k} type="button" aria-pressed={main?.kind === k} onClick={() => set({ cta: { ...cta, kind: k } })} className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold', main?.kind === k ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white')}>
+                <button key={k} type="button" aria-pressed={main?.kind === k} onClick={() => set({ cta: { ...cta, kind: k } })} className={cx('inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold', main?.kind === k ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white')}>
                   <Icon className="size-4" aria-hidden="true" />
                   {CTA_LABELS[k]}
                 </button>
@@ -292,7 +292,7 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
   };
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-ink-2">{label}</span>
+      <span className="text-sm font-semibold text-ink-2">{label}</span>
       <input ref={input} type="file" accept="image/*" aria-label={`Choisir : ${label}`} className="hidden" onChange={(e) => (void pick(e.target.files?.[0]), (e.target.value = ''))} />
       <div className="flex flex-wrap items-center gap-2">
         {value && <img src={siteImageUrl(value)} alt="" className="size-20 rounded-xl bg-soft object-cover" />}

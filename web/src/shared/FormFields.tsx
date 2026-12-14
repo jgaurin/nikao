@@ -96,7 +96,7 @@ export function QuestionField({ q, value, onChange, missing }: { q: Question; va
   return (
     <div className={cx('flex flex-col gap-2.5 rounded-2xl p-0', missing && 'bg-danger-soft/60 p-3 ring-1 ring-danger/40')} id={`field-${q.id}`}>
       <div className="flex flex-col gap-1">
-        <span id={labelId} className="text-[17px] font-bold leading-snug">
+        <span id={labelId} className="text-lg font-bold leading-snug">
           {q.label || 'Question sans titre'}
           {q.required ? <span className="text-brand-dark"> *</span> : <span className="text-sm font-medium text-mute"> (facultatif)</span>}
         </span>

@@ -91,7 +91,7 @@ export const brandScope = (brand: Brand): { style: CSSProperties; 'data-titres':
 /** Le logo du coach (sur une pastille foncée s'il est clair), ou son nom s'il n'a pas de logo. Rien si rien n'est réglé. */
 export function CoachMark({ brand, className, size = 'md' }: { brand: Brand | null; className?: string; size?: 'md' | 'lg' }) {
   if (!brand || (!brand.logoUrl && !brand.name)) return null;
-  if (!brand.logoUrl) return <span className={cx('display truncate', size === 'lg' ? 'text-[32px]' : 'text-[20px]', className)}>{brand.name}</span>;
+  if (!brand.logoUrl) return <span className={cx('display truncate', size === 'lg' ? 'text-3xl' : 'text-xl', className)}>{brand.name}</span>;
   return (
     <span className={cx('inline-flex max-w-full items-center', brand.logoLight && 'rounded-xl bg-ink px-3 py-2', className)}>
       <img src={brand.logoUrl} alt={brand.name || 'Logo de ton coach'} className={cx('w-auto max-w-full object-contain object-left', size === 'lg' ? 'max-h-20' : 'max-h-9')} />

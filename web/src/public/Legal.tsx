@@ -13,7 +13,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
       <Link to="/" className="self-start text-sm font-semibold text-brand-dark hover:underline">
         ← Retour à l'accueil
       </Link>
-      <h1 className="display text-[40px]">{title}</h1>
+      <h1 className="display text-3xl">{title}</h1>
       {children}
     </main>
   );
@@ -22,7 +22,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
 function Part({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="display text-[22px]">{title}</h2>
+      <h2 className="display text-xl">{title}</h2>
       <div className="flex flex-col gap-2 text-ink-2">{children}</div>
     </section>
   );

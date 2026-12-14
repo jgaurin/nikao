@@ -33,9 +33,9 @@ export const CTA_ICON: Record<CtaKind, Icon> = { whatsapp: MessageCircle, teleph
 export const CTA_LABELS: Record<CtaKind, string> = { whatsapp: 'WhatsApp', telephone: 'Téléphone', email: 'E-mail', instagram: 'Instagram', lien: 'Lien' };
 
 const wrap = 'mx-auto w-full max-w-6xl px-5 @3xl:px-8';
-const h2 = 'display text-balance text-[38px] leading-[0.98] [overflow-wrap:anywhere] @3xl:text-[54px]';
-const primary = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-[16px] font-bold text-on-brand transition hover:brightness-95';
-const secondary = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-line-2 bg-card px-6 text-[16px] font-bold text-ink transition hover:bg-soft';
+const h2 = 'display text-balance text-3xl leading-[0.98] [overflow-wrap:anywhere] @3xl:text-4xl';
+const primary = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-brand px-6 text-base font-bold text-on-brand transition hover:brightness-95';
+const secondary = 'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-line-2 bg-card px-6 text-base font-bold text-ink transition hover:bg-soft';
 
 /** Un « ? » ou un « ! » ne se retrouve jamais seul à la ligne. */
 const tidy = (text: string) => text.replace(/ ([?!:;»€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
@@ -75,7 +75,7 @@ export function Site({ site, home, still }: { site: PublicSite; home: string; st
       <img src={brand.logoUrl} alt={name} className="max-h-9 w-auto max-w-[150px] object-contain object-left" />
     </span>
   ) : (
-    <span className="display text-[22px] leading-none [overflow-wrap:anywhere]">{name}</span>
+    <span className="display text-xl leading-none [overflow-wrap:anywhere]">{name}</span>
   );
 
   return (
@@ -86,11 +86,11 @@ export function Site({ site, home, still }: { site: PublicSite; home: string; st
             <div className="min-w-0">{logo}</div>
             <nav aria-label="Navigation" className="flex shrink-0 items-center gap-1">
               {menu.map((s) => (
-                <a key={s.kind} href={`#${s.kind}`} className="hidden min-h-11 items-center px-3 text-[15px] font-semibold text-ink-2 hover:text-ink @4xl:flex">
+                <a key={s.kind} href={`#${s.kind}`} className="hidden min-h-11 items-center px-3 text-base font-semibold text-ink-2 hover:text-ink @4xl:flex">
                   {{ offres: 'Offres', resultats: 'Résultats', avis: 'Avis', faq: 'Questions' }[s.kind as 'offres']}
                 </a>
               ))}
-              <a href={`${home}/connexion`} className="flex min-h-11 items-center rounded-xl px-3 text-[14px] font-semibold text-ink-2 hover:bg-soft">
+              <a href={`${home}/connexion`} className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink-2 hover:bg-soft">
                 Espace client
               </a>
             </nav>
@@ -103,7 +103,7 @@ export function Site({ site, home, still }: { site: PublicSite; home: string; st
           </div>
           {(content.contact.city || content.contact.card) && (
             <div className="border-y border-line bg-card">
-              <ul className={cx(wrap, 'flex flex-wrap gap-x-8 gap-y-2 py-4 text-[15px] font-semibold text-ink-2')}>
+              <ul className={cx(wrap, 'flex flex-wrap gap-x-8 gap-y-2 py-4 text-base font-semibold text-ink-2')}>
                 {content.contact.city && (
                   <li className="flex items-center gap-2">
                     <MapPin className="size-5 shrink-0 text-brand-dark" aria-hidden="true" />
@@ -145,7 +145,7 @@ export function Site({ site, home, still }: { site: PublicSite; home: string; st
         </main>
 
         <footer className={cx('border-t border-line', main && !still && 'max-sm:pb-20')}>
-          <div className={cx(wrap, 'flex flex-col gap-3 py-8 text-[14px] text-mute @3xl:flex-row @3xl:items-center @3xl:justify-between')}>
+          <div className={cx(wrap, 'flex flex-col gap-3 py-8 text-sm text-mute @3xl:flex-row @3xl:items-center @3xl:justify-between')}>
             <p className="whitespace-pre-line [overflow-wrap:anywhere]">{content.contact.legal || name}</p>
             <a href={home} className="flex min-h-11 items-center font-semibold hover:text-ink">
               Fait avec Niikao
@@ -185,10 +185,10 @@ function Hero({ site, name, label, main, offers }: { site: PublicSite; name: str
   const words = (
     <div className={cx('flex flex-col gap-6', centre && 'items-center text-center', full && 'max-w-3xl')}>
       {hero.kicker && (
-        <span className={cx('text-[14px] font-bold uppercase tracking-[0.14em]', onPhoto ? 'text-white' : onBrand ? 'text-on-brand' : 'text-brand-dark')}>{hero.kicker}</span>
+        <span className={cx('text-sm font-bold uppercase tracking-[0.14em]', onPhoto ? 'text-white' : onBrand ? 'text-on-brand' : 'text-brand-dark')}>{hero.kicker}</span>
       )}
-      <h1 className={cx('display text-balance leading-[0.95] [overflow-wrap:anywhere]', full || centre ? 'text-[50px] @3xl:text-[84px] @5xl:text-[104px]' : 'text-[50px] @3xl:text-[66px] @5xl:text-[84px]')}>{tidy(hero.title || name)}</h1>
-      {hero.text && <p className={cx('max-w-xl text-[18px] leading-relaxed @3xl:text-[21px]', onPhoto ? 'text-white' : onBrand ? 'text-on-brand' : 'text-ink-2')}>{hero.text}</p>}
+      <h1 className={cx('display text-balance leading-[0.95] [overflow-wrap:anywhere]', full || centre ? 'text-4xl @3xl:text-6xl @5xl:text-6xl' : 'text-4xl @3xl:text-5xl @5xl:text-6xl')}>{tidy(hero.title || name)}</h1>
+      {hero.text && <p className={cx('max-w-xl text-lg leading-relaxed @3xl:text-xl', onPhoto ? 'text-white' : onBrand ? 'text-on-brand' : 'text-ink-2')}>{hero.text}</p>}
       {(main || offers) && (
         <div className={cx('flex flex-wrap gap-3 pt-1', centre && 'justify-center')}>
           {main && MainIcon && (
@@ -260,8 +260,8 @@ function Strengths({ s, raised }: { s: SectionOf<'atouts'>; raised: boolean }) {
               <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-on-brand">
                 <Icon className="size-6" aria-hidden="true" />
               </span>
-              <strong className="display text-[27px] leading-none">{item.title}</strong>
-              <span className="text-[17px] leading-snug text-ink-2">{item.text}</span>
+              <strong className="display text-2xl leading-none">{item.title}</strong>
+              <span className="text-lg leading-snug text-ink-2">{item.text}</span>
             </li>
           );
         })}
@@ -272,7 +272,7 @@ function Strengths({ s, raised }: { s: SectionOf<'atouts'>; raised: boolean }) {
 const Points = ({ points, inherit }: { points: string[]; inherit?: boolean }) => (
   <ul className="flex flex-col gap-3">
     {points.filter(Boolean).map((p, i) => (
-      <li key={i} className="flex items-start gap-3 text-[17px] leading-snug">
+      <li key={i} className="flex items-start gap-3 text-lg leading-snug">
         <Check className={cx('mt-0.5 size-5 shrink-0', !inherit && 'text-brand-dark')} strokeWidth={3} aria-hidden="true" />
         {p}
       </li>
@@ -286,7 +286,7 @@ function About({ s, name }: { s: SectionOf<'apropos'>; name: string }) {
       {s.image && <Photo id={s.image} alt={name} className="aspect-[4/5] max-h-[600px] w-full rounded-[28px]" />}
       <div className="flex max-w-2xl flex-col gap-6">
         {s.title && <h2 className={h2}>{tidy(s.title)}</h2>}
-        {s.text && <p className="whitespace-pre-line text-[18px] leading-relaxed text-ink-2">{s.text}</p>}
+        {s.text && <p className="whitespace-pre-line text-lg leading-relaxed text-ink-2">{s.text}</p>}
         {s.points.some(Boolean) && <Points points={s.points} />}
       </div>
     </div>
@@ -300,10 +300,10 @@ function Steps({ s }: { s: SectionOf<'methode'> }) {
         .filter((i) => i.title || i.text)
         .map((item, i) => (
           <li key={i} className="flex gap-5 @3xl:flex-col @3xl:gap-4">
-            <span className="display flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-[24px] text-on-brand">{i + 1}</span>
+            <span className="display flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-xl text-on-brand">{i + 1}</span>
             <span className="flex flex-col gap-2">
-              <strong className="display text-[27px] leading-none">{item.title}</strong>
-              <span className="text-[17px] leading-snug text-ink-2">{item.text}</span>
+              <strong className="display text-2xl leading-none">{item.title}</strong>
+              <span className="text-lg leading-snug text-ink-2">{item.text}</span>
             </span>
           </li>
         ))}
@@ -321,11 +321,11 @@ function Offers({ s, main, raised }: { s: SectionOf<'offres'>; main: { kind: Cta
           return (
             <li key={i} className={cx('flex flex-col gap-6 p-6 @3xl:p-7', o.star ? 'rounded-3xl bg-brand text-on-brand' : card(raised))}>
               <span className="flex flex-col gap-3">
-                <strong className="display text-[28px] leading-none">{o.name}</strong>
+                <strong className="display text-2xl leading-none">{o.name}</strong>
                 {(o.price || o.per) && (
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    {o.price && <span className="display text-[46px] leading-none">{o.price}</span>}
-                    {o.per && <span className={cx('text-[16px] font-semibold', !o.star && 'text-mute')}>{o.per}</span>}
+                    {o.price && <span className="display text-4xl leading-none">{o.price}</span>}
+                    {o.per && <span className={cx('text-base font-semibold', !o.star && 'text-mute')}>{o.per}</span>}
                   </span>
                 )}
               </span>
@@ -356,14 +356,14 @@ function Results({ s, raised }: { s: SectionOf<'resultats'>; raised: boolean }) 
                   id ? (
                     <figure key={when} className="relative overflow-hidden rounded-2xl">
                       <Photo id={id} alt={`${when}${r.name ? ` : ${r.name}` : ''}`} className={cx('w-full', r.before && r.after ? 'aspect-[3/4]' : 'aspect-[3/2] object-[50%_25%]')} />
-                      <figcaption className={cx('absolute bottom-2 left-2 rounded-lg px-2.5 py-1 text-[13px] font-bold', when === 'Après' ? 'bg-brand text-on-brand' : 'bg-white text-black')}>{when}</figcaption>
+                      <figcaption className={cx('absolute bottom-2 left-2 rounded-lg px-2.5 py-1 text-sm font-bold', when === 'Après' ? 'bg-brand text-on-brand' : 'bg-white text-black')}>{when}</figcaption>
                     </figure>
                   ) : null,
                 )}
               </div>
             )}
             {(r.name || r.text) && (
-              <p className="px-1 pb-1 text-[17px] leading-snug text-ink-2">
+              <p className="px-1 pb-1 text-lg leading-snug text-ink-2">
                 {r.name && <strong className="text-ink">{r.name}</strong>}
                 {r.name && r.text && ' · '}
                 {r.text}
@@ -383,8 +383,8 @@ function Reviews({ s, raised }: { s: SectionOf<'avis'>; raised: boolean }) {
         .map((r, i) => (
           <li key={i} className={cx(card(raised), 'flex break-inside-avoid flex-col gap-4 p-6')}>
             <Quote className="size-7 fill-current text-brand-dark" aria-hidden="true" />
-            <p className="whitespace-pre-line text-[17px] leading-relaxed">{r.text}</p>
-            {r.name && <strong className="text-[15px]">{r.name}</strong>}
+            <p className="whitespace-pre-line text-lg leading-relaxed">{r.text}</p>
+            {r.name && <strong className="text-base">{r.name}</strong>}
           </li>
         ))}
     </ul>
@@ -438,13 +438,13 @@ function Questions({ s, raised }: { s: SectionOf<'faq'>; raised: boolean }) {
         .filter((i) => i.q && i.a)
         .map((item, i) => (
           <details key={i} className={cx(card(raised), 'group !rounded-2xl px-5 py-2')}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
               {item.q}
-              <span className="display text-2xl text-brand-dark transition group-open:rotate-45" aria-hidden="true">
+              <span className="display text-xl text-brand-dark transition group-open:rotate-45" aria-hidden="true">
                 +
               </span>
             </summary>
-            <p className="whitespace-pre-line pb-3 pt-1 text-[16px] leading-relaxed text-ink-2">{item.a}</p>
+            <p className="whitespace-pre-line pb-3 pt-1 text-base leading-relaxed text-ink-2">{item.a}</p>
           </details>
         ))}
     </div>
@@ -458,14 +458,14 @@ function Contact({ s, content }: { s: SectionOf<'contact'>; content: SiteContent
   return (
     <div className="flex flex-col gap-8">
       <div className="flex max-w-2xl flex-col gap-4">
-        {s.title && <h2 className={cx(h2, '@3xl:!text-[72px]')}>{tidy(s.title)}</h2>}
-        {s.text && <p className="whitespace-pre-line text-[19px] leading-relaxed">{s.text}</p>}
+        {s.title && <h2 className={cx(h2, '@3xl:!text-5xl')}>{tidy(s.title)}</h2>}
+        {s.text && <p className="whitespace-pre-line text-lg leading-relaxed">{s.text}</p>}
       </div>
       <div className="flex flex-wrap gap-3">
         {ordered.map((w, i) => {
           const Icon = CTA_ICON[w.kind];
           return (
-            <a key={w.kind} href={w.url} {...external(w.url)} className={cx('inline-flex min-h-[52px] items-center gap-2 rounded-xl px-5 text-[16px] font-bold', i === 0 ? 'bg-on-brand text-brand' : 'border border-current')}>
+            <a key={w.kind} href={w.url} {...external(w.url)} className={cx('inline-flex min-h-[52px] items-center gap-2 rounded-xl px-5 text-base font-bold', i === 0 ? 'bg-on-brand text-brand' : 'border border-current')}>
               <Icon className="size-5" aria-hidden="true" />
               {w.kind === 'lien' ? 'Prendre rendez-vous' : CTA_LABELS[w.kind]}
             </a>

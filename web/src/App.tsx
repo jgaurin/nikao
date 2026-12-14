@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router';
 import type { Role } from '../../shared/api.ts';
 import { Access, Login, Privacy, Setup, Signup } from './auth/pages.tsx';
@@ -9,20 +9,33 @@ import { FormFill, MyLog, Profile, ProgressPage } from './client/Pages.tsx';
 import { Learn, LessonPage, OneRmTool } from './client/Learn.tsx';
 import { SessionRedirect } from './client/WorkoutPreview.tsx';
 import { WorkoutRun } from './client/WorkoutRun.tsx';
-import { ClientOverview, ClientPage } from './coach/ClientPage.tsx';
-import { ClientFormAnswers, ClientForms, ClientLog, ClientLogs, ClientProgress } from './coach/ClientTabs.tsx';
-import { Dashboard } from './coach/Dashboard.tsx';
-import { FormEditor, Forms } from './coach/Forms.tsx';
-import { BrandPage } from './coach/BrandPage.tsx';
-import { CoachLayout } from './coach/Layout.tsx';
-import { SitePage } from './coach/SiteEditor.tsx';
-import { CoachLearn } from './coach/Learn.tsx';
-import { CoachSettings, Exercises, Templates } from './coach/Library.tsx';
-import { ProgramEditor } from './coach/ProgramEditor.tsx';
 import { useAuth } from './lib/auth.tsx';
-import { Landing } from './public/Landing.tsx';
-import { Conditions, LegalNotice } from './public/Legal.tsx';
-import { SiteRoute } from './public/SitePage.tsx';
+import { coachPage, sitePage } from './lib/parts.ts';
+import { ErrorBoundary } from './lib/ErrorBoundary.tsx';
+import { Spinner } from './ui.tsx';
+
+const BrandPage = coachPage('BrandPage');
+const ClientOverview = coachPage('ClientOverview');
+const ClientPage = coachPage('ClientPage');
+const ClientFormAnswers = coachPage('ClientFormAnswers');
+const ClientForms = coachPage('ClientForms');
+const ClientLog = coachPage('ClientLog');
+const ClientLogs = coachPage('ClientLogs');
+const ClientProgress = coachPage('ClientProgress');
+const Dashboard = coachPage('Dashboard');
+const FormEditor = coachPage('FormEditor');
+const Forms = coachPage('Forms');
+const CoachLayout = coachPage('CoachLayout');
+const CoachLearn = coachPage('CoachLearn');
+const CoachSettings = coachPage('CoachSettings');
+const Exercises = coachPage('Exercises');
+const Templates = coachPage('Templates');
+const ProgramEditor = coachPage('ProgramEditor');
+const SitePage = coachPage('SitePage');
+const Landing = sitePage('Landing');
+const Conditions = sitePage('Conditions');
+const LegalNotice = sitePage('LegalNotice');
+const SiteRoute = sitePage('SiteRoute');
 
 const homeOf = (role: Role): string => (role === 'coach' ? '/coach' : '/accueil');
 
@@ -102,12 +115,15 @@ function ScrollToTop() {
 
 export function App() {
   const { state, user } = useAuth();
+  const { pathname } = useLocation();
   const guest = (page: ReactNode) => (user ? <Navigate to={homeOf(user.role)} replace /> : page);
 
   return (
     <>
       <UpdateBanner />
       <ScrollToTop />
+      <ErrorBoundary key={pathname.split('/')[1]}>
+      <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/connexion" element={guest(state.needsSetup ? <Navigate to="/installation" replace /> : <Login />)} />
         <Route path="/installation" element={guest(state.needsSetup ? <Setup /> : <Navigate to="/connexion" replace />)} />
@@ -178,6 +194,8 @@ export function App() {
 
         <Route path="*" element={<Navigate to={user ? homeOf(user.role) : '/'} replace />} />
       </Routes>
+      </Suspense>
+      </ErrorBoundary>
     </>
   );
 }

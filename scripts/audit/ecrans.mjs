@@ -87,6 +87,7 @@ try {
         ['client-f-record', '/progres', async () => c.click('≈', 'main button[aria-expanded]')],
         ['client-f-calcul', '/apprendre/calcul-1rm', async () => undefined],
         ['client-f-seance-corps', `/seance/${todo.id}/go`, async () => c.click('Corps de séance')],
+        ['client-f-remplacer', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Remplacer', '#seance-contenu button'))],
         ['client-f-seance-detail', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Exercice suivant'), await c.click('Exercice suivant'))],
         ['client-f-seance-biset', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Exercice suivant'), await c.click('Exercice suivant'), await c.click('Exercice suivant'))],
         ['client-f-seance-circuit', `/seance/${todo.id}/go`, async () => (await c.click('Corps de séance'), await c.click('Exercice suivant'), await c.click('Exercice suivant'), await c.click('Exercice suivant'), await c.click('suivant', 'footer button'))],
@@ -106,12 +107,14 @@ try {
       const clients = (await c.api('GET', '/coach/overview')).body.clients;
       const jorian = clients.find((x) => x.program) ?? clients[0];
       const form = (await c.api('GET', '/coach/forms')).body[0];
+      const answers = (await c.api('GET', `/coach/clients/${jorian.id}/forms`)).body.find((f) => f.status === 'submitted' && f.name === 'Bilan de la semaine');
       const pages = [
         ['coach-clients', '/coach'],
         ['coach-client', `/coach/clients/${jorian.id}`],
         ['coach-client-seances', `/coach/clients/${jorian.id}/seances`],
         ['coach-client-progres', `/coach/clients/${jorian.id}/progres`],
         ['coach-client-formulaires', `/coach/clients/${jorian.id}/formulaires`],
+        ['coach-client-bilan', `/coach/clients/${jorian.id}/formulaires/${answers.id}`],
         ['coach-programme', `/coach/programmes/${jorian.program.id}`],
         ['coach-modeles', '/coach/modeles'],
         ['coach-formulaires', '/coach/formulaires'],

@@ -76,7 +76,7 @@ function Lessons() {
             <LessonIcon icon={l.icon} color={l.color} />
             <button type="button" onClick={() => setEditing(l)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
               <strong className="break-words leading-snug">{l.title}</strong>
-              <span className="text-[13px] text-mute">
+              <span className="text-sm text-mute">
                 {l.steps.length} étape{l.steps.length > 1 ? 's' : ''} · {l.minutes} min{l.quiz ? ' · une question' : ''}
               </span>
             </button>
@@ -205,7 +205,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
         <span className="text-xs font-bold uppercase tracking-wide text-mute">Étapes (une page chacune)</span>
         {steps.map((s, i) => (
           <div key={i} className="flex items-start gap-2">
-            <span className="mt-2.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">{i + 1}</span>
+            <span className="mt-2.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
             <Textarea rows={3} value={s} maxLength={1500} onChange={(e) => setSteps(steps.map((x, j) => (j === i ? e.target.value : x)))} placeholder="Une idée courte, à lire en 20 secondes." className="flex-1" />
             {steps.length > 1 && (
               <IconAction label={`Retirer l'étape ${i + 1}`} danger onClick={() => setSteps(steps.filter((_, j) => j !== i))}>
@@ -215,7 +215,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
           </div>
         ))}
         {steps.length < 8 && (
-          <button type="button" onClick={() => setSteps([...steps, ''])} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-soft">
+          <button type="button" onClick={() => setSteps([...steps, ''])} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-soft">
             <Plus className="size-4" aria-hidden="true" />
             Une étape
           </button>
@@ -227,7 +227,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
           <Field label="Question">
             <Input value={quiz.question} maxLength={200} onChange={(e) => setQuiz({ ...quiz, question: e.target.value })} placeholder="Ex. Tempo 2-0-1-0 : tu fais une pause en bas ?" />
           </Field>
-          <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-2">
             <CircleHelp className="size-4" aria-hidden="true" />
             Propositions : coche la bonne réponse
           </span>
@@ -245,7 +245,7 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
             </div>
           ))}
           {quiz.options.length < 4 && (
-            <button type="button" onClick={() => setQuiz({ ...quiz, options: [...quiz.options, ''] })} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[14px] font-semibold text-ink-2 hover:bg-white">
+            <button type="button" onClick={() => setQuiz({ ...quiz, options: [...quiz.options, ''] })} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-semibold text-ink-2 hover:bg-white">
               <Plus className="size-4" aria-hidden="true" />
               Une réponse
             </button>
@@ -308,12 +308,12 @@ function Challenges() {
             <LessonIcon icon={c.icon} color={c.endsOn < today ? 'ink' : 'warmup'} />
             <button type="button" onClick={() => setEditing(c)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
               <strong className="break-words leading-snug">{c.title}</strong>
-              <span className="text-[13px] text-mute">
+              <span className="text-sm text-mute">
                 Du {formatDayMonth(c.startsOn)} au {formatDayMonth(c.endsOn)}
                 {c.endsOn < today ? ' · terminé' : c.startsOn > today ? ' · à venir' : ' · en cours'}
               </span>
             </button>
-            <span className="flex shrink-0 items-center gap-1 text-[13px] font-semibold text-mute">
+            <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-mute">
               <Users className="size-4" aria-hidden="true" />
               {c.members}
             </span>

@@ -35,10 +35,31 @@ Une nouveauté n'entre que si les cinq réponses sont oui. Sinon elle saute, mê
 |---|---|---|
 | M1 | Échelle de texte | 10 tailles au plus dans toute l'app, nommées ; aucune taille écrite à la main |
 | M2 | Action principale | un seul bouton plein à la couleur de la marque visible à la fois (hors choix dans une liste) |
-| M3 | Poids | un client ne télécharge jamais le code du coach ; JavaScript ≤ 130 Ko compressé à la première ouverture |
+| M3 | Poids | un client ne télécharge jamais le code du coach ; JavaScript ≤ 160 Ko envoyés à la première ouverture (250 en ligne le 13/12). Le seuil de départ, 130, demandait d'enlever la relecture des séances gardées hors réseau : non. Vérifié à chaque build |
 | M4 | Vitesse | accueil du client affiché en ≤ 2,5 s sur une 4G lente et un téléphone moyen ; rien ne saute (CLS ≤ 0,05) |
 | M5 | Clavier | tout se fait sans souris : focus toujours visible, fenêtre fermée par Échap, focus rendu au bouton |
 | M6 | États | chaque liste a son chargement, son vide (avec l'action qui suit) et son erreur (avec « Réessayer ») |
+
+## La clarté (14/12 : « pas trop le bordel, on doit comprendre simplement, bien agencé »)
+
+| | Critère | Comment on vérifie |
+|---|---|---|
+| L1 | Chaque écran répond à une seule question, et la réponse est en haut | tableau ci-dessous |
+| L2 | Le menu dit son nom : un mot sous chaque icône sur téléphone, menu qui se déplie au survol sur ordinateur (choix du 17/11) | relecture |
+| L3 | Dans une liste, on touche la ligne pour l'ouvrir ; deux petites icônes au plus à côté, le reste est dans ce qu'elle ouvre | mesuré |
+| L4 | Les actions rares (archiver, supprimer, mot de passe) sont dans « Modifier », jamais dans l'en-tête | relecture |
+| L5 | Une information n'est montrée qu'une fois : pas de résumé d'un onglet dans un autre | relecture |
+| L6 | Rien de vide : un onglet ou une carte sans contenu n'apparaît pas, sauf s'il sert à commencer | relecture |
+
+| Écran | La question |
+|---|---|
+| Client, Accueil | Qu'est-ce que je fais aujourd'hui ? |
+| Client, Programme | Qu'y a-t-il dans ma séance ? |
+| Client, Séance | Quelle série maintenant ? |
+| Client, Progrès | Est-ce que je progresse ? |
+| Coach, Clients | Qui a besoin de moi ? |
+| Coach, Fiche client | Où en est cette personne ? |
+| Coach, Programme | Qu'est-ce que je lui fais faire ? |
 
 ## A. Mesuré sur chaque écran (360 × 640, 390 × 844, 1440 × 900)
 

@@ -46,7 +46,7 @@ export function SyncBanner() {
   // En temps normal l'envoi se fait tout seul en quelques secondes : on n'affiche rien.
   if (online && (pending === 0 || !syncTrouble())) return null;
   return (
-    <div role="status" className="flex items-center gap-2.5 bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn-dark">
+    <div role="status" className="flex items-center gap-2.5 bg-warn-soft px-4 py-2 text-sm font-semibold text-warn-dark">
       <CloudOff className="size-4 shrink-0" aria-hidden="true" />
       <span className="flex-1">
         {!online ? 'Pas de réseau : tout ce que tu notes reste sur ton téléphone et partira tout seul.' : `${pending} séance${pending > 1 ? 's' : ''} en attente d'envoi.`}
@@ -82,7 +82,7 @@ export function ClientLayout() {
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white">
         <div className="mx-auto grid max-w-xl grid-cols-4 px-1.5 pt-1.5 pb-safe">
           {NAV.map(({ to, end, label, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-[11px]', isActive ? 'font-extrabold text-ink' : 'font-semibold text-mute')}>
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-xl text-xs', isActive ? 'font-extrabold text-ink' : 'font-semibold text-mute')}>
               {({ isActive }) => (
                 <>
                   <span className={cx('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-brand text-on-brand')}>
@@ -108,8 +108,8 @@ export function ScreenHeader({ title, subtitle, back, action }: { title: string;
         </Link>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {subtitle && <span className="break-words text-[13px] text-mute">{subtitle}</span>}
-        <h1 className="display break-words text-[30px]">{title}</h1>
+        {subtitle && <span className="break-words text-sm text-mute">{subtitle}</span>}
+        <h1 className="display break-words text-2xl">{title}</h1>
       </div>
       {action}
     </header>
@@ -157,8 +157,8 @@ function WeekStrip({ plan, today, onPick }: { plan: PlannedSession[]; today: Iso
             aria-current={isToday ? 'date' : undefined}
             className={cx('flex min-h-[68px] flex-col items-center gap-1 rounded-xl py-1.5', isToday ? 'bg-ink text-white' : 'disabled:text-ink')}
           >
-            <span className={cx('text-[12px] font-semibold', isToday ? 'text-white/80' : 'text-mute')}>{letter}</span>
-            <span className="text-[17px] font-bold tabular-nums">{Number(day.slice(8))}</span>
+            <span className={cx('text-xs font-semibold', isToday ? 'text-white/80' : 'text-mute')}>{letter}</span>
+            <span className="text-lg font-bold tabular-nums">{Number(day.slice(8))}</span>
             {done ? (
               <span className="flex size-4 items-center justify-center rounded-full bg-ok text-white">
                 <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
@@ -194,7 +194,7 @@ function SectionHead({ title, to, link }: { title: string; to?: string; link?: s
     <div className="-my-1.5 flex min-h-11 items-center justify-between pl-1">
       <h2 className="text-xs font-bold uppercase tracking-wide text-mute">{title}</h2>
       {to && (
-        <Link to={to} className="flex min-h-11 items-center px-2 text-[14px] font-bold text-brand-dark">
+        <Link to={to} className="flex min-h-11 items-center px-2 text-sm font-bold text-brand-dark">
           {link}
         </Link>
       )}
@@ -213,12 +213,12 @@ function TodayCard({ session, home, onMove, children }: { session: PlannedSessio
   return (
     <>
       <section aria-label="Ta prochaine séance" className="flex flex-col gap-3 rounded-[22px] bg-brand p-4 text-on-brand">
-        {label && <span className="self-start rounded-full bg-white px-2.5 py-1 text-[13px] font-bold text-ink">{label}</span>}
-        <h2 className="display text-[44px] leading-[0.95]">
+        {label && <span className="self-start rounded-full bg-white px-2.5 py-1 text-sm font-bold text-ink">{label}</span>}
+        <h2 className="display text-4xl leading-[0.95]">
           Séance {workout.position}
-          {workout.title && <span className="mt-1 block text-[26px]">{workout.title}</span>}
+          {workout.title && <span className="mt-1 block text-2xl">{workout.title}</span>}
         </h2>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] font-semibold">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold">
           <span className="inline-flex items-center gap-1.5">
             <Timer className="size-4" aria-hidden="true" />
             {formatMinutes(minutes)}
@@ -229,7 +229,7 @@ function TodayCard({ session, home, onMove, children }: { session: PlannedSessio
           </span>
         </div>
         <div className="flex gap-2">
-          <Link to={`/seance/${workout.id}/go`} className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-[16px] font-extrabold text-ink">
+          <Link to={`/seance/${workout.id}/go`} className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-white text-base font-extrabold text-ink">
             <Play className="size-5 fill-current" aria-hidden="true" />
             {session.state === 'in_progress' ? 'Reprendre la séance' : 'Lancer la séance'}
           </Link>
@@ -248,8 +248,8 @@ function TodayCard({ session, home, onMove, children }: { session: PlannedSessio
             {shown.map(({ item, line, block }) => (
               <div key={line.id} className="flex w-[84px] shrink-0 flex-col items-center gap-1.5 text-center">
                 <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={item.note} className="size-[76px]" />
-                <span data-extrait className="line-clamp-3 break-words text-[13px] font-bold leading-tight">{line.name}</span>
-                <span className="line-clamp-1 text-[12px] text-mute">{shortPlan(item, line, block)}</span>
+                <span data-extrait className="line-clamp-3 break-words text-sm font-bold leading-tight">{line.name}</span>
+                <span className="line-clamp-1 text-xs text-mute">{shortPlan(item, line, block)}</span>
               </div>
             ))}
           </div>
@@ -299,7 +299,7 @@ function MoveModal({ session, today, onClose }: { session: PlannedSession | null
     >
       <div className="grid grid-cols-7 gap-1.5 text-center">
         {DAY_LETTERS.map((l) => (
-          <span key={l} className="text-[12px] font-semibold text-mute">
+          <span key={l} className="text-xs font-semibold text-mute">
             {l}
           </span>
         ))}
@@ -314,7 +314,7 @@ function MoveModal({ session, today, onClose }: { session: PlannedSession | null
               onClick={() => setDay(d)}
               aria-pressed={day === d}
               aria-label={`${weekdayName(d)} ${Number(d.slice(8))}${current ? ' (jour prévu)' : ''}`}
-              className={cx('flex h-11 items-center justify-center rounded-xl text-[15px] font-bold tabular-nums disabled:opacity-30', day === d ? 'bg-brand text-on-brand' : current ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2')}
+              className={cx('flex h-11 items-center justify-center rounded-xl text-base font-bold tabular-nums disabled:opacity-30', day === d ? 'bg-brand text-on-brand' : current ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2')}
             >
               {Number(d.slice(8))}
             </button>
@@ -323,11 +323,11 @@ function MoveModal({ session, today, onClose }: { session: PlannedSession | null
       </div>
       <Checkbox checked={shift} onChange={(e) => setShift(e.target.checked)} label="Décaler aussi les suivantes" />
       <div className="flex flex-col divide-y divide-line">
-        <Link to={`/programme?seance=${session.workout.id}`} onClick={onClose} className="flex min-h-12 items-center gap-3 text-[15px] font-semibold">
+        <Link to={`/programme?seance=${session.workout.id}`} onClick={onClose} className="flex min-h-12 items-center gap-3 text-base font-semibold">
           <Dumbbell className="size-5 text-mute" aria-hidden="true" />
           Voir la séance
         </Link>
-        <Link to="/planning" onClick={onClose} className="flex min-h-12 items-center gap-3 text-[15px] font-semibold">
+        <Link to="/planning" onClick={onClose} className="flex min-h-12 items-center gap-3 text-base font-semibold">
           <CalendarDays className="size-5 text-mute" aria-hidden="true" />
           Changer mes jours
         </Link>
@@ -350,25 +350,25 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
       <SectionHead title="Cette semaine" />
       <div className="grid grid-cols-3 gap-2">
         <div className={tile}>
-          <span className="display text-[30px]">
+          <span className="display text-2xl">
             {done}
-            <span className="text-[18px] text-mute">/{Math.max(inWeek.length, done)}</span>
+            <span className="text-lg text-mute">/{Math.max(inWeek.length, done)}</span>
           </span>
-          <span className="text-[12px] font-semibold text-mute">séance{inWeek.length > 1 ? 's' : ''}</span>
+          <span className="text-xs font-semibold text-mute">séance{inWeek.length > 1 ? 's' : ''}</span>
         </div>
         <div className={tile}>
-          <span className="display text-[30px]">
+          <span className="display text-2xl">
             {volume}
-            <span className="text-[18px] text-mute">{unit === 'lb' ? ' k lb' : ' t'}</span>
+            <span className="text-lg text-mute">{unit === 'lb' ? ' k lb' : ' t'}</span>
           </span>
-          <span className="text-[12px] font-semibold text-mute">soulevées</span>
+          <span className="text-xs font-semibold text-mute">soulevées</span>
         </div>
         <div className={tile}>
-          <span className={cx('display flex items-center gap-1 text-[30px]', home.insights.streakWeeks > 0 ? 'text-ink' : 'text-mute')}>
+          <span className={cx('display flex items-center gap-1 text-2xl', home.insights.streakWeeks > 0 ? 'text-ink' : 'text-mute')}>
             <Flame className={cx('size-6', home.insights.streakWeeks > 0 && 'fill-brand text-brand')} aria-hidden="true" />
             {home.insights.streakWeeks}
           </span>
-          <span className="text-[12px] font-semibold leading-tight text-mute">semaine{home.insights.streakWeeks > 1 ? 's' : ''} de suite</span>
+          <span className="text-xs font-semibold leading-tight text-mute">semaine{home.insights.streakWeeks > 1 ? 's' : ''} de suite</span>
         </div>
       </div>
     </section>
@@ -378,17 +378,17 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
 export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['unit'] }) {
   return (
     <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
-      <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/80">
+      <span className="flex items-center gap-1.5 text-xs font-bold text-white/80">
         {record.isNew ? <Sparkles className="size-4 shrink-0 text-brand-light" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-brand-light" aria-hidden="true" />}
         <span className="break-words">{record.name}</span>
-        {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-[12px] font-extrabold text-on-brand">Nouveau</span>}
+        {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-xs font-extrabold text-on-brand">Nouveau</span>}
       </span>
-      <span className="display text-[36px]">
+      <span className="display text-3xl">
         {record.kind === 'estimated' ? '≈ ' : ''}
         {formatNumber(toUnit(record.valueKg, unit))}
-        <span className="text-[18px]"> {unit}</span>
+        <span className="text-lg"> {unit}</span>
       </span>
-      <span className="text-[12px] text-white/80">{record.kind === 'real' ? `le ${formatDayMonth(record.on)}` : `${formatLoad(record.loadKg, unit)} × ${record.reps}`}</span>
+      <span className="text-xs text-white/80">{record.kind === 'real' ? `le ${formatDayMonth(record.on)}` : `${formatLoad(record.loadKg, unit)} × ${record.reps}`}</span>
     </div>
   );
 }
@@ -402,9 +402,9 @@ function Notice({ icon, title, detail, to, onClose }: { icon: ReactNode; title: 
       <Link to={to} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 pl-3.5">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-dark">{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <strong className="text-[15px] leading-snug">{title}</strong>
+          <strong className="text-base leading-snug">{title}</strong>
           {detail && (
-            <span data-extrait className="truncate text-[13px] text-ink-2">
+            <span data-extrait className="truncate text-sm text-ink-2">
               {detail}
             </span>
           )}
@@ -499,7 +499,7 @@ export function Home() {
       <header className="flex items-center justify-between gap-3 px-5 pb-3.5 pt-5">
         <div className="flex min-w-0 flex-col gap-2">
           <CoachMark brand={brand} />
-          <h1 className="display break-words text-[32px]">Salut {user.firstName}</h1>
+          <h1 className="display break-words text-3xl">Salut {user.firstName}</h1>
         </div>
         <Link to="/profil" aria-label="Mon profil" className="self-start">
           <Avatar text={initials(user)} />

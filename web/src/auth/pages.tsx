@@ -21,7 +21,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: Re
         </Link>
       )}
       <div className="flex flex-col gap-2">
-        <h1 className="display text-[40px]">{title}</h1>
+        <h1 className="display text-3xl">{title}</h1>
         {subtitle && <p className="text-mute">{subtitle}</p>}
       </div>
       {children}
@@ -296,7 +296,7 @@ export function Privacy() {
   ];
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-5 py-10">
-      <h1 className="display text-[40px]">Tes données</h1>
+      <h1 className="display text-3xl">Tes données</h1>
       <dl className="flex flex-col gap-5">
         {items.map(([title, body]) => (
           <div key={title} className="flex flex-col gap-1">

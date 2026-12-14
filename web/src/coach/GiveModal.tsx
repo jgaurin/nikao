@@ -64,7 +64,7 @@ export function GiveModal({ source, onClose }: { source: { id: string; title: st
                 <Avatar text={initials(c)} size="sm" />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words leading-snug font-semibold">{fullName(c)}</span>
-                  <span className="truncate text-[13px] text-mute">{c.id === source.clientId ? 'Ce programme est le sien' : (c.program?.title ?? 'Sans programme')}</span>
+                  <span className="truncate text-sm text-mute">{c.id === source.clientId ? 'Ce programme est le sien' : (c.program?.title ?? 'Sans programme')}</span>
                 </span>
                 <span aria-hidden="true" className={cx('flex size-6 shrink-0 items-center justify-center rounded-full', on ? 'bg-ink text-white' : 'ring-1 ring-line-2')}>
                   {on && <Check className="size-4" strokeWidth={3} />}

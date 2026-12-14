@@ -129,10 +129,10 @@ function Stepper({ label, value, step, unit, onChange, compact }: { label: strin
             onChange={(e) => setTyping(e.target.value.replace(/[^\d.,]/g, ''))}
             onBlur={commit}
             onKeyDown={(e) => e.key === 'Enter' && commit()}
-            className="display w-full min-w-0 rounded-lg bg-white py-1 text-center text-2xl focus:outline-none"
+            className="display w-full min-w-0 rounded-lg bg-white py-1 text-center text-xl focus:outline-none"
           />
         ) : (
-          <button type="button" aria-label={`${label} : ${text}. Appuie pour saisir une valeur`} onClick={() => setTyping(value === null ? '' : formatNumber(value))} className="display min-h-11 min-w-0 flex-1 truncate text-center text-[26px]">
+          <button type="button" aria-label={`${label} : ${text}. Appuie pour saisir une valeur`} onClick={() => setTyping(value === null ? '' : formatNumber(value))} className="display min-h-11 min-w-0 flex-1 truncate text-center text-2xl">
             {text}
           </button>
         )}
@@ -158,7 +158,7 @@ function RpePicker({ value, onChange }: { value: number | null; onChange: (v: nu
         ))}
       </div>
       {value !== null && (
-        <span className="text-[13px] text-ink-2">
+        <span className="text-sm text-ink-2">
           RPE {value} : {RPE_HINTS[value].toLowerCase()}
         </span>
       )}
@@ -217,8 +217,8 @@ function TempoPanel({ tempo }: { tempo: string }) {
       <div className="grid grid-cols-4 gap-1">
         {phases.map((seconds, i) => (
           <span key={i} title={labels[i]} className={cx('flex min-h-11 flex-col items-center justify-center rounded-[10px] transition', i === active ? 'bg-ink text-white' : 'bg-soft')}>
-            <span className="display text-[20px]">{seconds}</span>
-            <span className={cx('text-[12px] font-semibold leading-tight', i === active ? 'text-white/80' : 'text-mute')}>{labels[i]}</span>
+            <span className="display text-xl">{seconds}</span>
+            <span className={cx('text-xs font-semibold leading-tight', i === active ? 'text-white/80' : 'text-mute')}>{labels[i]}</span>
           </span>
         ))}
       </div>
@@ -306,9 +306,9 @@ function RestBar({ rest, onSkip }: { rest: { startedAt: number; range: Range }; 
   const message = over ? 'Récup maximale atteinte : on y retourne !' : ready ? (max > min ? `C'est reparti quand tu veux · jusqu'à ${formatClock(max)}` : "C'est reparti !") : `Récupère · prêt à ${formatClock(min)}`;
   return (
     <div role="timer" aria-label="Récupération" className={cx('flex items-center gap-3 rounded-2xl px-4 py-2.5 text-white', ready ? 'bg-ok' : 'bg-ink')}>
-      <span className="display text-[40px] tabular-nums">{formatClock(elapsed)}</span>
+      <span className="display text-3xl tabular-nums">{formatClock(elapsed)}</span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="text-[13px] font-semibold leading-tight">{message}</span>
+        <span className="text-sm font-semibold leading-tight">{message}</span>
         <span className="block h-1.5 overflow-hidden rounded-full bg-white/25">
           <span className="block h-full rounded-full bg-brand-light" style={{ width: `${Math.min(100, (elapsed / Math.max(max, 1)) * 100)}%` }} />
         </span>
@@ -441,8 +441,8 @@ function BlockTimer({ block, names, done, recorded, onRound, onRecord }: { block
   return (
     <section aria-label="Chrono du bloc" className={cx('flex items-center gap-3 rounded-2xl px-4 py-3 text-white', finished || stopped ? 'bg-ok' : rest && watch.started ? 'bg-ok' : 'bg-ink')}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-[13px] font-bold uppercase tracking-wide text-white/75">{stopped ? 'Ton temps' : watch.started ? label : length ? `Chrono · ${formatClock(length)}` : 'Chrono'}</span>
-        <span role="timer" className="display text-[48px] leading-none tabular-nums">
+        <span className="truncate text-sm font-bold uppercase tracking-wide text-white/75">{stopped ? 'Ton temps' : watch.started ? label : length ? `Chrono · ${formatClock(length)}` : 'Chrono'}</span>
+        <span role="timer" className="display text-4xl leading-none tabular-nums">
           {stopped ? formatClock(recorded) : watch.started ? big : formatClock(start)}
         </span>
       </div>
@@ -610,7 +610,7 @@ export function WorkoutRun() {
   };
   const insteadOf = (line: WorkoutLine) =>
     plannedLine(line).name !== line.name && (
-      <span className="flex items-center gap-1.5 text-[13px] text-mute">
+      <span className="flex items-center gap-1.5 text-sm text-mute">
         <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />
         Prévu : {plannedLine(line).name}
       </span>
@@ -681,7 +681,7 @@ export function WorkoutRun() {
           <X className="size-5" aria-hidden="true" />
         </button>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className={cx('display break-words', sessionName(workout).length > 20 ? 'text-[17px]' : 'text-[24px]')}>{sessionName(workout)}</span>
+          <span className={cx('display break-words', sessionName(workout).length > 20 ? 'text-lg' : 'text-xl')}>{sessionName(workout)}</span>
         </div>
         {elapsed !== null && elapsed < 6 * 3600 && <span className="display text-xl tabular-nums text-white">{formatClock(elapsed)}</span>}
       </header>
@@ -695,7 +695,7 @@ export function WorkoutRun() {
 
         {step.circuit ? (
           <section aria-label="Bloc en cours" className="flex flex-col gap-3">
-            <h1 className="display text-[32px] leading-none">{blockTitle(step.block)}</h1>
+            <h1 className="display text-3xl leading-none">{blockTitle(step.block)}</h1>
             <FormatBanner block={step.block} />
             <BlockTimer
               key={step.block.id}
@@ -712,7 +712,7 @@ export function WorkoutRun() {
                   <li key={line.id} className="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-3">
                     <div className="flex items-center gap-3">
                       <ExerciseThumbButton name={line.name} exerciseId={line.exerciseId} note={it.note} className="size-12" />
-                      <h2 className="min-w-0 flex-1 text-[17px] font-bold leading-tight">
+                      <h2 className="min-w-0 flex-1 text-lg font-bold leading-tight">
                         <span className="mr-1.5 text-mute">{n + 1}{it.lines.length > 1 ? 'abcd'[li] : ''}.</span>
                         {line.name}
                       </h2>
@@ -730,7 +730,7 @@ export function WorkoutRun() {
           <section aria-label="Exercice en cours" className="flex flex-col gap-3">
             {lines.length > 1 ? (
               // Biset : le nom et la fiche de chaque exercice sont dans la série, juste au-dessus de ses réglages.
-              <h1 className="display flex items-center gap-2 text-[26px]">
+              <h1 className="display flex items-center gap-2 text-2xl">
                 <Link2 className="size-6 text-mute" aria-hidden="true" />
                 {lines.length === 2 ? 'Biset' : 'Enchaînement'}
               </h1>
@@ -738,7 +738,7 @@ export function WorkoutRun() {
               lines.map((line) => (
                 <div key={line.id} className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <h1 className="display min-w-0 flex-1 text-[30px] leading-none">{line.name}</h1>
+                    <h1 className="display min-w-0 flex-1 text-2xl leading-none">{line.name}</h1>
                     {swapButton(item, line)}
                     {infoButton(line)}
                   </div>
@@ -770,12 +770,12 @@ export function WorkoutRun() {
               <button type="button" aria-label="Retirer un tour" disabled={progress.done === 0} onClick={() => update((draft) => eachLine((it, line) => void draft.items[it.id]?.lines[line.id]?.sets.splice(progress.done - 1)))} className="flex size-14 shrink-0 items-center justify-center rounded-xl border border-line-2 bg-white disabled:opacity-35">
                 <Minus className="size-6" aria-hidden="true" />
               </button>
-              <span className="display flex-1 text-center text-[56px] leading-none tabular-nums">{progress.done}</span>
+              <span className="display flex-1 text-center text-4xl leading-none tabular-nums">{progress.done}</span>
               <button type="button" aria-label="Un tour de plus" onClick={() => validate(progress.done, false)} className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand text-on-brand active:brightness-90">
                 <Plus className="size-6" aria-hidden="true" />
               </button>
             </div>
-            <span className="text-[13px] text-mute">Appuie sur + à la fin de chaque tour.</span>
+            <span className="text-sm text-mute">Appuie sur + à la fin de chaque tour.</span>
           </section>
         ) : (
           <section aria-label={step.circuit ? 'Tes tours' : 'Tes séries'} className="flex flex-col gap-2">
@@ -789,7 +789,7 @@ export function WorkoutRun() {
                 const text = roundText(i, isDone);
                 return (
                   <button key={i} type="button" disabled={!isDone && !(step.circuit && isActive)} onClick={() => (isDone ? reopen(i) : validate(i))} aria-label={isDone ? `${word} ${i + 1} : ${text}. Appuie pour corriger` : step.circuit && isActive ? `Valider le tour ${i + 1}` : `${word} ${i + 1} à faire`} className={cx('flex min-h-12 items-center gap-2.5 rounded-2xl border bg-white px-3.5 text-left disabled:opacity-70', step.circuit && isActive ? 'border-2 border-ink' : 'border-line')}>
-                    <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold', isDone ? 'bg-ok-soft text-ok' : step.circuit && isActive ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
+                    <span aria-hidden="true" className={cx('flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-extrabold', isDone ? 'bg-ok-soft text-ok' : step.circuit && isActive ? 'bg-brand text-on-brand' : 'bg-soft text-ink-2')}>
                       {isDone ? <Check className="size-4" strokeWidth={3} /> : i + 1}
                     </span>
                     <span className="flex shrink-0 flex-col items-start gap-0.5 whitespace-nowrap font-bold">
@@ -806,7 +806,7 @@ export function WorkoutRun() {
               return (
                 <div key={i} className="flex flex-col gap-3.5 rounded-2xl border-2 border-ink bg-white p-3.5">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand text-[13px] font-extrabold text-on-brand">
+                    <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-full bg-brand text-sm font-extrabold text-on-brand">
                       {i + 1}
                     </span>
                     <span className="font-bold">
@@ -815,13 +815,13 @@ export function WorkoutRun() {
                     {tag && <SetTagBadge tag={tag} />}
                     <span className="flex-1" />
                     {i >= planned && i === rounds - 1 && (
-                      <button type="button" onClick={removeRound} className="min-h-11 px-1 text-[14px] font-semibold text-ink-2 underline">
+                      <button type="button" onClick={removeRound} className="min-h-11 px-1 text-sm font-semibold text-ink-2 underline">
                         Retirer
                       </button>
                     )}
                   </div>
                   {tag && Array.from({ length: i }, (_, k) => setPlan(item, first, k).tag).every((t) => t !== tag) && (
-                    <p className={cx('-mt-1 rounded-xl px-3 py-2 text-[13px]', TAG_BOX[tag])}>
+                    <p className={cx('-mt-1 rounded-xl px-3 py-2 text-sm', TAG_BOX[tag])}>
                       <strong>{SET_TAG_LABELS[tag]}</strong> : {SET_TAG_HINTS[tag].charAt(0).toLowerCase() + SET_TAG_HINTS[tag].slice(1)}
                     </p>
                   )}
@@ -836,16 +836,16 @@ export function WorkoutRun() {
                         {lines.length > 1 && (
                           <div className="flex items-center gap-2 border-t border-line pt-2.5">
                             <div className="flex min-w-0 flex-1 flex-col">
-                              <strong className="break-words text-[16px] leading-snug">{line.name}</strong>
+                              <strong className="break-words text-base leading-snug">{line.name}</strong>
                               {insteadOf(line)}
-                              <span className="text-[13px] text-ink-2">{[setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) }), before && `avant ${before}`].filter(Boolean).join(' · ')}</span>
+                              <span className="text-sm text-ink-2">{[setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) }), before && `avant ${before}`].filter(Boolean).join(' · ')}</span>
                             </div>
                             {swapButton(item, line)}
                             {infoButton(line)}
                           </div>
                         )}
                         {lines.length === 1 && ((line.rows && setPlanText(linePlanI)) || before) && (
-                          <div className="flex flex-col gap-0.5 rounded-xl bg-soft px-3 py-2 text-[14px]">
+                          <div className="flex flex-col gap-0.5 rounded-xl bg-soft px-3 py-2 text-sm">
                             {line.rows && setPlanText(linePlanI) && (
                               <span>
                                 <span className="text-mute">Prévu</span> <strong>{setPlanText({ ...linePlanI, tempo: '', load: loadText(linePlanI.load, unit) })}</strong>
@@ -885,7 +885,7 @@ export function WorkoutRun() {
             })}
 
             <div className="flex flex-wrap gap-2 pt-1">
-              <button type="button" onClick={addRound} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-line-2 px-3 text-[13px] font-semibold text-ink-2">
+              <button type="button" onClick={addRound} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-line-2 px-3 text-sm font-semibold text-ink-2">
                 <Plus className="size-4" aria-hidden="true" />
                 {step.circuit ? 'Ajouter un tour' : 'Ajouter une série'}
               </button>
@@ -974,7 +974,7 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
         ].map(([label, value]) => (
           <div key={label} className="flex flex-col gap-0.5 rounded-xl bg-soft p-3">
             <span className="text-xs font-bold uppercase tracking-wide text-mute">{label}</span>
-            <span className="display text-2xl">{value}</span>
+            <span className="display text-xl">{value}</span>
           </div>
         ))}
       </div>
@@ -990,7 +990,7 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
         </p>
       ))}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-ink-2">Difficulté de la séance (facultatif)</span>
+        <span className="text-sm font-semibold text-ink-2">Difficulté de la séance (facultatif)</span>
         <div role="group" aria-label="Difficulté de la séance, de 1 à 10" className="grid grid-cols-10 gap-1">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
             <button key={n} type="button" aria-pressed={rpe === n} onClick={() => setRpe(rpe === n ? null : n)} className={cx('min-h-11 rounded-lg border text-sm font-extrabold', rpe === n ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white')}>
@@ -998,10 +998,10 @@ function FinishSheet({ open, onClose, local, home, content, summary, onSave }: {
             </button>
           ))}
         </div>
-        <span className="text-[13px] text-mute">{rpe !== null ? RPE_HINTS[rpe] : '1 = très facile, 10 = effort maximal.'}</span>
+        <span className="text-sm text-mute">{rpe !== null ? RPE_HINTS[rpe] : '1 = très facile, 10 = effort maximal.'}</span>
       </div>
       <label className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-ink-2">Un mot pour {home.coachFirstName} (facultatif)</span>
+        <span className="text-sm font-semibold text-ink-2">Un mot pour {home.coachFirstName} (facultatif)</span>
         <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Ex. la dernière série de deadlift était dure." />
       </label>
     </Modal>
@@ -1027,7 +1027,7 @@ function StepsHeader({ steps, current, data, onGo, onInfo }: { steps: Step[]; cu
             const first = steps.findIndex((st) => st.block.kind === k);
             const allDone = steps.filter((st) => st.block.kind === k).every(complete);
             return (
-              <button key={k} type="button" aria-current={k === kind ? 'step' : undefined} onClick={() => onGo(first)} className={cx('flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-1 text-[13px] leading-tight', k === kind ? 'bg-white font-extrabold text-ink' : 'bg-white/10 font-bold text-white/85')}>
+              <button key={k} type="button" aria-current={k === kind ? 'step' : undefined} onClick={() => onGo(first)} className={cx('flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-1 text-sm leading-tight', k === kind ? 'bg-white font-extrabold text-ink' : 'bg-white/10 font-bold text-white/85')}>
                 {allDone && <Check className="size-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
                 {BLOCK_LABELS[k]}
               </button>
@@ -1107,28 +1107,28 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
         <span className="flex size-20 items-center justify-center rounded-full bg-on-brand/15">
           <Trophy className="size-10" aria-hidden="true" />
         </span>
-        <h1 className="display text-[44px]">Bravo {firstName} !</h1>
-        <p className="text-[16px] font-semibold">
+        <h1 className="display text-4xl">Bravo {firstName} !</h1>
+        <p className="text-base font-semibold">
           {workoutName} bouclée{streak > 1 ? ` · ${streak} semaines de suite` : ''}
         </p>
       </header>
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
         <div className="grid grid-cols-3 gap-2">
           <div className={tile}>
-            <span className="display text-[28px]">{seconds > 0 && seconds < 5 * 3600 ? formatMinutes(seconds) : '—'}</span>
-            <span className="text-[12px] font-semibold text-mute">durée</span>
+            <span className="display text-2xl">{seconds > 0 && seconds < 5 * 3600 ? formatMinutes(seconds) : '—'}</span>
+            <span className="text-xs font-semibold text-mute">durée</span>
           </div>
           <div className={tile}>
-            <span className="display text-[28px]">{summary.volumeKg > 0 ? formatVolume(summary.volumeKg) : '—'}</span>
-            <span className="text-[12px] font-semibold text-mute">soulevés</span>
+            <span className="display text-2xl">{summary.volumeKg > 0 ? formatVolume(summary.volumeKg) : '—'}</span>
+            <span className="text-xs font-semibold text-mute">soulevés</span>
           </div>
           <div className={tile}>
-            <span className="display text-[28px]">{summary.setsDone}</span>
-            <span className="text-[12px] font-semibold text-mute">{summary.setsDone > 1 ? 'séries' : 'série'}</span>
+            <span className="display text-2xl">{summary.setsDone}</span>
+            <span className="text-xs font-semibold text-mute">{summary.setsDone > 1 ? 'séries' : 'série'}</span>
           </div>
         </div>
         {records.map((r) => (
-          <p key={r.name} className="flex items-center gap-3 rounded-[18px] bg-ink p-3.5 text-[14px] text-white">
+          <p key={r.name} className="flex items-center gap-3 rounded-[18px] bg-ink p-3.5 text-sm text-white">
             <Sparkles className="size-6 shrink-0 text-brand-light" aria-hidden="true" />
             <span>
               <strong>Nouveau record</strong> sur {r.name} : 1RM estimé à {formatLoad(r.e1rm, home.unit)} (avant {formatLoad(r.before, home.unit)})
@@ -1141,17 +1141,17 @@ function Celebration({ workoutName, firstName, local, home, content, summary, on
           </p>
         )}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-bold">C'était comment ?</span>
+          <span className="text-base font-bold">C'était comment ?</span>
           <div role="group" aria-label="Difficulté de la séance" className="grid grid-cols-4 gap-2">
             {FEELINGS.map((f) => (
-              <button key={f.label} type="button" aria-pressed={rpe === f.rpe} onClick={() => setRpe(rpe === f.rpe ? null : f.rpe)} className={cx('min-h-11 rounded-xl text-[14px] font-bold', rpe === f.rpe ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
+              <button key={f.label} type="button" aria-pressed={rpe === f.rpe} onClick={() => setRpe(rpe === f.rpe ? null : f.rpe)} className={cx('min-h-11 rounded-xl text-sm font-bold', rpe === f.rpe ? 'bg-ink text-white' : 'bg-white ring-1 ring-line')}>
                 {f.label}
               </button>
             ))}
           </div>
         </div>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[15px] font-bold">Un mot pour {home.coachFirstName} ?</span>
+          <span className="text-base font-bold">Un mot pour {home.coachFirstName} ?</span>
           <Textarea rows={4} value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="Une douleur, une série trop dure…" />
         </label>
       </main>

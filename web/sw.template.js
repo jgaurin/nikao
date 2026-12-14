@@ -91,7 +91,7 @@ self.addEventListener('fetch', (event) => {
       (cached) =>
         cached ??
         fetch(request).then((response) => {
-          if (response.ok && url.pathname.startsWith('/assets/')) {
+          if (response.ok && (url.pathname.startsWith('/assets/') || url.pathname === '/banque/index.json')) {
             const copy = response.clone();
             void caches.open(SHELL).then((cache) => cache.put(request, copy));
           }

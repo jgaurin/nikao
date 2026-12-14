@@ -87,7 +87,7 @@ export function Forms() {
               return (
                 <div key={f.id} className="flex items-center gap-2 pr-3 transition hover:bg-soft sm:pr-4">
                   <Link to={`/coach/formulaires/${f.id}`} className="flex min-w-0 flex-1 flex-col gap-1 py-4 pl-4 sm:pl-5">
-                    <span className="break-words leading-snug text-[17px] font-semibold">{f.name}</span>
+                    <span className="break-words leading-snug text-lg font-semibold">{f.name}</span>
                     <span className="text-sm text-mute">
                       {plural(questionCount(f.schema), 'question', 'questions')}{auto ? ` · ${auto.toLowerCase()}` : ''}
                     </span>
@@ -151,9 +151,9 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
     <div className={cx('rounded-xl border bg-white', open ? 'border-ink' : 'border-line')}>
       <div className="flex items-center gap-2 pr-2">
         <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left">
-          <span className="w-6 shrink-0 text-[15px] font-bold text-mute">{number}.</span>
+          <span className="w-6 shrink-0 text-base font-bold text-mute">{number}.</span>
           <span className="flex min-w-0 flex-col">
-            <span className={cx('text-[16px] font-semibold', !q.label && 'text-mute')}>
+            <span className={cx('text-base font-semibold', !q.label && 'text-mute')}>
               {q.label || 'Question sans titre'}
               {q.required && <span className="text-brand-dark"> *</span>}
             </span>
@@ -200,7 +200,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
 
           {isChoice(q.type) && (
             <div className="flex flex-col gap-2">
-              <span className="text-[13px] font-semibold text-ink-2">Réponses proposées</span>
+              <span className="text-sm font-semibold text-ink-2">Réponses proposées</span>
               {q.options.map((o, i) => (
                 <span key={i} className="flex items-center gap-1.5">
                   <Input value={o} onChange={(e) => onChange({ options: q.options.map((x, j) => (j === i ? e.target.value : x)) })} aria-label={`Réponse ${i + 1}`} placeholder={`Réponse ${i + 1}`} maxLength={120} />
@@ -236,7 +236,7 @@ function QuestionEditor({ q, number, isFirst, isLast, conditions, open, onToggle
                 }}
               />
               {conditional && q.showIf && (
-                <div className="flex flex-wrap items-center gap-2 pl-8 text-[15px]">
+                <div className="flex flex-wrap items-center gap-2 pl-8 text-base">
                   <span className="text-ink-2">Si</span>
                   <Select aria-label="Question qui décide" value={q.showIf.questionId} onChange={(e) => {
                     const next = conditions.find((c) => c.id === e.target.value)!;
@@ -287,7 +287,7 @@ function PreviewModal({ open, onClose, draft }: { open: boolean; onClose: () => 
       <p className="rounded-xl bg-soft p-3 text-sm text-ink-2">Réponds pour essayer : rien n'est enregistré.</p>
       {draft.schema.sections.map((section) => (
         <div key={section.id} className="flex flex-col gap-4 border-t border-line pt-4 first:border-0">
-          <h3 className="display text-2xl">{section.title || 'Sans titre'}</h3>
+          <h3 className="display text-xl">{section.title || 'Sans titre'}</h3>
           <SectionFields schema={draft.schema} section={section} answers={answers} onChange={(id, value) => setAnswers((a) => ({ ...a, [id]: value }))} missing={new Set()} />
         </div>
       ))}
@@ -332,14 +332,14 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
   return (
     <div className="flex max-w-2xl flex-col gap-5">
       <Card className="flex flex-col gap-4 p-4 sm:p-6">
-        <h2 className="display text-[26px]">Envoyer</h2>
-        <p className="rounded-xl bg-soft p-3.5 text-[15px] text-ink-2">{WHERE_CLIENT_SEES_IT}</p>
+        <h2 className="display text-2xl">Envoyer</h2>
+        <p className="rounded-xl bg-soft p-3.5 text-base text-ink-2">{WHERE_CLIENT_SEES_IT}</p>
         {clients.length === 0 ? (
-          <p className="text-[15px] text-mute">Tu n'as pas encore de client.</p>
+          <p className="text-base text-mute">Tu n'as pas encore de client.</p>
         ) : (
           <>
             <fieldset className="flex flex-col">
-              <legend className="mb-1 text-[13px] font-semibold text-ink-2">À qui ?</legend>
+              <legend className="mb-1 text-sm font-semibold text-ink-2">À qui ?</legend>
               {clients.map((c) => (
                 <Checkbox key={c.id} className="min-h-12 items-center rounded-lg px-1.5 hover:bg-soft" checked={picked.has(c.id)} onChange={() => toggle(c.id)} label={fullName(c)} hint={waiting.has(c.id) ? 'Déjà envoyé, pas encore répondu' : c.status === 'invited' ? 'Le verra quand il aura créé son compte' : undefined} />
               ))}
@@ -362,7 +362,7 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
       </Card>
 
       <Card className="flex flex-col gap-3 p-4 sm:p-6">
-        <h2 className="display text-[26px]">Envoi automatique</h2>
+        <h2 className="display text-2xl">Envoi automatique</h2>
         <Select aria-label="Envoi automatique" value={draft.autoAssign} onChange={(e) => onPatch({ autoAssign: e.target.value as AutoAssign })}>
           <option value="none">Non, je l'envoie moi-même</option>
           <option value="on_join">À chaque nouveau client, dès qu'il crée son compte</option>
@@ -383,7 +383,7 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
 
       {(recipients.data?.length ?? 0) > 0 && (
         <Card className="flex flex-col px-4 py-4 sm:px-6">
-          <h2 className="display pb-2 text-[26px]">Réponses</h2>
+          <h2 className="display pb-2 text-2xl">Réponses</h2>
           <ul className="divide-y divide-line">
             {recipients.data!.slice(0, 30).map((r) => (
               <li key={r.id}>
@@ -524,16 +524,16 @@ export function FormEditor() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <label className="min-w-0 flex-1">
           <span className="sr-only">Nom du formulaire</span>
-          <input value={draft.name} onChange={(e) => patch({ name: e.target.value })} maxLength={120} placeholder="Nom du formulaire" className="display -ml-1 min-h-11 w-full max-w-2xl rounded-lg border border-transparent bg-transparent px-1 text-[32px] hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none sm:text-[44px]" />
+          <input value={draft.name} onChange={(e) => patch({ name: e.target.value })} maxLength={120} placeholder="Nom du formulaire" className="display -ml-1 min-h-11 w-full max-w-2xl rounded-lg border border-transparent bg-transparent px-1 text-3xl hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none sm:text-4xl" />
         </label>
         <div className="flex items-center gap-2.5 pt-2">
           {state === 'error' ? (
-            <button type="button" onClick={() => void save()} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-danger-soft px-3 text-[13px] font-semibold text-danger">
+            <button type="button" onClick={() => void save()} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-danger-soft px-3 text-sm font-semibold text-danger">
               <CircleAlert className="size-4" aria-hidden="true" />
               Non enregistré · Réessayer
             </button>
           ) : (
-            <span role="status" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-mute">
+            <span role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-mute">
               {state === 'saving' ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4 text-ok" aria-hidden="true" />}
               <span className="max-sm:sr-only">{state === 'saving' ? 'Enregistrement…' : 'Enregistré'}</span>
             </span>
@@ -552,7 +552,7 @@ export function FormEditor() {
             ['send', answers ? `Envoi et réponses (${answers})` : 'Envoi'],
           ] as const
         ).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('-mb-px min-h-12 border-b-[3px] px-3 text-[15px] font-bold transition', tab === id ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink')}>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cx('-mb-px min-h-12 border-b-[3px] px-3 text-base font-bold transition', tab === id ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink')}>
             {label}
           </button>
         ))}
@@ -567,7 +567,7 @@ export function FormEditor() {
               <div className="flex items-center gap-2">
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">Titre de la partie {si + 1}</span>
-                  <input value={section.title} onChange={(e) => setSchema((s) => void (s.sections[si].title = e.target.value))} maxLength={120} placeholder={`Partie ${si + 1} : donne-lui un titre`} className="display -ml-1 h-11 w-full rounded-lg border border-transparent bg-transparent px-1 text-[24px] placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none" />
+                  <input value={section.title} onChange={(e) => setSchema((s) => void (s.sections[si].title = e.target.value))} maxLength={120} placeholder={`Partie ${si + 1} : donne-lui un titre`} className="display -ml-1 h-11 w-full rounded-lg border border-transparent bg-transparent px-1 text-xl placeholder:text-mute hover:border-line-2 focus:border-ink focus:bg-white focus:outline-none" />
                 </label>
                 <span className="flex shrink-0 items-center">
                   <IconButton label={`Monter la partie ${si + 1}`} disabled={si === 0} onClick={() => moveSection(si, -1)}>
@@ -623,7 +623,7 @@ export function FormEditor() {
           ))}
 
           {sections.length < 20 && (
-            <button type="button" onClick={() => setSchema((s) => void s.sections.push({ id: uid(), title: '', questions: [] }))} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-[15px] font-semibold text-ink-2 hover:bg-soft">
+            <button type="button" onClick={() => setSchema((s) => void s.sections.push({ id: uid(), title: '', questions: [] }))} className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg px-2 text-base font-semibold text-ink-2 hover:bg-soft">
               <Plus className="size-4" aria-hidden="true" />
               Ajouter une partie
             </button>

@@ -67,11 +67,11 @@ function RowsResult({ part: { line, from, sets }, instead, skipped, unit }: { pa
             const s = sets[i];
             return (
               <li key={row.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-sm">
-                <span className="w-7 text-[13px] font-extrabold text-ink-2">S{from + i + 1}</span>
+                <span className="w-7 text-sm font-extrabold text-ink-2">S{from + i + 1}</span>
                 <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                   {row.tag && <SetTagBadge tag={row.tag} />}
                   <span className={cx('font-semibold tabular-nums', !s?.done && 'text-mute')}>{s?.done ? doneText(s, unit) : 'pas faite'}</span>
-                  {setPlanText(row) && <span className="text-[13px] text-mute">prévu : {setPlanText(row)}</span>}
+                  {setPlanText(row) && <span className="text-sm text-mute">prévu : {setPlanText(row)}</span>}
                 </span>
               </li>
             );
@@ -85,7 +85,7 @@ function RowsResult({ part: { line, from, sets }, instead, skipped, unit }: { pa
 function LineResult({ item, planned, part, log, unit }: { item: WorkoutItem; planned: WorkoutLine; part: Part; log: ItemLog | undefined; unit: LoadUnit }) {
   const { line, sets } = part;
   const instead = part.instead && (
-    <span className="flex items-center gap-1.5 text-[13px] text-ink-2">
+    <span className="flex items-center gap-1.5 text-sm text-ink-2">
       <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />À la place de {planned.name}
     </span>
   );
@@ -98,7 +98,7 @@ function LineResult({ item, planned, part, log, unit }: { item: WorkoutItem; pla
       <div className="flex min-w-0 flex-col">
         <span className="font-semibold">{line.name}</span>
         {instead}
-        {prescribed && <span className="text-[13px] text-mute">Prévu : {prescribed}</span>}
+        {prescribed && <span className="text-sm text-mute">Prévu : {prescribed}</span>}
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         {log?.skipped ? (
@@ -106,9 +106,9 @@ function LineResult({ item, planned, part, log, unit }: { item: WorkoutItem; pla
         ) : result.main ? (
           <>
             <span className="text-sm font-semibold tabular-nums">{result.main}</span>
-            {result.drop && <span className="text-[13px] tabular-nums text-ink-2">Dégressive : {result.drop}</span>}
+            {result.drop && <span className="text-sm tabular-nums text-ink-2">Dégressive : {result.drop}</span>}
             {(result.rpe || verdict) && (
-              <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
+              <span className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                 {result.rpe}
                 {verdict && <Badge tone={VERDICT_TONE[verdict]} className="px-2 py-0.5 text-xs">{RPE_VERDICT_LABELS[verdict]}</Badge>}
               </span>
@@ -173,7 +173,7 @@ function Bubble({ mine, author, at, body }: { mine: boolean; author: string; at:
       <span className={cx('text-xs font-semibold', mine ? 'text-white/70' : 'text-mute')}>
         {author} · {formatInstant(at)}
       </span>
-      <span className="whitespace-pre-wrap break-words text-[15px]">{body}</span>
+      <span className="whitespace-pre-wrap break-words text-base">{body}</span>
     </div>
   );
 }
@@ -192,7 +192,7 @@ export function LogView({ log: raw, clientFirstName, coachFirstName, onSend, hid
       <Card className="flex flex-col gap-3 p-4 sm:p-5">
         {!hideTitle && (
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="display text-[28px]">{log.title}</h2>
+            <h2 className="display text-2xl">{log.title}</h2>
             <span className="text-sm text-mute">
               {log.programTitle} · semaine {log.weekPosition}
             </span>

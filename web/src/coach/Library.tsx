@@ -59,7 +59,7 @@ export function Templates() {
           {templates.data.map((t) => (
             <div key={t.id} className="flex items-center gap-2 pr-3 transition hover:bg-soft sm:pr-4">
               <Link to={`/coach/programmes/${t.id}`} className="flex min-w-0 flex-1 flex-col gap-0.5 py-3.5 pl-4 sm:pl-5">
-                <span className="break-words leading-snug text-[17px] font-semibold">{t.title}</span>
+                <span className="break-words leading-snug text-lg font-semibold">{t.title}</span>
                 <span className="text-sm text-mute">
                   {t.weeksCount} semaine{t.weeksCount > 1 ? 's' : ''} · {t.workoutsCount} séance{t.workoutsCount > 1 ? 's' : ''} préparée{t.workoutsCount > 1 ? 's' : ''} · modifié {formatInstant(t.updatedAt)}
                 </span>
@@ -236,7 +236,7 @@ export function Exercises() {
                 <ExerciseThumb exercise={e} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words font-semibold leading-tight">{e.name}</span>
-                  {(e.cues || e.category) && <span className="truncate text-[13px] text-mute">{e.cues || <span className="sm:hidden">{e.category}</span>}</span>}
+                  {(e.cues || e.category) && <span className="truncate text-sm text-mute">{e.cues || <span className="sm:hidden">{e.category}</span>}</span>}
                 </span>
                 <span className="max-sm:hidden">
                   <Badge>{e.category || 'Non classé'}</Badge>

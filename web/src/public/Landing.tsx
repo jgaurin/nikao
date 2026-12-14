@@ -46,8 +46,8 @@ function Phone({ src, alt, className, eager }: { src: string; alt: string; class
   );
 }
 
-const kicker = 'text-[13px] font-bold uppercase tracking-[0.16em] text-brand-dark';
-const h2 = 'display text-[42px] leading-[0.95] sm:text-[56px]';
+const kicker = 'text-sm font-bold uppercase tracking-[0.16em] text-brand-dark';
+const h2 = 'display text-4xl leading-[0.95] sm:text-4xl';
 
 function Feature({ label, title, text, points, visual, reverse }: { label: string; title: string; text: string; points: string[]; visual: ReactNode; reverse?: boolean }) {
   return (
@@ -55,10 +55,10 @@ function Feature({ label, title, text, points, visual, reverse }: { label: strin
       <Reveal className={cx('flex flex-col gap-5', reverse && 'lg:order-2')}>
         <span className={kicker}>{label}</span>
         <h2 className={h2}>{title}</h2>
-        <p className="max-w-md text-[19px] leading-relaxed text-ink-2">{text}</p>
+        <p className="max-w-md text-lg leading-relaxed text-ink-2">{text}</p>
         <ul className="flex flex-col gap-3 pt-2">
           {points.map((point) => (
-            <li key={point} className="flex items-start gap-3 text-[17px]">
+            <li key={point} className="flex items-start gap-3 text-lg">
               <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft">
                 <Check className="size-4 text-brand-dark" strokeWidth={3} aria-hidden="true" />
               </span>
@@ -98,8 +98,8 @@ function Carousel() {
         <span className="flex size-12 items-center justify-center rounded-2xl bg-brand text-on-brand">
           <Icon className="size-6" aria-hidden="true" />
         </span>
-        <strong className="display text-[26px] leading-none">{h.title}</strong>
-        <span className="text-[16px] leading-snug text-ink-2">{h.text}</span>
+        <strong className="display text-2xl leading-none">{h.title}</strong>
+        <span className="text-base leading-snug text-ink-2">{h.text}</span>
       </li>
     );
   };
@@ -167,11 +167,11 @@ export function Landing() {
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-56 -left-40 size-[520px] rounded-full bg-brand/10 blur-3xl" />
           <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-5 py-14 lg:grid-cols-[1fr_1.05fr] lg:py-20">
             <div className="flex flex-col gap-8">
-              <span className="hero-in inline-flex items-center gap-2 self-start rounded-full bg-ink px-4 py-2 text-[13px] font-semibold text-white">
+              <span className="hero-in inline-flex items-center gap-2 self-start rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">
                 <Dumbbell className="size-4 text-brand-light" aria-hidden="true" />
                 L'app des coachs sportifs
               </span>
-              <h1 className="hero-in display text-[46px] leading-[1.02] [animation-delay:80ms] sm:text-[72px] lg:text-[78px]">
+              <h1 className="hero-in display text-4xl leading-[1.02] [animation-delay:80ms] sm:text-5xl lg:text-5xl">
                 <span className="block whitespace-nowrap">Tes programmes</span>
                 <span className="block whitespace-nowrap">Leurs séances</span>
                 <span className="mt-2 block w-fit whitespace-nowrap rounded-2xl bg-brand px-3 pb-1 pt-2 text-on-brand sm:px-4">Un seul endroit</span>
@@ -260,7 +260,7 @@ export function Landing() {
         <section id="client" className="scroll-mt-16 bg-ink text-white">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 py-24 sm:py-32">
             <Reveal className="flex max-w-2xl flex-col gap-4">
-              <span className="text-[13px] font-bold uppercase tracking-[0.16em] text-brand-light">Pour tes clients</span>
+              <span className="text-sm font-bold uppercase tracking-[0.16em] text-brand-light">Pour tes clients</span>
               <h2 className={h2}>Leur coach dans la poche</h2>
             </Reveal>
             <div className="grid grid-cols-3 items-end gap-3 sm:gap-10">
@@ -274,8 +274,8 @@ export function Landing() {
                 <Reveal key={file} delay={i * 120} className={cx('flex flex-col items-center gap-5', i === 1 && 'sm:-translate-y-8')}>
                   <Phone src={shot(file)} alt={alt} className="w-full border-ink-2" />
                   <span className="flex flex-col items-center gap-1 text-center">
-                    <strong className="text-[15px] sm:text-[18px]">{label}</strong>
-                    <span className="text-[13px] text-white/70 sm:text-[15px]">{detail}</span>
+                    <strong className="text-base sm:text-lg">{label}</strong>
+                    <span className="text-sm text-white/70 sm:text-base">{detail}</span>
                   </span>
                 </Reveal>
               ))}
@@ -296,9 +296,9 @@ export function Landing() {
             ].map(([title, text], i) => (
               <li key={title}>
                 <Reveal delay={i * 100} className="flex h-full flex-col gap-4 rounded-3xl border border-line bg-white p-7">
-                  <span className="display flex size-12 items-center justify-center rounded-2xl bg-brand text-2xl text-on-brand">{i + 1}</span>
-                  <strong className="display text-[28px]">{title}</strong>
-                  <span className="text-[17px] text-ink-2">{text}</span>
+                  <span className="display flex size-12 items-center justify-center rounded-2xl bg-brand text-xl text-on-brand">{i + 1}</span>
+                  <strong className="display text-2xl">{title}</strong>
+                  <span className="text-lg text-ink-2">{text}</span>
                 </Reveal>
               </li>
             ))}
@@ -311,13 +311,13 @@ export function Landing() {
             <Reveal className="flex flex-col gap-4">
               <span className={kicker}>Tarif</span>
               <h2 className={h2}>Gratuit pendant le lancement</h2>
-              <p className="max-w-md text-[19px] text-ink-2">Toutes les fonctionnalités, sans carte bancaire. Tes clients ne paient jamais rien.</p>
+              <p className="max-w-md text-lg text-ink-2">Toutes les fonctionnalités, sans carte bancaire. Tes clients ne paient jamais rien.</p>
             </Reveal>
             <Reveal delay={120} className="flex flex-col gap-6 rounded-3xl bg-ink p-8 text-white sm:p-10">
-              <span className="display text-[72px] leading-none">0 €</span>
+              <span className="display text-5xl leading-none">0 €</span>
               <ul className="flex flex-col gap-3">
                 {['Programmes et modèles illimités', 'Séances sans réseau pour tes clients', 'Suivi, alertes et messages', 'Bilans modifiables', 'Ta page publique à ton nom'].map((t) => (
-                  <li key={t} className="flex items-center gap-3 text-[17px]">
+                  <li key={t} className="flex items-center gap-3 text-lg">
                     <Check className="size-5 shrink-0 text-brand-light" strokeWidth={2.5} aria-hidden="true" />
                     {t}
                   </li>
@@ -338,13 +338,13 @@ export function Landing() {
           <div className="mt-10 flex flex-col gap-3">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group rounded-2xl border border-line bg-white px-5 py-4 transition open:border-ink">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold [&::-webkit-details-marker]:hidden">
                   {q}
-                  <span className="display text-2xl text-brand-dark transition group-open:rotate-45" aria-hidden="true">
+                  <span className="display text-xl text-brand-dark transition group-open:rotate-45" aria-hidden="true">
                     +
                   </span>
                 </summary>
-                <p className="pt-3 text-[16px] text-ink-2">{a}</p>
+                <p className="pt-3 text-base text-ink-2">{a}</p>
               </details>
             ))}
           </div>

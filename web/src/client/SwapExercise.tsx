@@ -61,7 +61,7 @@ export function SwapExercise({ planned, current, home, onPick, onClose }: { plan
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="font-bold leading-tight">{e.name}</span>
-                  {detail && <span className="text-[13px] text-mute first-letter:uppercase">{detail}</span>}
+                  {detail && <span className="text-sm text-mute first-letter:uppercase">{detail}</span>}
                 </span>
               </button>
             </li>

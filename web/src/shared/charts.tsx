@@ -58,7 +58,7 @@ function Tooltip({ x, width, children }: { x: number; width: number; children: R
 
 function DataTable({ points, unit, columns }: { points: ChartPoint[]; unit: string; columns: [string, string] }) {
   return (
-    <details className="text-[13px]">
+    <details className="text-sm">
       <summary className="cursor-pointer select-none py-1 font-semibold text-mute">Voir les chiffres</summary>
       <table className="mt-1 w-full border-collapse">
         <thead>
@@ -170,7 +170,7 @@ export function LineChart({ points, unit, title, columns, height = 170 }: ChartP
             <span className="block text-sm font-bold tabular-nums">
               {formatNumber(points[shown].value)} {unit}
             </span>
-            <span className="block text-[12px] text-white/75">{points[shown].detail ?? points[shown].label}</span>
+            <span className="block text-xs text-white/75">{points[shown].detail ?? points[shown].label}</span>
           </Tooltip>
         )}
       </div>
@@ -260,7 +260,7 @@ export function ColumnChart({ points, unit, title, columns, height = 150, format
             <span className="block text-sm font-bold tabular-nums">
               {format(points[active].value)} {unit}
             </span>
-            <span className="block text-[12px] text-white/75">{points[active].detail ?? points[active].label}</span>
+            <span className="block text-xs text-white/75">{points[active].detail ?? points[active].label}</span>
           </Tooltip>
         )}
       </div>

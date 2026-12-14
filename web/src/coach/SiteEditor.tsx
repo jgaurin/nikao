@@ -65,8 +65,8 @@ function Starters({ brand, onPick }: { brand: Brand; onPick: (s: SiteStarter) =>
               </span>
             </span>
             <span className="flex flex-col gap-0.5 p-4">
-              <strong className="text-[17px]">{STARTER_LABELS[s]}</strong>
-              <span className="text-[14px] text-mute">{STARTER_HINTS[s]}</span>
+              <strong className="text-lg">{STARTER_LABELS[s]}</strong>
+              <span className="text-sm text-mute">{STARTER_HINTS[s]}</span>
             </span>
           </button>
         </li>
@@ -173,7 +173,7 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
   };
 
   const shown: PublicSite = { slug: draft.slug, firstName: user.firstName, lastName: user.lastName, brand, content };
-  const tab = (on: boolean) => cx('min-h-11 rounded-full px-4 text-[14px] font-bold lg:min-h-9', on ? 'bg-white shadow-sm' : 'text-mute');
+  const tab = (on: boolean) => cx('min-h-11 rounded-full px-4 text-sm font-bold lg:min-h-9', on ? 'bg-white shadow-sm' : 'text-mute');
   const choice = (on: boolean) => (on ? 'ring-2 ring-ink' : 'ring-1 ring-line-2 hover:ring-ink-2');
 
   const actions = saved.published ? (
@@ -210,14 +210,14 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
           {/* L'adresse */}
           <Card className="flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="flex items-center gap-2 text-[16px] font-bold">
+              <h2 className="flex items-center gap-2 text-base font-bold">
                 <Globe className="size-5" aria-hidden="true" />
                 Adresse
               </h2>
               {saved.published ? <Badge tone="ok">En ligne</Badge> : <Badge>Pas en ligne</Badge>}
             </div>
             <Input aria-label="Adresse de ta page" value={draft.slug} maxLength={40} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setDraft({ ...draft, slug: e.target.value.toLowerCase().replace(/[\s_]/g, '-') })} onBlur={() => setDraft((d) => ({ ...d, slug: slugify(d.slug) || saved.slug }))} />
-            {slugError ? <p className="text-[14px] text-danger">{slugError}</p> : <p className="text-[14px] font-semibold text-mute [overflow-wrap:anywhere]">{bare(siteAddress(draft.slug, saved.domain))}</p>}
+            {slugError ? <p className="text-sm text-danger">{slugError}</p> : <p className="text-sm font-semibold text-mute [overflow-wrap:anywhere]">{bare(siteAddress(draft.slug, saved.domain))}</p>}
             {saved.published && (
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => void copy()}>
@@ -238,10 +238,10 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
 
           {/* Le style */}
           <Card className="flex flex-col gap-4 p-4">
-            <h2 className="text-[16px] font-bold">Style</h2>
+            <h2 className="text-base font-bold">Style</h2>
             <div role="group" aria-label="Mise en page" className="grid grid-cols-3 gap-2">
               {SITE_LAYOUTS.map((l) => (
-                <button key={l} type="button" aria-pressed={content.layout === l} onClick={() => set({ layout: l })} className={cx('flex flex-col items-center gap-2 rounded-xl p-2.5 text-[13px] font-semibold', choice(content.layout === l))}>
+                <button key={l} type="button" aria-pressed={content.layout === l} onClick={() => set({ layout: l })} className={cx('flex flex-col items-center gap-2 rounded-xl p-2.5 text-sm font-semibold', choice(content.layout === l))}>
                   <LayoutIcon layout={l} />
                   {LAYOUT_LABELS[l]}
                 </button>
@@ -249,7 +249,7 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
             </div>
             <div role="group" aria-label="Ambiance" className="grid grid-cols-2 gap-2">
               {SITE_MOODS.map((m) => (
-                <button key={m} type="button" aria-pressed={content.mood === m} onClick={() => set({ mood: m })} className={cx('flex min-h-11 items-center justify-center gap-2.5 rounded-xl text-[14px] font-semibold', choice(content.mood === m))}>
+                <button key={m} type="button" aria-pressed={content.mood === m} onClick={() => set({ mood: m })} className={cx('flex min-h-11 items-center justify-center gap-2.5 rounded-xl text-sm font-semibold', choice(content.mood === m))}>
                   <span aria-hidden="true" className={cx('size-5 rounded-full border border-line-2', m === 'sombre' ? 'bg-ink' : 'bg-white')} />
                   {MOOD_LABELS[m]}
                 </button>
@@ -282,7 +282,7 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
               <ImageField label="Photo" value={content.hero.image} onChange={(image) => set({ hero: { ...content.hero, image } })} />
               {!content.hero.image && content.layout !== 'centre' && (
                 <IconPicker value={content.hero.icon} onChange={(icon) => set({ hero: { ...content.hero, icon } })}>
-                  <span className="text-[14px] font-semibold text-mute">À la place de la photo</span>
+                  <span className="text-sm font-semibold text-mute">À la place de la photo</span>
                 </IconPicker>
               )}
             </Part>
@@ -335,7 +335,7 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
       {(dirty || !saved.published) && <div className="fixed inset-x-0 bottom-[68px] z-20 flex justify-end gap-2 border-t border-line bg-white px-4 py-2.5 lg:hidden">{actions}</div>}
 
       <Modal open={starters} onClose={() => setStarters(false)} title="Changer de modèle" wide footer={<Button onClick={() => setStarters(false)}>Annuler</Button>}>
-        <p className="text-[15px] text-mute">Les textes sont remplacés. Tes photos, tes avis et tes contacts restent.</p>
+        <p className="text-base text-mute">Les textes sont remplacés. Tes photos, tes avis et tes contacts restent.</p>
         <Starters
           brand={brand}
           onPick={(s) => {
@@ -378,8 +378,8 @@ function Part({ id, label, open, onToggle, off, empty, tools, children }: { id: 
         <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 pl-4 text-left hover:bg-soft">
           <ChevronDown className={cx('size-4 shrink-0 transition', !open && '-rotate-90')} aria-hidden="true" />
           <span className="flex flex-col">
-            <span className={cx('text-[15px] font-bold', off && 'text-mute')}>{label}</span>
-            {(off || empty) && <span className="text-[13px] font-semibold text-mute">{off ? 'cachée' : 'à remplir'}</span>}
+            <span className={cx('text-base font-bold', off && 'text-mute')}>{label}</span>
+            {(off || empty) && <span className="text-sm font-semibold text-mute">{off ? 'cachée' : 'à remplir'}</span>}
           </span>
         </button>
         {tools}

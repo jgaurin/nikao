@@ -36,11 +36,11 @@ export function Learn() {
                     <circle cx="18" cy="18" r="15" fill="none" stroke="#fff" strokeWidth="5" />
                     <circle cx="18" cy="18" r="15" fill="none" stroke="var(--color-brand)" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(read / total) * 94.2} 100`} />
                   </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-[12px] font-extrabold text-brand-dark">
+                  <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-brand-dark">
                     {read}/{total}
                   </span>
                 </span>
-                <span className="flex-1 text-[16px] font-bold text-brand-dark">{read === total ? 'Tout est lu !' : `${total - read} leçon${total - read > 1 ? 's' : ''} à lire`}</span>
+                <span className="flex-1 text-base font-bold text-brand-dark">{read === total ? 'Tout est lu !' : `${total - read} leçon${total - read > 1 ? 's' : ''} à lire`}</span>
               </div>
             )}
             {total === 0 && <EmptyState title="Pas encore de leçon">{coach} n'a pas encore écrit de leçon.</EmptyState>}
@@ -48,8 +48,8 @@ export function Learn() {
               {lessons.data.map((l) => (
                 <Link key={l.id} to={`/apprendre/${l.id}`} className="flex flex-col gap-2 rounded-[18px] border border-line bg-white p-3.5 active:bg-soft">
                   <LessonIcon icon={l.icon} color={l.color} />
-                  <strong className="text-[15px] leading-tight">{l.title}</strong>
-                  <span className={cx('mt-auto flex items-center gap-1 text-[12px] font-semibold', l.read ? 'text-ok' : 'text-mute')}>
+                  <strong className="text-base leading-tight">{l.title}</strong>
+                  <span className={cx('mt-auto flex items-center gap-1 text-xs font-semibold', l.read ? 'text-ok' : 'text-mute')}>
                     {l.read && <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />}
                     {l.read ? 'Lu' : `${l.minutes} min`}
                   </span>
@@ -57,8 +57,8 @@ export function Learn() {
               ))}
               <Link to="/apprendre/calcul-1rm" className="flex flex-col gap-2 rounded-[18px] border border-line bg-white p-3.5 active:bg-soft">
                 <LessonIcon icon="calculator" color="rest" />
-                <strong className="text-[15px] leading-tight">Calcule ton max</strong>
-                <span className="mt-auto text-[12px] font-semibold text-mute">Outil</span>
+                <strong className="text-base leading-tight">Calcule ton max</strong>
+                <span className="mt-auto text-xs font-semibold text-mute">Outil</span>
               </Link>
             </section>
           </>
@@ -115,10 +115,10 @@ export function LessonPage() {
       </header>
       <main className="flex flex-1 flex-col gap-4 px-5 pt-5">
         <LessonIcon icon={lesson.icon} color={lesson.color} size="lg" />
-        <h1 className="display text-[34px]">{lesson.title}</h1>
+        <h1 className="display text-3xl">{lesson.title}</h1>
         {onQuiz && lesson.quiz ? (
           <Card className="flex flex-col gap-2.5 p-4">
-            <strong className="text-[16px]">{lesson.quiz.question}</strong>
+            <strong className="text-base">{lesson.quiz.question}</strong>
             <div className="flex flex-col gap-2">
               {lesson.quiz.options.map((o, i) => {
                 const right = i === lesson.quiz!.answer;
@@ -132,14 +132,14 @@ export function LessonPage() {
               })}
             </div>
             {choice !== null && (
-              <p className="text-[14px] text-ink-2">
+              <p className="text-sm text-ink-2">
                 {choice === lesson.quiz.answer ? 'Bien vu ! ' : 'Pas tout à fait. '}
                 {lesson.quiz.explain}
               </p>
             )}
           </Card>
         ) : (
-          <p className="whitespace-pre-line text-[17px] leading-relaxed">{lesson.steps[step]}</p>
+          <p className="whitespace-pre-line text-lg leading-relaxed">{lesson.steps[step]}</p>
         )}
         <div className="mt-auto pb-6">
           <button type="button" disabled={!!onQuiz && choice === null} onClick={() => void next()} className="flex min-h-[54px] w-full items-center justify-center rounded-2xl bg-brand text-base font-extrabold text-on-brand disabled:opacity-40">
@@ -171,11 +171,11 @@ export function OneRmTool() {
             </Field>
           </div>
           <div className="flex items-baseline justify-between gap-3 rounded-xl bg-soft p-3.5">
-            <span className="flex items-center gap-1.5 text-[13px] text-mute">
+            <span className="flex items-center gap-1.5 text-sm text-mute">
               <Calculator className="size-4" aria-hidden="true" />
               Ton max estimé
             </span>
-            <span className="display text-[34px]">{estimate !== null ? `${formatNumber(estimate)} ${unit}` : '—'}</span>
+            <span className="display text-3xl">{estimate !== null ? `${formatNumber(estimate)} ${unit}` : '—'}</span>
           </div>
         </Card>
       </main>

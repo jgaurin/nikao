@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StrictMode } from 'react';
+import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
@@ -7,7 +7,8 @@ import { ApiFailure } from './lib/api.ts';
 import { AuthProvider } from './lib/auth.tsx';
 import { onSynced } from './lib/logStore.ts';
 import './styles.css';
-import { joined, ownAddress, Vitrine } from './public/SitePage.tsx';
+import { Vitrine } from './lib/parts.ts';
+import { joined, ownAddress } from './lib/vitrine.ts';
 import { BrandProvider } from './shared/Brand.tsx';
 import { FeedbackProvider } from './ui.tsx';
 
@@ -41,7 +42,7 @@ const app = (
 );
 
 // L'adresse d'un coach (prenom-nom.niikao.fr) ne montre que sa page : ni compte, ni hors-ligne.
-createRoot(document.getElementById('root') as HTMLElement).render(<StrictMode>{ownAddress && joined ? <Vitrine site={joined.site} home={joined.home} /> : app}</StrictMode>);
+createRoot(document.getElementById('root') as HTMLElement).render(<StrictMode>{ownAddress && joined ? <Suspense><Vitrine site={joined.site} home={joined.home} /></Suspense> : app}</StrictMode>);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD && !ownAddress) {
   window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js').catch(() => undefined));

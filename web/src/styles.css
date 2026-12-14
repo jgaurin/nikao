@@ -22,6 +22,20 @@
 /* Direction artistique : une seule couleur vive (celle de la marque), l'encre, des gris chauds, et trois couleurs de sens
    (vert, orange, rouge). Le rôle de chacune est écrit dans docs/couleurs.md. */
 @theme {
+  /* L'échelle de texte : dix tailles, pas une de plus (docs/criteres-perfection.md, M1 ; vérifié par shared/style.test.ts).
+     Chaque cran se distingue du précédent à l'œil : détail, secondaire, courant, puis les titres. */
+  --text-*: initial;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 36px;
+  --text-4xl: 48px;
+  --text-5xl: 72px;
+  --text-6xl: 96px;
+
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
 
@@ -103,7 +117,7 @@
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.45;
     overscroll-behavior-y: none;
   }

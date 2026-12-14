@@ -65,8 +65,8 @@ function SheetBody({ target }: { target: Target }) {
 
       {entry && (
         <div className="flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-brand-soft px-3 py-1 text-[13px] font-bold text-brand-dark first-letter:uppercase">{entry.m}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1 text-[13px] font-semibold first-letter:uppercase">
+          <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-bold text-brand-dark first-letter:uppercase">{entry.m}</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-soft px-3 py-1 text-sm font-semibold first-letter:uppercase">
             <Dumbbell className="size-3.5" aria-hidden="true" />
             {entry.e}
           </span>
@@ -74,7 +74,7 @@ function SheetBody({ target }: { target: Target }) {
       )}
 
       {target.note && (
-        <p className="flex items-start gap-2 rounded-xl bg-brand-soft px-3.5 py-2.5 text-[15px]">
+        <p className="flex items-start gap-2 rounded-xl bg-brand-soft px-3.5 py-2.5 text-base">
           <MessageSquareText className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {target.note}
         </p>
@@ -84,8 +84,8 @@ function SheetBody({ target }: { target: Target }) {
         <section aria-label="Consignes" className="flex flex-col gap-2.5">
           <span className="text-xs font-bold uppercase tracking-wide text-mute">Consignes</span>
           {cues.map((cue, i) => (
-            <p key={i} className="flex gap-3 text-[15px]">
-              <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] font-bold text-white">
+            <p key={i} className="flex gap-3 text-base">
+              <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
                 {i + 1}
               </span>
               <span className="pt-0.5">{cue}</span>
@@ -98,7 +98,7 @@ function SheetBody({ target }: { target: Target }) {
 }
 
 function VideoButton({ url, youtube, onPlay, floating }: { url: string; youtube: boolean; onPlay: () => void; floating?: boolean }) {
-  const cls = cx('inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-[14px] font-bold text-white', floating && 'absolute bottom-3 left-3');
+  const cls = cx('inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink px-3.5 text-sm font-bold text-white', floating && 'absolute bottom-3 left-3');
   return youtube ? (
     <button type="button" onClick={onPlay} className={cls}>
       <Play className="size-4 fill-current" aria-hidden="true" />

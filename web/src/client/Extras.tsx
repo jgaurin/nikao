@@ -40,13 +40,13 @@ export function Challenges() {
               <div className="flex items-center gap-3">
                 <LessonIcon icon={c.icon} color="warmup" />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <strong className="text-[16px]">{c.title}</strong>
-                  <span className="text-[13px] text-mute">
+                  <strong className="text-base">{c.title}</strong>
+                  <span className="text-sm text-mute">
                     Du {formatDayMonth(c.startsOn)} au {formatDayMonth(c.endsOn)} · {c.members} participant{c.members > 1 ? 's' : ''}
                   </span>
                 </span>
               </div>
-              {c.description && <p className="text-[14px] text-ink-2">{c.description}</p>}
+              {c.description && <p className="text-sm text-ink-2">{c.description}</p>}
               {!over && (
                 <Button variant="primary" busy={join.isPending} onClick={() => join.mutate({ id: c.id, joined: true })}>
                   Je relève le défi
@@ -60,14 +60,14 @@ export function Challenges() {
             <div className="flex items-center gap-3">
               <LessonIcon icon={c.icon} color="brand" />
               <span className="flex min-w-0 flex-1 flex-col">
-                <strong className="text-[16px]">{c.title}</strong>
-                <span className="flex items-center gap-1 text-[13px] text-white/70">
+                <strong className="text-base">{c.title}</strong>
+                <span className="flex items-center gap-1 text-sm text-white/70">
                   <Users className="size-3.5" aria-hidden="true" />
                   {c.members} participant{c.members > 1 ? 's' : ''}
                 </span>
               </span>
             </div>
-            {c.description && <p className="text-[14px] text-white/85">{c.description}</p>}
+            {c.description && <p className="text-sm text-white/85">{c.description}</p>}
             <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.min(total, 31)}, minmax(0, 1fr))` }} aria-hidden="true">
               {Array.from({ length: Math.min(total, 31) }, (_, i) => {
                 const day = addDays(c.startsOn, i);
@@ -75,22 +75,22 @@ export function Challenges() {
               })}
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] text-white/80">
+              <span className="text-sm text-white/80">
                 {started ? `Jour ${dayIndex} sur ${total}` : `Commence le ${formatDayMonth(c.startsOn)}`} · {c.days.length} jour{c.days.length > 1 ? 's' : ''} tenu{c.days.length > 1 ? 's' : ''}
               </span>
               {started && !over && (
-                <button type="button" aria-pressed={doneToday} onClick={() => tick.mutate({ id: c.id, on: today, done: !doneToday })} className={cx('inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[14px] font-bold', doneToday ? 'bg-ok text-white' : 'bg-white text-ink')}>
+                <button type="button" aria-pressed={doneToday} onClick={() => tick.mutate({ id: c.id, on: today, done: !doneToday })} className={cx('inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-bold', doneToday ? 'bg-ok text-white' : 'bg-white text-ink')}>
                   {doneToday && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
                   {doneToday ? "Tenu aujourd'hui" : 'Tenu aujourd’hui ?'}
                 </button>
               )}
             </div>
             {started && !over && !c.days.includes(addDays(today, -1)) && addDays(today, -1) >= c.startsOn && (
-              <button type="button" onClick={() => tick.mutate({ id: c.id, on: addDays(today, -1), done: true })} className="min-h-11 self-start text-[14px] font-semibold underline underline-offset-2">
+              <button type="button" onClick={() => tick.mutate({ id: c.id, on: addDays(today, -1), done: true })} className="min-h-11 self-start text-sm font-semibold underline underline-offset-2">
                 Hier aussi
               </button>
             )}
-            <button type="button" onClick={() => join.mutate({ id: c.id, joined: false })} className="min-h-11 self-end text-[13px] font-semibold text-white/75">
+            <button type="button" onClick={() => join.mutate({ id: c.id, joined: false })} className="min-h-11 self-end text-sm font-semibold text-white/75">
               Quitter le défi
             </button>
           </div>
@@ -128,8 +128,8 @@ export function MediaLibrary() {
   return (
     <section aria-label="Photos et vidéos" className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-bold">Photos et vidéos</h2>
-        <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-2 bg-white px-3.5 text-[14px] font-bold">
+        <h2 className="text-base font-bold">Photos et vidéos</h2>
+        <button type="button" onClick={() => input.current?.click()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-2 bg-white px-3.5 text-sm font-bold">
           <ImagePlus className="size-4" aria-hidden="true" />
           Ajouter
         </button>
@@ -147,9 +147,9 @@ export function MediaLibrary() {
             <button key={m.id} type="button" onClick={() => setOpened(m)} className="flex flex-col gap-1 text-left">
               <span className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-ink-2">
                 {m.kind === 'photo' ? <img src={m.url} alt={m.caption || `Photo du ${formatDate(m.takenOn)}`} loading="lazy" className="size-full object-cover" /> : <Play className="absolute inset-0 m-auto size-8 fill-white text-white" aria-hidden="true" />}
-                {m.shared && <span className="absolute left-1.5 top-1.5 rounded bg-brand px-1.5 text-[12px] font-bold text-on-brand">{coach}</span>}
+                {m.shared && <span className="absolute left-1.5 top-1.5 rounded bg-brand px-1.5 text-xs font-bold text-on-brand">{coach}</span>}
               </span>
-              <span className="truncate text-[12px] font-semibold">
+              <span className="truncate text-xs font-semibold">
                 {formatDayMonth(m.takenOn)}
                 {m.caption ? ` · ${m.caption}` : ''}
               </span>
@@ -157,7 +157,7 @@ export function MediaLibrary() {
           ))}
         </div>
       )}
-      <p className="flex items-center gap-1.5 text-[12px] text-mute">
+      <p className="flex items-center gap-1.5 text-xs text-mute">
         <Lock className="size-3.5" aria-hidden="true" />
         Privé, sauf si tu partages.
       </p>

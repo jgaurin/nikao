@@ -17,7 +17,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'min-h-11 px-3 text-[13px] rounded-lg gap-1.5 lg:min-h-9',
+  sm: 'min-h-11 px-3 text-sm rounded-lg gap-1.5 lg:min-h-9',
   md: 'min-h-11 px-4 text-sm rounded-[10px] gap-2',
   lg: 'min-h-[52px] px-5 text-base rounded-xl gap-2',
 };
@@ -62,7 +62,7 @@ export function PageTitle({ title, subtitle, actions }: { title: string; subtitl
   return (
     <header className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="display text-[36px] sm:text-[46px]">{title}</h1>
+        <h1 className="display text-3xl sm:text-4xl">{title}</h1>
         {actions && <div className="flex shrink-0 flex-wrap justify-end gap-2.5">{actions}</div>}
       </div>
       {subtitle && <p className="text-mute">{subtitle}</p>}
@@ -70,7 +70,7 @@ export function PageTitle({ title, subtitle, actions }: { title: string; subtitl
   );
 }
 
-export const SectionTitle = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cx('display text-2xl', className)}>{children}</h2>;
+export const SectionTitle = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cx('display text-xl', className)}>{children}</h2>;
 
 export const Label = ({ children }: { children: ReactNode }) => <span className="text-xs font-bold uppercase tracking-wide text-mute">{children}</span>;
 
@@ -87,7 +87,7 @@ const TONES: Record<Tone, string> = {
 };
 
 export function Badge({ tone = 'neutral', className, children }: { tone?: Tone; className?: string; children: ReactNode }) {
-  return <span className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[13px] font-semibold', TONES[tone], className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-semibold', TONES[tone], className)}>{children}</span>;
 }
 
 export function Spinner({ label = 'Chargement…' }: { label?: string }) {
@@ -103,7 +103,7 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
   return (
     <div className="flex flex-col items-start gap-3 rounded-2xl border-2 border-dashed border-line-2 bg-white p-6 sm:p-8">
       {icon && <span className="flex size-11 items-center justify-center rounded-xl bg-soft text-ink">{icon}</span>}
-      <h3 className="display text-2xl">{title}</h3>
+      <h3 className="display text-xl">{title}</h3>
       {children && <div className="max-w-prose text-mute">{children}</div>}
       {action}
     </div>
@@ -127,7 +127,7 @@ export function ErrorNote({ error, retry }: { error: unknown; retry?: () => void
 
 /* ───────── Champs ───────── */
 
-const FIELD_BASE = 'rounded-[10px] border border-line-2 bg-white px-3 text-[15px] text-ink placeholder:text-mute/70 focus:border-ink focus:outline-none disabled:bg-soft';
+const FIELD_BASE = 'rounded-[10px] border border-line-2 bg-white px-3 text-base text-ink placeholder:text-mute/70 focus:border-ink focus:outline-none disabled:bg-soft';
 
 /** Pleine largeur et hauteur standard par défaut, sauf si l'appelant impose les siennes (w-auto, min-h-9…). */
 function field(className: string | undefined, height: string, extra = ''): string {
@@ -138,10 +138,10 @@ function field(className: string | undefined, height: string, extra = ''): strin
 export function Field({ label, hint, error, children }: { label: ReactNode; hint?: ReactNode; error?: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-semibold text-ink-2">{label}</span>
+      <span className="text-sm font-semibold text-ink-2">{label}</span>
       {children}
-      {hint && !error && <span className="text-[13px] text-mute">{hint}</span>}
-      {error && <span className="text-[13px] font-medium text-danger">{error}</span>}
+      {hint && !error && <span className="text-sm text-mute">{hint}</span>}
+      {error && <span className="text-sm font-medium text-danger">{error}</span>}
     </label>
   );
 }
@@ -162,7 +162,7 @@ export function Checkbox({ label, hint, className, ...rest }: InputHTMLAttribute
       <input type="checkbox" className={cx('size-5 shrink-0 accent-brand', hint ? 'mt-px' : '')} {...rest} />
       <span className="flex flex-col gap-0.5">
         <span className="text-sm font-semibold">{label}</span>
-        {hint && <span className="text-[13px] text-mute">{hint}</span>}
+        {hint && <span className="text-sm text-mute">{hint}</span>}
       </span>
     </label>
   );
@@ -178,7 +178,7 @@ export function Pills<T extends string>({ label, options, value, onChange, class
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('min-h-11 shrink-0 rounded-full border px-3.5 text-[14px] lg:min-h-9 lg:text-[13px] font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
+          className={cx('min-h-11 shrink-0 rounded-full border px-3.5 text-sm lg:min-h-9 lg:text-sm font-semibold transition', o.value === value ? 'border-ink bg-ink text-white' : 'border-line-2 bg-white text-ink hover:bg-soft')}
         >
           {o.label}
         </button>
@@ -215,7 +215,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       {open && (
         <div className="flex max-h-[92dvh] flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 id={titleId} className="display text-2xl">
+            <h2 id={titleId} className="display text-xl">
               {title}
             </h2>
             <IconButton label="Fermer" onClick={onClose}>
@@ -340,7 +340,7 @@ export function useFeedback() {
 
 /** Avatar à initiales. */
 export function Avatar({ text, size = 'md' }: { text: string; size?: 'sm' | 'md' | 'lg' }) {
-  const sizes = { sm: 'size-9 text-[13px]', md: 'size-11 text-sm', lg: 'size-16 text-xl' };
+  const sizes = { sm: 'size-9 text-sm', md: 'size-11 text-sm', lg: 'size-16 text-xl' };
   return (
     <span aria-hidden="true" className={cx('flex shrink-0 items-center justify-center rounded-full bg-ink font-bold text-white', sizes[size])}>
       {text}
