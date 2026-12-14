@@ -661,11 +661,11 @@ export function ProgramEditor() {
                 <Layers className="size-4" aria-hidden="true" />
                 Modèle
               </Button>
+              <Button onClick={removeProgram} aria-label="Supprimer ce programme" title="Supprimer ce programme" className="w-11 shrink-0 px-0 hover:text-danger">
+                <Trash2 className="size-4" aria-hidden="true" />
+              </Button>
             </>
           )}
-          <Button onClick={removeProgram} aria-label={isTemplate ? 'Supprimer ce modèle' : 'Supprimer ce programme'} title={isTemplate ? 'Supprimer ce modèle' : 'Supprimer ce programme'} className="w-11 shrink-0 px-0 hover:text-danger">
-            <Trash2 className="size-4" aria-hidden="true" />
-          </Button>
         </div>
 
         <div className="flex flex-col gap-2.5 p-4">

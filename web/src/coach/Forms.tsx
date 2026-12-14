@@ -25,7 +25,7 @@ const WHERE_CLIENT_SEES_IT = "Ton client le trouve en haut de son accueil, dans 
 export function Forms() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { toast } = useFeedback();
+  const { toast, confirm } = useFeedback();
   const forms = useQuery(formsQuery);
   const create = useMutation({
     mutationFn: (body: { defaults?: boolean; sourceId?: string }) => api<{ id: string }>('/coach/forms', { body }),
@@ -37,6 +37,17 @@ export function Forms() {
     },
     onError: (err) => toast(errorMessage(err), 'error'),
   });
+  const remove = async (f: FormTemplateDto) => {
+    const ok = await confirm({ title: `Supprimer « ${f.name} » ?`, body: 'Les formulaires déjà envoyés à tes clients, et leurs réponses, sont conservés.', confirmLabel: 'Supprimer', danger: true });
+    if (!ok) return;
+    try {
+      await api(`/coach/forms/${f.id}`, { method: 'DELETE' });
+      await qc.invalidateQueries({ queryKey: formsQuery.queryKey });
+      toast('Formulaire supprimé.');
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    }
+  };
 
   return (
     <>
@@ -86,6 +97,9 @@ export function Forms() {
                   <Button size="sm" onClick={() => create.mutate({ sourceId: f.id })} className="shrink-0">
                     <Copy className="size-4" aria-hidden="true" />
                     <span className="max-sm:sr-only">Dupliquer</span>
+                  </Button>
+                  <Button size="sm" onClick={() => void remove(f)} className="shrink-0 hover:text-danger" aria-label={`Supprimer ${f.name}`} title="Supprimer">
+                    <Trash2 className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
               );
@@ -396,8 +410,7 @@ function SendTab({ form, draft, onPatch, beforeSend }: { form: FormTemplateDto; 
 export function FormEditor() {
   const { formId = '' } = useParams();
   const qc = useQueryClient();
-  const navigate = useNavigate();
-  const { toast, confirm } = useFeedback();
+  const { confirm } = useFeedback();
   const key = ['coach', 'forms', formId];
   const query = useQuery({ queryKey: key, queryFn: () => api<FormTemplateDto>(`/coach/forms/${formId}`), staleTime: Infinity });
 
@@ -499,20 +512,6 @@ export function FormEditor() {
       for (const sec of s.sections) for (const q of sec.questions) if (q.showIf && ids.has(q.showIf.questionId)) q.showIf = null;
     });
   };
-  const removeForm = async () => {
-    const ok = await confirm({ title: `Supprimer « ${draft.name} » ?`, body: 'Les formulaires déjà envoyés à tes clients, et leurs réponses, sont conservés.', confirmLabel: 'Supprimer', danger: true });
-    if (!ok) return;
-    try {
-      await api(`/coach/forms/${formId}`, { method: 'DELETE' });
-      clearTimeout(timer.current);
-      saved.current = version.current; // plus rien à enregistrer en quittant la page
-      await qc.invalidateQueries({ queryKey: formsQuery.queryKey, exact: true });
-      toast('Formulaire supprimé.');
-      navigate('/coach/formulaires', { replace: true });
-    } catch (err) {
-      toast(errorMessage(err), 'error');
-    }
-  };
   const moveSection = (si: number, delta: number) => setSchema((s) => void s.sections.splice(si + delta, 0, ...s.sections.splice(si, 1)));
 
   const answers = (query.data.pending ?? 0) + (query.data.submitted ?? 0);
@@ -546,9 +545,6 @@ export function FormEditor() {
           <Button onClick={() => setPreview(true)}>
             <Eye className="size-4" aria-hidden="true" />
             Aperçu
-          </Button>
-          <Button onClick={() => void removeForm()} aria-label="Supprimer ce formulaire" title="Supprimer ce formulaire" className="w-11 shrink-0 px-0 hover:text-danger">
-            <Trash2 className="size-4" aria-hidden="true" />
           </Button>
         </div>
       </header>
