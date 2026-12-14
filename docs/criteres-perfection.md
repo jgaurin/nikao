@@ -89,6 +89,9 @@ Une nouveauté n'entre que si les cinq réponses sont oui. Sinon elle saute, mê
 13. Nouveau client avec un programme déjà prêt (modèle ou programme d'un autre client) : une seule fenêtre.
 14. Copier une séance vers d'autres semaines : 3 clics. Copier une semaine : 3 clics.
 15. Dupliquer un exercice, un bloc, une leçon, un défi, un formulaire : 1 clic.
+    Copier une semaine jusqu'à la fin du programme en augmentant les charges : 4 clics.
+    Voir l'évolution d'un chiffre de bilan : 0 clic de plus (à côté de la réponse).
+    Côté client, remplacer un exercice en séance (machine prise) : 2 touches.
 16. Une copie est indépendante : modifier l'une ne change jamais l'autre.
 
 ## D. La marque du coach

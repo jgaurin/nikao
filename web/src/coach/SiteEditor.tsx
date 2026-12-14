@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Globe, Palette, RefreshCw } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Globe, Palette, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Brand } from '../../../shared/brand.ts';
@@ -160,10 +160,10 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
   const withdraw = async () => {
     if (await confirm({ title: 'Retirer ta page ?', body: 'Le lien ne marchera plus. Tu pourras la remettre quand tu veux.', confirmLabel: 'Retirer', danger: true })) save.mutate(false);
   };
-  const move = (i: number, by: number) => {
+  const moveUp = (i: number) => {
     const sections = [...content.sections];
     const [s] = sections.splice(i, 1);
-    sections.splice(i + by, 0, s);
+    sections.splice(i - 1, 0, s);
     set({ sections });
   };
   const copy = async () => {
@@ -299,11 +299,8 @@ function Editor({ saved, first, brand }: { saved: CoachSite; first: SiteContent;
                   empty={s.on && !isFilled(s)}
                   tools={
                     <>
-                      <IconButton label={`Monter : ${label}`} disabled={i === 0} onClick={() => move(i, -1)}>
+                      <IconButton label={`Remonter : ${label}`} disabled={i === 0} onClick={() => moveUp(i)}>
                         <ArrowUp className="size-4" aria-hidden="true" />
-                      </IconButton>
-                      <IconButton label={`Descendre : ${label}`} disabled={i === content.sections.length - 1} onClick={() => move(i, 1)}>
-                        <ArrowDown className="size-4" aria-hidden="true" />
                       </IconButton>
                       <IconButton label={`${s.on ? 'Cacher' : 'Montrer'} : ${label}`} onClick={() => setSection({ ...s, on: !s.on })}>
                         {s.on ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4 text-mute" aria-hidden="true" />}

@@ -185,11 +185,18 @@ export async function buildApp(): Promise<FastifyInstance> {
   const COACH_PARTS = ahead('coach', 'Site');
   // La page de présentation (« / » sans être connecté) montre d'abord cette image : le navigateur la demande sans attendre l'app.
   const HERO = '<link rel="preload" as="image" href="/landing/coach-dashboard.webp" imagesrcset="/landing/coach-dashboard-petit.webp 800w, /landing/coach-dashboard.webp 1920w" imagesizes="(min-width: 1024px) 620px, 92vw" fetchpriority="high" />';
+  // Un client connecté : son compte et ses séances sont demandés dès l'arrivée de la page, sans attendre l'app.
+  const MINE = ['/api/auth/state', '/api/me/home'].map((u) => `<link rel="preload" as="fetch" crossorigin href="${u}" />`).join('');
+  const extras = (req: FastifyRequest): string => {
+    if (req.url.startsWith('/coach')) return COACH_PARTS;
+    if (/^\/(accueil|programme|seance)\b/.test(req.url) && req.cookies.sid) return MINE;
+    return req.url === '/' && !req.cookies.sid ? HERO + SITE_PARTS : '';
+  };
   const sendIndex = (req: FastifyRequest, reply: FastifyReply) =>
     reply
       .header('Cache-Control', 'no-cache')
       .type('text/html; charset=utf-8')
-      .send((template as string).replaceAll('__APP_URL__', escape(`${req.protocol}://${req.host}`)).replace('</head>', `${req.url.startsWith('/coach') ? COACH_PARTS : req.url === '/' && !req.cookies.sid ? HERO + SITE_PARTS : ''}</head>`));
+      .send((template as string).replaceAll('__APP_URL__', escape(`${req.protocol}://${req.host}`)).replace('</head>', `${extras(req)}</head>`));
 
   /** La page publique d'un coach : à son adresse (prenom-nom.niikao.fr), ou sur celle de l'app (/c/prenom-nom). */
   const sendSite = async (req: FastifyRequest, reply: FastifyReply, slug: string, own: boolean) => {

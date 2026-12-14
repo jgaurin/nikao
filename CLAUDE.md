@@ -163,8 +163,9 @@ Importer : **toute la séance** (remplace) ou **un morceau** (exercices ou blocs
 
 - Lancer : `docker compose up -d --build` → http://localhost:8080 (base sur le port 5439 de ce PC).
 - Repartir de zéro (démo recréée) : `docker compose down -v` puis `up -d --build`.
-- Tests : `npm test` (64 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
-- Audits à l'écran (app lancée) : `scripts/audit/` — `ecrans.mjs`, `parcours.mjs`, `vitrine.mjs`, `premier-jour.mjs`, `hors-ligne.mjs` <dossier>
+- Tests : `npm test` (75 tests, base `coach_test` créée toute seule) ; types : `npm run typecheck`.
+- Audits à l'écran (app lancée) : `scripts/audit/` — `ecrans.mjs`, `parcours.mjs`, `vitrine.mjs`, `premier-jour.mjs`, `hors-ligne.mjs`,
+  `vitesse.mjs`, `clavier.mjs`, `noms-longs.mjs` <dossier>
   (le navigateur intégré de Claude **ne sait pas** enregistrer un service worker : ne pas s'y fier pour ça).
 - Nouvelle migration après modification de `server/src/db/schema.ts` : `npm run db:generate`.
 - Identifiants de démo : dans `.env` (ne pas les écrire dans la conversation).
@@ -314,3 +315,25 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
   En local : `SITE_DOMAIN=localhost` → http://lucas-martins.localhost:8083. **En ligne il manque** le DNS `*`, le
   certificat `*.niikao.fr` et le site Apache (`deploy/apache-niikao-coachs.conf`) : à faire seulement avec son accord.
   Ne jamais inventer d'avis, de prix ou de résultat dans un modèle. Page signalée : `cli.ts retirer-page <prenom-nom>`.
+
+## Branche `ameliorations` (13-14/12/2026, pas encore en ligne)
+
+Sa consigne : « ajoute pas si inutile, améliore selon des critères définis au préalable » et « pas trop le bordel, on doit
+comprendre simplement, bien agencé ». **Avant d'ajouter quoi que ce soit : les 5 questions de `docs/criteres-perfection.md`.**
+- **Clarté** : dans une liste, on touche la ligne pour l'ouvrir ; deux icônes au plus à côté (dupliquer reste à 1 clic) ; les
+  actions rares (archiver, supprimer, mot de passe) sont dans la fenêtre (`RareActions` dans ui.tsx) ou la page ouverte.
+  Fiche client : Suivi (avec les séances), Progrès, Formulaires. Accueil du client : seulement les records nouveaux.
+  Un onglet vide ne s'affiche pas (Défis). Une seule action principale (bouton plein de la marque) à l'écran.
+- **Remplacer un exercice en séance** (`client/SwapExercise.tsx`) : `LineLog.swaps` (`shared/log.ts`), suggestions par muscle
+  (`shared/substitutes.ts`) ; les séries déjà faites gardent l'ancien exercice, les records vont au bon. Le coach voit « Prévu : X ».
+- **Écrire avec la dernière performance** : sous chaque exercice du coach, ce que le client a fait la dernière fois ; ±2,5 kg
+  sur toutes les charges ; copier une semaine ou une séance en progressant (`shared/progress.ts`).
+- **Bilans** : à côté de chaque réponse chiffrée, son évolution (`answerHistory`, `Sparkline`).
+- **Textes** : dix tailles (`text-xs` à `text-6xl`, `web/src/styles.css`), jamais `text-[13px]` ni de couleur à la main dans un
+  écran : `shared/style.test.ts` le refuse.
+- **Trois morceaux** (`web/src/lib/parts.ts`) : client (toujours là, hors réseau), coach, site public. `scripts/build-sw.ts`
+  compresse les fichiers et **refuse le build** si un client doit télécharger plus de 160 Ko de JavaScript. Ne jamais importer
+  un fichier de `coach/` ou `public/` depuis `client/`, `shared/` ou `lib/`.
+- **Réseau** : `query.isLoadingError` (première ouverture ratée) et non `isError` (un simple rafraîchissement raté effacerait
+  l'écran), toujours avec « Réessayer ». Une erreur d'écran tombe dans `lib/ErrorBoundary.tsx`.
+- `noUnusedLocals` est actif. Les captures du site (`scripts/captures-site.mjs`) sont à refaire quand ces écrans changent.
