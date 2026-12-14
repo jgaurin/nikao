@@ -4,7 +4,7 @@ import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import type { ApiError } from '../../shared/api.ts';
@@ -178,11 +178,18 @@ export async function buildApp(): Promise<FastifyInstance> {
   const indexFile = path.join(WEB_DIST, 'index.html');
   const escape = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const template = existsSync(indexFile) ? readFileSync(indexFile, 'utf8').replaceAll('__APP_NAME__', escape(config.APP_NAME)) : null;
+  // Le morceau de l'app dont la page aura besoin (web/src/lib/parts.ts) : annoncé dans la page, il arrive en même temps que le reste.
+  const assets = template ? readdirSync(path.join(WEB_DIST, 'assets')).filter((f) => f.endsWith('.js')) : [];
+  const ahead = (...names: string[]) => assets.filter((f) => names.some((n) => f.startsWith(`${n}-`))).map((f) => `<link rel="modulepreload" crossorigin href="/assets/${f}" />`).join('');
+  const SITE_PARTS = ahead('public', 'Site');
+  const COACH_PARTS = ahead('coach', 'Site');
+  // La page de présentation (« / » sans être connecté) montre d'abord cette image : le navigateur la demande sans attendre l'app.
+  const HERO = '<link rel="preload" as="image" href="/landing/coach-dashboard.webp" imagesrcset="/landing/coach-dashboard-petit.webp 800w, /landing/coach-dashboard.webp 1920w" imagesizes="(min-width: 1024px) 620px, 92vw" fetchpriority="high" />';
   const sendIndex = (req: FastifyRequest, reply: FastifyReply) =>
     reply
       .header('Cache-Control', 'no-cache')
       .type('text/html; charset=utf-8')
-      .send((template as string).replaceAll('__APP_URL__', escape(`${req.protocol}://${req.host}`)));
+      .send((template as string).replaceAll('__APP_URL__', escape(`${req.protocol}://${req.host}`)).replace('</head>', `${req.url.startsWith('/coach') ? COACH_PARTS : req.url === '/' && !req.cookies.sid ? HERO + SITE_PARTS : ''}</head>`));
 
   /** La page publique d'un coach : à son adresse (prenom-nom.niikao.fr), ou sur celle de l'app (/c/prenom-nom). */
   const sendSite = async (req: FastifyRequest, reply: FastifyReply, slug: string, own: boolean) => {

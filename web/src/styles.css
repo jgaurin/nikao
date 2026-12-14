@@ -119,6 +119,8 @@
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.45;
+    /* Pas de mot (ni de « ? ») seul sur la dernière ligne. */
+    text-wrap: pretty;
     overscroll-behavior-y: none;
   }
   button,
@@ -185,9 +187,9 @@
     transform: none;
   }
 }
+/* Elle glisse sans partir d'un blanc : l'image est visible dès qu'elle est là. */
 @keyframes hero-visual {
   from {
-    opacity: 0;
     transform: translateY(28px) scale(0.97);
   }
   to {
@@ -213,7 +215,7 @@
   animation: hero-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .hero-visual {
-  animation: hero-visual 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: hero-visual 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 .float {
   animation: float 5s ease-in-out 1.2s infinite;

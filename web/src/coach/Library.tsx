@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Copy, Layers, LogOut, Pencil, Play, Plus, Search, Trash2, Undo2, UserPlus } from 'lucide-react';
+import { Archive, ChevronRight, Copy, Layers, LogOut, Play, Plus, Search, Undo2, UserPlus } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import type { ExerciseDto, ProgramSummary } from '../../../shared/api.ts';
@@ -7,7 +7,7 @@ import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
 import { formatInstant } from '../lib/format.ts';
 import { ExerciseThumb, PhotoPicker, savePhoto, type PhotoChoice } from '../shared/Media.tsx';
-import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
+import { Button, buttonClass, Card, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, RareActions, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
 import { GiveModal } from './GiveModal.tsx';
 import { NewProgramModal, templatesQuery } from './ProgramDialogs.tsx';
@@ -16,7 +16,7 @@ import { NewProgramModal, templatesQuery } from './ProgramDialogs.tsx';
 
 export function Templates() {
   const qc = useQueryClient();
-  const { toast, confirm } = useFeedback();
+  const { toast } = useFeedback();
   const templates = useQuery(templatesQuery);
   const [creating, setCreating] = useState(false);
   const [giving, setGiving] = useState<ProgramSummary | null>(null);
@@ -29,10 +29,6 @@ export function Templates() {
     onError: (err) => toast(errorMessage(err), 'error'),
   });
   const duplicate = (t: ProgramSummary) => run.mutate(async () => (await api(`/coach/programs/${t.id}/template`, { body: { title: `${t.title} (copie)` } }), `« ${t.title} (copie) » créé.`));
-  const remove = async (t: ProgramSummary) => {
-    const ok = await confirm({ title: `Supprimer « ${t.title} » ?`, body: 'Les programmes déjà créés à partir de ce modèle ne changent pas.', confirmLabel: 'Supprimer', danger: true });
-    if (ok) run.mutate(async () => (await api(`/coach/programs/${t.id}`, { method: 'DELETE' }), 'Modèle supprimé.'));
-  };
   return (
     <>
       <PageTitle
@@ -71,9 +67,6 @@ export function Templates() {
               <Button onClick={() => duplicate(t)} busy={run.isPending} aria-label={`Dupliquer ${t.title}`} title="Dupliquer" className="w-11 shrink-0 px-0">
                 <Copy className="size-4" aria-hidden="true" />
               </Button>
-              <Button onClick={() => void remove(t)} className="w-11 shrink-0 px-0 hover:text-danger" aria-label={`Supprimer ${t.title}`} title="Supprimer">
-                <Trash2 className="size-4" aria-hidden="true" />
-              </Button>
             </div>
           ))}
         </Card>
@@ -88,7 +81,7 @@ export function Templates() {
 
 const CATEGORIES = ['Pectoraux', 'Dos', 'Épaules', 'Biceps', 'Triceps', 'Jambes', 'Fessiers', 'Abdos', 'Cardio', 'Mobilité', 'Autre'];
 
-function ExerciseModal({ exercise, open, onClose }: { exercise: ExerciseDto | null; open: boolean; onClose: () => void }) {
+function ExerciseModal({ exercise, open, onClose, onArchive }: { exercise: ExerciseDto | null; open: boolean; onClose: () => void; onArchive: (e: ExerciseDto) => void }) {
   const qc = useQueryClient();
   const { toast } = useFeedback();
   const blank = { name: '', category: '', videoUrl: '', cues: '' };
@@ -135,7 +128,7 @@ function ExerciseModal({ exercise, open, onClose }: { exercise: ExerciseDto | nu
     >
       <form onSubmit={submit} className="flex flex-col gap-4">
         <Field label="Nom" hint={exercise ? 'Le nouveau nom remplace l’ancien partout : séances déjà écrites et statistiques.' : undefined}>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={120} autoFocus />
+          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={120} />
         </Field>
         <Field label="Groupe">
           <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
@@ -153,6 +146,25 @@ function ExerciseModal({ exercise, open, onClose }: { exercise: ExerciseDto | nu
           <Textarea rows={3} value={form.cues} onChange={(e) => setForm({ ...form, cues: e.target.value })} maxLength={600} />
         </Field>
         {save.isError && <ErrorNote error={save.error} />}
+        {exercise && (
+          <RareActions>
+            {exercise.videoUrl && (
+              <a href={exercise.videoUrl} target="_blank" rel="noreferrer" className={buttonClass()}>
+                <Play className="size-4" aria-hidden="true" />
+                Voir la vidéo
+              </a>
+            )}
+            <Button
+              onClick={() => {
+                onArchive(exercise);
+                onClose();
+              }}
+            >
+              {exercise.archived ? <Undo2 className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
+              {exercise.archived ? 'Remettre dans la bibliothèque' : 'Archiver'}
+            </Button>
+          </RareActions>
+        )}
       </form>
     </Modal>
   );
@@ -169,7 +181,10 @@ export function Exercises() {
 
   const archive = useMutation({
     mutationFn: (e: ExerciseDto) => api(`/coach/exercises/${e.id}`, { method: 'PATCH', body: { archived: !e.archived } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: exercisesQuery.queryKey }),
+    onSuccess: (_r, e) => {
+      void qc.invalidateQueries({ queryKey: exercisesQuery.queryKey });
+      toast(e.archived ? 'Exercice remis dans la bibliothèque.' : 'Exercice archivé : il ne sera plus proposé.', 'ok', { label: 'Annuler', onClick: () => archive.mutate({ ...e, archived: !e.archived }) });
+    },
     onError: (err) => toast(errorMessage(err), 'error'),
   });
 
@@ -232,27 +247,15 @@ export function Exercises() {
           </div>
           <Card className="divide-y divide-line overflow-hidden">
             {rows.map((e) => (
-              <div key={e.id} className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-                <ExerciseThumb exercise={e} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words font-semibold leading-tight">{e.name}</span>
-                  {(e.cues || e.category) && <span className="truncate text-sm text-mute">{e.cues || <span className="sm:hidden">{e.category}</span>}</span>}
-                </span>
-                <span className="max-sm:hidden">
-                  <Badge>{e.category || 'Non classé'}</Badge>
-                </span>
-                {e.videoUrl ? (
-                  <a href={e.videoUrl} target="_blank" rel="noreferrer" aria-label={`Voir la vidéo : ${e.name}`} title="Voir la vidéo" className="flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft max-sm:hidden">
-                    <Play className="size-4" aria-hidden="true" />
-                  </a>
-                ) : (
-                  <span className="size-9 shrink-0 max-sm:hidden" />
-                )}
-                <button type="button" onClick={() => openModal(e)} aria-label={`Modifier ${e.name}`} title="Modifier" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft lg:size-9">
-                  <Pencil className="size-4" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => archive.mutate(e)} aria-label={e.archived ? `Remettre ${e.name} dans la bibliothèque` : `Archiver ${e.name}`} title={e.archived ? 'Remettre dans la bibliothèque' : 'Archiver (ne sera plus proposé)'} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 hover:bg-soft lg:size-9">
-                  {e.archived ? <Undo2 className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
+              <div key={e.id} className="flex items-center gap-2 pr-3 transition hover:bg-soft sm:pr-4">
+                <ExerciseThumb exercise={e} className="ml-4 sm:ml-5" />
+                <button type="button" onClick={() => openModal(e)} aria-label={`Modifier ${e.name}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2.5 pl-1 text-left">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="break-words font-semibold leading-tight">{e.name}</span>
+                    {(e.cues || e.category) && <span data-extrait className="truncate text-sm text-mute">{e.cues || <span className="sm:hidden">{e.category}</span>}</span>}
+                  </span>
+                  <span className="text-sm text-mute max-sm:hidden">{e.category || 'Non classé'}</span>
+                  <ChevronRight className="size-4 shrink-0 text-mute" aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -260,7 +263,7 @@ export function Exercises() {
           </Card>
         </>
       )}
-      <ExerciseModal exercise={editing} open={open} onClose={() => setOpen(false)} />
+      <ExerciseModal exercise={editing} open={open} onClose={() => setOpen(false)} onArchive={(e) => archive.mutate(e)} />
     </>
   );
 }

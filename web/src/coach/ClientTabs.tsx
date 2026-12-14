@@ -15,7 +15,7 @@ import { clientLogsQuery, LogRow, OneRmCard, useClient, worthShowing } from './C
 export const formsQuery = { queryKey: ['coach', 'forms'], queryFn: () => api<FormTemplateDto[]>('/coach/forms') } as const;
 
 const BackLink = ({ to, children }: { to: string; children: string }) => (
-  <Link to={to} relative="path" className="inline-flex items-center gap-1 self-start text-sm font-semibold text-brand-dark hover:underline">
+  <Link to={to} relative="path" className="-my-2 inline-flex min-h-11 items-center gap-1 self-start pr-2 text-sm font-semibold text-brand-dark hover:underline">
     <ChevronLeft className="size-4" aria-hidden="true" />
     {children}
   </Link>

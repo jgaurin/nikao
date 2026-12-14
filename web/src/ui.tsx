@@ -90,6 +90,11 @@ export function Badge({ tone = 'neutral', className, children }: { tone?: Tone; 
   return <span className={cx('inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-semibold', TONES[tone], className)}>{children}</span>;
 }
 
+/** Les actions rares d'une fiche (dupliquer, archiver, supprimer), au bas de sa fenêtre : jamais dans les listes. */
+export function RareActions({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap gap-2 border-t border-line pt-4">{children}</div>;
+}
+
 export function Spinner({ label = 'Chargement…' }: { label?: string }) {
   return (
     <div role="status" className="flex items-center justify-center gap-2 py-10 text-mute">
@@ -191,18 +196,24 @@ export function Pills<T extends string>({ label, options, value, onChange, class
 
 export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) {
+      opener.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
-      // Le curseur va directement dans le premier champ à remplir (sinon sur le bouton Fermer).
-      dialog.querySelector<HTMLElement>('[data-modal-body] input:not([type=checkbox]):not([type=radio]):not([readonly]), [data-modal-body] textarea, [data-modal-body] select')?.focus();
+      // Le curseur va directement dans le premier champ à remplir. Sur téléphone, seulement s'il est vide et à remplir :
+      // sinon le clavier couvrirait ce que la fenêtre montre.
+      const first = dialog.querySelector<HTMLInputElement>('[data-modal-body] input:not([type=checkbox]):not([type=radio]):not([readonly]), [data-modal-body] textarea, [data-modal-body] select');
+      if (first && (matchMedia('(pointer: fine)').matches || (!first.value && first.type !== 'search'))) first.focus();
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+  // Une fenêtre retirée de la page d'un coup ne rend pas le focus toute seule.
+  useEffect(() => () => void requestAnimationFrame(() => document.activeElement === document.body && opener.current?.isConnected && opener.current.focus()), []);
 
   return (
     <dialog

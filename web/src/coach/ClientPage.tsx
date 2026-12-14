@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ChevronRight, KeyRound, Pencil, Plus, Trash2, Undo2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
 import type { AccessLink, ClientDetail, ExerciseDto, LogListItem, OneRmDto } from '../../../shared/api.ts';
 import { addDays, dateOfInstant, formatDayMonth, formatRelativeDay, todayIso, weekPositionAt } from '../../../shared/dates.ts';
 import { GOALS } from '../../../shared/forms.ts';
@@ -9,7 +9,7 @@ import { RPE_VERDICT_LABELS, rpeVerdict } from '../../../shared/log.ts';
 import { estimate1Rm, formatKg } from '../../../shared/parse.ts';
 import { api } from '../lib/api.ts';
 import { cx, formatDate, formatInstant, fullName, initials, plural } from '../lib/format.ts';
-import { Avatar, Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Label, LinkButton, Modal, Progress, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
+import { Avatar, Badge, Button, Card, EmptyState, ErrorNote, Field, Input, Label, LinkButton, Modal, Progress, RareActions, SectionTitle, Select, Spinner, Textarea, useFeedback } from '../ui.tsx';
 import { AccessLinkPanel } from './Dashboard.tsx';
 import { NewProgramModal } from './ProgramDialogs.tsx';
 
@@ -24,7 +24,7 @@ export const useClient = () => useOutletContext<ClientDetail>();
 
 const STATUS = { invited: ['Invitation en attente', 'neutral'], active: ['Client actif', 'ok'], archived: ['Archivé', 'warn'] } as const;
 
-function EditClientModal({ client, open, onClose }: { client: ClientDetail; open: boolean; onClose: () => void }) {
+function EditClientModal({ client, open, onClose, children }: { client: ClientDetail; open: boolean; onClose: () => void; children: ReactNode }) {
   const qc = useQueryClient();
   const [form, setForm] = useState({ firstName: client.firstName, lastName: client.lastName, email: client.email ?? '', goal: client.goal });
   useEffect(() => {
@@ -72,6 +72,7 @@ function EditClientModal({ client, open, onClose }: { client: ClientDetail; open
         </Select>
       </Field>
       {save.isError && <ErrorNote error={save.error} />}
+      <RareActions>{children}</RareActions>
     </Modal>
   );
 }
@@ -80,6 +81,7 @@ export function ClientPage() {
   const { clientId = '' } = useParams();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { toast, confirm } = useFeedback();
   const query = useQuery(clientQuery(clientId));
   const [editing, setEditing] = useState(false);
@@ -114,18 +116,21 @@ export function ClientPage() {
   const [statusLabel, statusTone] = STATUS[client.status];
   const base = `/coach/clients/${client.id}`;
   const tabs = [
-    { to: base, end: true, label: 'Suivi' },
-    { to: `${base}/seances`, label: 'Séances' },
+    // Les séances font partie du suivi : la liste entière et chaque séance s'ouvrent depuis là.
+    { to: base, label: 'Suivi', active: pathname === base || pathname.startsWith(`${base}/seances`) },
     { to: `${base}/progres`, label: 'Progrès' },
     { to: `${base}/formulaires`, label: 'Formulaires' },
   ];
 
+  // La fiche se ferme d'abord : la question posée ensuite est seule à l'écran.
   const onArchive = async () => {
+    setEditing(false);
     if (client.status === 'archived') return archive.mutate(false);
     const ok = await confirm({ title: `Archiver ${client.firstName} ?`, body: 'Il ne pourra plus se connecter et disparaîtra de ta liste. Toutes ses données sont conservées, et tu peux le réactiver à tout moment.', confirmLabel: 'Archiver' });
     if (ok) archive.mutate(true);
   };
   const onDelete = async () => {
+    setEditing(false);
     const ok = await confirm({
       title: `Supprimer ${fullName(client)} ?`,
       body: 'Son compte, ses programmes, ses séances, ses messages et ses formulaires seront effacés définitivement. Cette action est irréversible. Pour simplement mettre un client de côté, préfère « Archiver ».',
@@ -157,30 +162,28 @@ export function ClientPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {/* Sur téléphone, des boutons à icône (le nom reste lu par les lecteurs d'écran et en infobulle). */}
-          <Button onClick={() => setEditing(true)} title="Modifier">
-            <Pencil className="size-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">Modifier</span>
-          </Button>
-          {client.status !== 'archived' && (
-            <Button busy={accessLink.isPending} onClick={() => accessLink.mutate()} title={client.status === 'invited' ? "Lien d'invitation" : 'Mot de passe oublié'}>
+          {client.status === 'invited' && (
+            <Button busy={accessLink.isPending} onClick={() => accessLink.mutate()}>
               <KeyRound className="size-4" aria-hidden="true" />
-              <span className="max-sm:sr-only">{client.status === 'invited' ? "Lien d'invitation" : 'Mot de passe oublié'}</span>
+              Lien d'invitation
             </Button>
           )}
-          <Button onClick={onArchive} busy={archive.isPending} title={client.status === 'archived' ? 'Réactiver' : 'Archiver'}>
-            {client.status === 'archived' ? <Undo2 className="size-4" aria-hidden="true" /> : <Archive className="size-4" aria-hidden="true" />}
-            <span className="max-sm:sr-only">{client.status === 'archived' ? 'Réactiver' : 'Archiver'}</span>
-          </Button>
-          <Button onClick={onDelete} busy={remove.isPending} className="hover:text-danger" aria-label={`Supprimer ${fullName(client)}`}>
-            <Trash2 className="size-4" aria-hidden="true" />
+          {client.status === 'archived' && (
+            <Button busy={archive.isPending} onClick={() => void onArchive()}>
+              <Undo2 className="size-4" aria-hidden="true" />
+              Réactiver
+            </Button>
+          )}
+          <Button onClick={() => setEditing(true)}>
+            <Pencil className="size-4" aria-hidden="true" />
+            Modifier
           </Button>
         </div>
       </header>
 
       <nav aria-label="Rubriques du client" className="flex gap-1 overflow-x-auto border-b border-line-2 [scrollbar-width:none]">
         {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => cx('min-h-11 shrink-0 border-b-[3px] px-3 pt-3 text-base font-bold transition sm:px-4', isActive ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink')}>
+          <NavLink key={t.to} to={t.to} end={'active' in t} className={({ isActive }) => cx('min-h-11 shrink-0 border-b-[3px] px-3 pt-3 text-base font-bold transition sm:px-4', (t.active ?? isActive) ? 'border-brand text-ink' : 'border-transparent text-mute hover:text-ink')}>
             {t.label}
           </NavLink>
         ))}
@@ -188,7 +191,30 @@ export function ClientPage() {
 
       <Outlet context={client} />
 
-      <EditClientModal client={client} open={editing} onClose={() => setEditing(false)} />
+      <EditClientModal client={client} open={editing} onClose={() => setEditing(false)}>
+        {client.status === 'active' && (
+          <Button
+            busy={accessLink.isPending}
+            onClick={() => {
+              setEditing(false);
+              accessLink.mutate();
+            }}
+          >
+            <KeyRound className="size-4" aria-hidden="true" />
+            Mot de passe oublié
+          </Button>
+        )}
+        {client.status !== 'archived' && (
+          <Button onClick={() => void onArchive()}>
+            <Archive className="size-4" aria-hidden="true" />
+            Archiver
+          </Button>
+        )}
+        <Button onClick={() => void onDelete()} className="hover:text-danger">
+          <Trash2 className="size-4" aria-hidden="true" />
+          Supprimer
+        </Button>
+      </EditClientModal>
       <Modal open={link !== null} onClose={() => setLink(null)} title={link?.kind === 'invite' ? "Lien d'invitation" : 'Nouveau mot de passe'} footer={<Button onClick={() => setLink(null)}>Fermer</Button>}>
         {link && <AccessLinkPanel link={link} name={client.firstName} />}
         <p className="text-sm text-mute">Un nouveau lien annule le précédent.</p>

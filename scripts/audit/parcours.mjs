@@ -428,9 +428,10 @@ try {
     await c.go(`/seance/${mine.id}/go`, 2500);
     await c.ev(() => document.querySelectorAll('nav[aria-label="Blocs de la séance"] button')[0]?.click());
     let run = false;
-    for (let i = 0; i < 20 && !run; i++) {
+    for (let i = 0; i < 60 && !run; i++) {
       run = await c.ev((v) => !!document.querySelector(`[aria-label="Tempo ${v}"]`), tempo);
-      if (!run && !(await c.click('suivant', 'footer button'))) break;
+      // Un tempo peut n'être écrit que pour la série la plus lourde : on valide les séries jusqu'à elle.
+      if (!run && !(await c.click('Valider la série', 'main button')) && !(await c.click('suivant', 'footer button'))) break;
     }
     check('Le tempo ne manque jamais', seen && run, `programme ${seen}, séance ${run}`);
   });

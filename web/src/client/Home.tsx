@@ -1,22 +1,22 @@
-import { CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, ClipboardList, CloudOff, Dumbbell, Flame, GraduationCap, House, MessageCircle, Play, RefreshCw, Sparkles, Timer, TrendingUp, Trophy, X } from 'lucide-react';
+import { CalendarClock, CalendarDays, Check, ChevronLeft, ClipboardList, CloudOff, Dumbbell, Flame, GraduationCap, House, MessageCircle, Play, RefreshCw, Timer, TrendingUp, Trophy, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { keepPhotos } from '../shared/Media.tsx';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
-import type { MyHome, MyWorkout, RecordDto } from '../../../shared/api.ts';
-import { addDays, dateOfInstant, daysBetween, formatDayMonth, formatLongDate, mondayOf, weekdayName, type IsoDate } from '../../../shared/dates.ts';
+import type { MyHome, RecordDto } from '../../../shared/api.ts';
+import { addDays, daysBetween, formatDayMonth, mondayOf, weekdayName, type IsoDate } from '../../../shared/dates.ts';
 import { formatLoad, formatMinutes, formatNumber, toUnit } from '../../../shared/parse.ts';
 import { estimateSeconds } from '../../../shared/schedule.ts';
-import { blockTitle, contentSummary, filledBlocks, isCircuit, isFilledItem, namedLines, setPlanText, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { blockTitle, filledBlocks, isCircuit, isFilledItem, namedLines, setPlanText, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { useUser } from '../lib/auth.tsx';
 import { cx, initials } from '../lib/format.ts';
-import { mergeServer, readLocal, setStoreUser, syncNow, syncTrouble, useLocalLog, usePendingCount, useStoreVersion } from '../lib/logStore.ts';
+import { mergeServer, setStoreUser, syncNow, syncTrouble, usePendingCount, useStoreVersion } from '../lib/logStore.ts';
 import { api, errorMessage } from '../lib/api.ts';
-import { Avatar, Button, Card, Checkbox, EmptyState, ErrorNote, Modal, Spinner, useFeedback } from '../ui.tsx';
+import { Avatar, Button, Checkbox, EmptyState, ErrorNote, Modal, Spinner, useFeedback } from '../ui.tsx';
 import { CoachMark, useBrand } from '../shared/Brand.tsx';
 import { ExerciseThumbButton } from './ExerciseSheet.tsx';
 import { InstallBanner } from './Pages.tsx';
-import { homeQuery, nextSession, planOf, sessionName, sessionState, useHome, type PlannedSession } from './data.ts';
+import { homeQuery, nextSession, planOf, sessionName, useHome, type PlannedSession } from './data.ts';
 
 const NAV = [
   { to: '/accueil', end: true, label: 'Accueil', icon: House },
@@ -375,13 +375,12 @@ function WeekStats({ home, plan }: { home: MyHome; plan: PlannedSession[] }) {
   );
 }
 
-export function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['unit'] }) {
+function RecordCard({ record, unit }: { record: RecordDto; unit: MyHome['unit'] }) {
   return (
     <div className="flex flex-col gap-1 rounded-[18px] bg-ink p-3.5 text-white">
       <span className="flex items-center gap-1.5 text-xs font-bold text-white/80">
-        {record.isNew ? <Sparkles className="size-4 shrink-0 text-brand-light" aria-hidden="true" /> : <Trophy className="size-4 shrink-0 text-brand-light" aria-hidden="true" />}
+        <Trophy className="size-4 shrink-0 text-brand-light" aria-hidden="true" />
         <span className="break-words">{record.name}</span>
-        {record.isNew && <span className="ml-auto shrink-0 rounded bg-brand px-1.5 py-0.5 text-xs font-extrabold text-on-brand">Nouveau</span>}
       </span>
       <span className="display text-3xl">
         {record.kind === 'estimated' ? '≈ ' : ''}
@@ -493,6 +492,7 @@ export function Home() {
   const user = useUser();
   const home = useHome();
   const brand = useBrand();
+  const fresh = home.data?.insights.records.filter((r) => r.isNew) ?? [];
 
   return (
     <>
@@ -515,11 +515,12 @@ export function Home() {
           <>
             <ProgramHome home={home.data} />
 
-            {home.data.insights.records.length > 0 && (
-              <section aria-label="Tes records" className="flex flex-col gap-2">
-                <SectionHead title="Tes records" to="/progres" link="Tous" />
+            {/* Seulement les nouveaux : tous les autres sont dans Progrès. */}
+            {fresh.length > 0 && (
+              <section aria-label="Nouveaux records" className="flex flex-col gap-2">
+                <SectionHead title={fresh.length > 1 ? 'Nouveaux records' : 'Nouveau record'} to="/progres" link="Tous" />
                 <div className="grid grid-cols-2 gap-2">
-                  {home.data.insights.records.map((r) => (
+                  {fresh.map((r) => (
                     <RecordCard key={r.key} record={r} unit={home.data.unit} />
                   ))}
                 </div>

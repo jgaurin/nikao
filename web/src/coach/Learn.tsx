@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, CircleHelp, Copy, Plus, Trash2, Users, X } from 'lucide-react';
+import { ArrowUp, CircleHelp, Copy, Plus, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ChallengeDto, LessonDto, LessonQuiz } from '../../../shared/api.ts';
 import { addDays, daysBetween, formatDayMonth, todayIso } from '../../../shared/dates.ts';
@@ -7,7 +7,10 @@ import { LESSON_ICONS } from '../../../shared/lessons.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
 import { canonColor, COLOR_CHOICES, COLORS, ICONS, LessonIcon } from '../shared/LessonIcon.tsx';
-import { Button, Card, Checkbox, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, Spinner, Textarea, useFeedback } from '../ui.tsx';
+import { Button, Card, Checkbox, EmptyState, ErrorNote, Field, Input, Modal, PageTitle, Pills, RareActions, Spinner, Textarea, useFeedback } from '../ui.tsx';
+
+/** Le bouton « Nouveau » est en haut à droite, comme partout ; la liste ouvre la fenêtre. */
+type Adding = { adding: boolean; onAdded: () => void };
 
 /**
  * L'espace « Apprendre » du coach : les mini-leçons que ses clients lisent dans l'app (il part de leçons toutes
@@ -15,9 +18,18 @@ import { Button, Card, Checkbox, EmptyState, ErrorNote, Field, Input, Modal, Pag
  */
 export function CoachLearn() {
   const [tab, setTab] = useState<'lessons' | 'challenges'>('lessons');
+  const [adding, setAdding] = useState(false);
   return (
     <>
-      <PageTitle title="Apprendre" />
+      <PageTitle
+        title="Apprendre"
+        actions={
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus className="size-4" aria-hidden="true" />
+            {tab === 'lessons' ? 'Nouvelle leçon' : 'Nouveau défi'}
+          </Button>
+        }
+      />
       <Pills
         label="Rubrique"
         value={tab}
@@ -27,7 +39,7 @@ export function CoachLearn() {
           { value: 'challenges', label: 'Défis' },
         ]}
       />
-      {tab === 'lessons' ? <Lessons /> : <Challenges />}
+      {tab === 'lessons' ? <Lessons adding={adding} onAdded={() => setAdding(false)} /> : <Challenges adding={adding} onAdded={() => setAdding(false)} />}
     </>
   );
 }
@@ -36,11 +48,11 @@ export function CoachLearn() {
 
 const lessonsKey = ['coach', 'lessons'];
 
-function Lessons() {
+function Lessons({ adding, onAdded }: Adding) {
   const qc = useQueryClient();
   const { toast, confirm } = useFeedback();
   const list = useQuery({ queryKey: lessonsKey, queryFn: () => api<LessonDto[]>('/coach/lessons') });
-  const [editing, setEditing] = useState<LessonDto | 'new' | null>(null);
+  const [editing, setEditing] = useState<LessonDto | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: lessonsKey });
   const order = useMutation({ mutationFn: (ids: string[]) => api('/coach/lessons-order', { method: 'PUT', body: { ids } }), onSuccess: refresh, onError: (e) => toast(errorMessage(e), 'error') });
   const duplicate = useMutation({
@@ -49,30 +61,25 @@ function Lessons() {
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   const remove = async (l: LessonDto) => {
+    setEditing(null);
     if (!(await confirm({ title: `Supprimer « ${l.title} » ?`, body: 'Tes clients ne la verront plus.', confirmLabel: 'Supprimer', danger: true }))) return;
     await api(`/coach/lessons/${l.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
     void refresh();
   };
   if (list.isPending) return <Spinner />;
   if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
-  const move = (i: number, d: number) => {
+  const move = (i: number) => {
     const ids = list.data.map((l) => l.id);
-    [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+    [ids[i], ids[i - 1]] = [ids[i - 1], ids[i]];
     qc.setQueryData<LessonDto[]>(lessonsKey, ids.map((id) => list.data.find((l) => l.id === id)!));
     order.mutate(ids);
   };
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus className="size-4" aria-hidden="true" />
-          Nouvelle leçon
-        </Button>
-      </div>
       {list.data.length === 0 && <EmptyState title="Aucune leçon">Écris ta première leçon : tes clients la verront dans l'onglet Apprendre.</EmptyState>}
       <Card className="divide-y divide-line overflow-hidden">
         {list.data.map((l, i) => (
-          <div key={l.id} className="flex flex-wrap items-center gap-x-3 px-3.5 py-3 max-sm:pb-1">
+          <div key={l.id} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-soft">
             <LessonIcon icon={l.icon} color={l.color} />
             <button type="button" onClick={() => setEditing(l)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
               <strong className="break-words leading-snug">{l.title}</strong>
@@ -80,24 +87,19 @@ function Lessons() {
                 {l.steps.length} étape{l.steps.length > 1 ? 's' : ''} · {l.minutes} min{l.quiz ? ' · une question' : ''}
               </span>
             </button>
-            <div className="flex shrink-0 max-sm:w-full max-sm:justify-end">
-              <IconAction label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>
+            <div className="flex shrink-0">
+              {/* Remonter suffit à tout ranger : une seule flèche. */}
+              <IconAction label={`Remonter ${l.title}`} disabled={i === 0} onClick={() => move(i)}>
                 <ArrowUp className="size-4" aria-hidden="true" />
-              </IconAction>
-              <IconAction label="Descendre" disabled={i === list.data.length - 1} onClick={() => move(i, 1)}>
-                <ArrowDown className="size-4" aria-hidden="true" />
               </IconAction>
               <IconAction label={`Dupliquer ${l.title}`} onClick={() => duplicate.mutate(l)}>
                 <Copy className="size-4" aria-hidden="true" />
-              </IconAction>
-              <IconAction label={`Supprimer ${l.title}`} danger onClick={() => void remove(l)}>
-                <Trash2 className="size-4" aria-hidden="true" />
               </IconAction>
             </div>
           </div>
         ))}
       </Card>
-      <LessonModal lesson={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), void refresh())} />
+      <LessonModal lesson={adding ? 'new' : editing} onDelete={(l) => void remove(l)} onClose={() => (setEditing(null), onAdded())} onSaved={() => (setEditing(null), onAdded(), void refresh())} />
     </div>
   );
 }
@@ -129,7 +131,7 @@ function IconPicker({ value, onChange }: { value: string; onChange: (v: string) 
 
 const emptyQuiz = (): LessonQuiz => ({ question: '', options: ['', ''], answer: 0, explain: '' });
 
-function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' | null; onClose: () => void; onSaved: () => void }) {
+function LessonModal({ lesson, onDelete, onClose, onSaved }: { lesson: LessonDto | 'new' | null; onDelete: (l: LessonDto) => void; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState('');
   const [icon, setIcon] = useState('book');
   const [color, setColor] = useState('brand');
@@ -256,6 +258,14 @@ function LessonModal({ lesson, onClose, onSaved }: { lesson: LessonDto | 'new' |
         </div>
       )}
       {error !== null && <ErrorNote error={error} />}
+      {lesson !== 'new' && (
+        <RareActions>
+          <Button onClick={() => onDelete(lesson)} className="hover:text-danger">
+            <Trash2 className="size-4" aria-hidden="true" />
+            Supprimer
+          </Button>
+        </RareActions>
+      )}
     </Modal>
   );
 }
@@ -270,11 +280,11 @@ function endOfMonth(iso: string): string {
   return addDays(next.toISOString().slice(0, 10), -1);
 }
 
-function Challenges() {
+function Challenges({ adding, onAdded }: Adding) {
   const qc = useQueryClient();
   const { toast, confirm } = useFeedback();
   const list = useQuery({ queryKey: challengesKey, queryFn: () => api<ChallengeDto[]>('/coach/challenges') });
-  const [editing, setEditing] = useState<ChallengeDto | 'new' | null>(null);
+  const [editing, setEditing] = useState<ChallengeDto | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: challengesKey });
   const today = todayIso();
   /** Le même défi, le mois prochain, sur la même durée. */
@@ -287,6 +297,7 @@ function Challenges() {
     onError: (e) => toast(errorMessage(e), 'error'),
   });
   const remove = async (c: ChallengeDto) => {
+    setEditing(null);
     if (!(await confirm({ title: `Supprimer « ${c.title} » ?`, body: 'Les jours cochés par tes clients seront effacés.', confirmLabel: 'Supprimer', danger: true }))) return;
     await api(`/coach/challenges/${c.id}`, { method: 'DELETE' }).catch((e) => toast(errorMessage(e), 'error'));
     void refresh();
@@ -295,16 +306,10 @@ function Challenges() {
   if (list.isError) return <ErrorNote error={list.error} retry={() => list.refetch()} />;
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex justify-end">
-        <Button variant="primary" onClick={() => setEditing('new')}>
-          <Plus className="size-4" aria-hidden="true" />
-          Nouveau défi
-        </Button>
-      </div>
       {list.data.length === 0 && <EmptyState title="Aucun défi">Lance un défi : un mois sans sucre, 10 000 pas par jour, 2 litres d'eau…</EmptyState>}
       <Card className="divide-y divide-line overflow-hidden">
         {[...list.data].reverse().map((c) => (
-          <div key={c.id} className="flex items-center gap-3 px-3.5 py-3">
+          <div key={c.id} className="flex items-center gap-3 px-3.5 py-3 transition hover:bg-soft">
             <LessonIcon icon={c.icon} color={c.endsOn < today ? 'ink' : 'warmup'} />
             <button type="button" onClick={() => setEditing(c)} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left">
               <strong className="break-words leading-snug">{c.title}</strong>
@@ -320,18 +325,15 @@ function Challenges() {
             <IconAction label={`Relancer ${c.title}`} onClick={() => duplicate.mutate(c)}>
               <Copy className="size-4" aria-hidden="true" />
             </IconAction>
-            <IconAction label={`Supprimer ${c.title}`} danger onClick={() => void remove(c)}>
-              <Trash2 className="size-4" aria-hidden="true" />
-            </IconAction>
           </div>
         ))}
       </Card>
-      <ChallengeModal challenge={editing} onClose={() => setEditing(null)} onSaved={() => (setEditing(null), void refresh())} />
+      <ChallengeModal challenge={adding ? 'new' : editing} onDelete={(c) => void remove(c)} onClose={() => (setEditing(null), onAdded())} onSaved={() => (setEditing(null), onAdded(), void refresh())} />
     </div>
   );
 }
 
-function ChallengeModal({ challenge, onClose, onSaved }: { challenge: ChallengeDto | 'new' | null; onClose: () => void; onSaved: () => void }) {
+function ChallengeModal({ challenge, onDelete, onClose, onSaved }: { challenge: ChallengeDto | 'new' | null; onDelete: (c: ChallengeDto) => void; onClose: () => void; onSaved: () => void }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState('target');
@@ -394,6 +396,14 @@ function ChallengeModal({ challenge, onClose, onSaved }: { challenge: ChallengeD
         <Textarea rows={3} value={description} maxLength={400} onChange={(e) => setDescription(e.target.value)} placeholder="Ex. Pas de soda, pas de bonbons, pas de dessert sucré. Les fruits sont permis !" />
       </Field>
       {error !== null && <ErrorNote error={error} />}
+      {challenge !== 'new' && (
+        <RareActions>
+          <Button onClick={() => onDelete(challenge)} className="hover:text-danger">
+            <Trash2 className="size-4" aria-hidden="true" />
+            Supprimer
+          </Button>
+        </RareActions>
+      )}
     </Modal>
   );
 }

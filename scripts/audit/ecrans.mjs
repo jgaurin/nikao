@@ -154,7 +154,7 @@ try {
         ['coach-f-ajouter', prog, async () => c.click('Ajouter un exercice')],
         ['coach-f-lecon', '/coach/apprendre', async () => c.click('Lire un tempo')],
         ['coach-f-defi', '/coach/apprendre', async () => (await c.click('Défis'), await c.click('Nouveau défi'))],
-        ['coach-f-exo', '/coach/exercices', async () => c.click('Modifier')],
+        ['coach-f-exo', '/coach/exercices', async () => c.click('Modifier Bench haltère')],
       ];
       for (const [name, url, act] of states) {
         await c.go(url, 2200);

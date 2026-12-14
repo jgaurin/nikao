@@ -18,6 +18,8 @@ const save = async (name) => {
   await sleep(500);
   await c.shot(name);
   execFileSync('python', ['-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=86,method=6)', path.join(tmp, `${name}.png`), path.join(dest, `${name}.webp`)]);
+  // Le haut de la page d'accueil, en petit pour les téléphones.
+  if (['coach-dashboard', 'client-seance'].includes(name)) execFileSync('python', ['-c', 'import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert("RGB");w=int(sys.argv[3]);i.resize((w,round(i.height*w/i.width)),Image.LANCZOS).save(sys.argv[2],quality=80,method=6)', path.join(tmp, `${name}.png`), path.join(dest, `${name}-petit.webp`), name === 'client-seance' ? '440' : '800']);
   console.log('✓', name);
 };
 

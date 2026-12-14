@@ -3,6 +3,7 @@ import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
+import { homeQuery } from './client/data.ts';
 import { ApiFailure } from './lib/api.ts';
 import { AuthProvider } from './lib/auth.tsx';
 import { onSynced } from './lib/logStore.ts';
@@ -26,6 +27,9 @@ const queryClient = new QueryClient({
 
 // Une séance vient d'être envoyée au serveur : l'accueil, l'historique et les progrès se mettent à jour.
 onSynced(() => void queryClient.invalidateQueries({ queryKey: ['me'] }));
+
+// Un client qui ouvre l'app : ses séances sont demandées en même temps que son compte, pas après.
+if (!ownAddress && /^\/(accueil|programme|seance)/.test(window.location.pathname)) void queryClient.prefetchQuery(homeQuery);
 
 const app = (
   <QueryClientProvider client={queryClient}>

@@ -4,7 +4,7 @@ import type { CommentDto, LogDetail } from '../../../shared/api.ts';
 import { dateOfInstant, formatLongDate } from '../../../shared/dates.ts';
 import { RPE_VERDICT_LABELS, lineParts, rpeVerdict, type ItemLog, type SetEntry } from '../../../shared/log.ts';
 import { formatClock, formatLoad, formatMinutes, formatNumber, parseRange, type LoadUnit } from '../../../shared/parse.ts';
-import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type BlockKind, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { workoutContentSchema, blockTitle, filledBlocks, formatText, isCircuit, namedLines, prescriptionText, setPlanText, FORMAT_LABELS, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { SetTagBadge } from './SetTag.tsx';
 import { cx, formatInstant, formatVolume, plural } from '../lib/format.ts';
 import { BLOCK_DOT } from './blocks.ts';
@@ -110,7 +110,7 @@ function LineResult({ item, planned, part, log, unit }: { item: WorkoutItem; pla
             {(result.rpe || verdict) && (
               <span className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
                 {result.rpe}
-                {verdict && <Badge tone={VERDICT_TONE[verdict]} className="px-2 py-0.5 text-xs">{RPE_VERDICT_LABELS[verdict]}</Badge>}
+                {verdict && <Badge tone={VERDICT_TONE[verdict]} className="px-2 py-0.5">{RPE_VERDICT_LABELS[verdict]}</Badge>}
               </span>
             )}
           </>

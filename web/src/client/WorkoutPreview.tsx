@@ -1,22 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { MessageSquareText, Pencil, Play, Repeat } from 'lucide-react';
+import { Pencil, Repeat } from 'lucide-react';
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import type { MyHome, MyWorkout, PreviousPerf } from '../../../shared/api.ts';
-import { formatDayMonth } from '../../../shared/dates.ts';
 import { emptySet, lineParts, type LogData, type SetEntry } from '../../../shared/log.ts';
 import { formatLoad, formatNumber, fromUnit, parseLoad, parseLoadKg, parsePct, prettyDuration, roundLoad, toUnit, type LoadUnit } from '../../../shared/parse.ts';
-import { FORMAT_HINTS, FORMAT_LABELS, blockTitle, filledBlocks, formatText, isCircuit, isFilledItem, namedLines, plannedRounds, setPlan, type BlockKind, type SetPlan, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
-import { SetTagBadge } from '../shared/SetTag.tsx';
-import { cx } from '../lib/format.ts';
-import { removeLocal, syncNow, useLocalLog, writeLocal, type LocalLog } from '../lib/logStore.ts';
-import { api, errorMessage } from '../lib/api.ts';
-import { ExerciseThumbButton } from './ExerciseSheet.tsx';
-import { ExerciseTitle } from '../shared/Video.tsx';
-import { exerciseImages } from '../../../shared/bank.ts';
-import { Button, Card, EmptyState, ErrorNote, Spinner, useFeedback } from '../ui.tsx';
-import { earlierToDo, findWorkout, sessionName, sessionState, useHome } from './data.ts';
-import { ScreenHeader } from './Home.tsx';
+import { FORMAT_HINTS, FORMAT_LABELS, filledBlocks, formatText, isCircuit, isFilledItem, namedLines, plannedRounds, setPlan, type WorkoutBlock, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
+import { syncNow, writeLocal, type LocalLog } from '../lib/logStore.ts';
+import { Button, Card, useFeedback } from '../ui.tsx';
 import { LogPanel } from './Pages.tsx';
 
 /** Ce que le client avait fait la dernière fois sur cet exercice, série par série (« 30 kg × 12 »). */

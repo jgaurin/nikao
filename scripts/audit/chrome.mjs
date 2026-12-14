@@ -290,6 +290,12 @@ export function measure(minTarget) {
     return r.bottom > 0 && r.top < innerHeight && b.innerText?.trim() && brandRgb && parse(getComputedStyle(b).backgroundColor).join() === `${brandRgb},1`;
   });
   if (main.length > 1) out.push(`${main.length} actions principales : ${main.map(name).join(' / ')}`);
+  // Une ligne de liste se touche pour s'ouvrir : deux petites icônes au plus à côté (critère L3).
+  for (const row of document.querySelectorAll('main .divide-y > *, main ul > li')) {
+    if (!visible(row) || row.closest('[data-apercu], dialog') || row.querySelector('input, textarea')) continue;
+    const icons = [...row.querySelectorAll('button, a')].filter((b) => visible(b) && !b.innerText?.trim() && b.querySelector('svg') && !b.querySelector('img'));
+    if (icons.length > 2) out.push(`${icons.length} icônes sur une ligne : ${name(row).slice(0, 40)}`);
+  }
   const inkRgb = parse(root.getPropertyValue('--color-ink').trim()).slice(0, 3).join();
   for (const b of document.querySelectorAll('button, a')) {
     if (!visible(b) || !b.innerText?.trim() || parse(getComputedStyle(b).backgroundColor).slice(0, 4).join() !== `${inkRgb},1`) continue;

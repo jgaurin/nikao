@@ -14,6 +14,8 @@ import { buttonClass } from '../ui.tsx';
  */
 
 const shot = (name: string) => `/landing/${name}.webp`;
+/** Les images du haut de page existent aussi en petit, pour les téléphones (scripts/captures-site.mjs). */
+const small = (src: string) => src.replace('.webp', '-petit.webp');
 
 function Logo({ name }: { name: string }) {
   return (
@@ -32,7 +34,7 @@ function Browser({ src, alt, className, eager }: { src: string; alt: string; cla
         <span className="size-2.5 rounded-full bg-line-2" />
         <span className="size-2.5 rounded-full bg-line-2" />
       </div>
-      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className="block w-full" />
+      <img src={src} width={1920} height={1200} srcSet={eager ? `${small(src)} 800w, ${src} 1920w` : undefined} sizes="(min-width: 1024px) 620px, 92vw" alt={alt} loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" className="block h-auto w-full" />
     </figure>
   );
 }
@@ -41,7 +43,7 @@ function Browser({ src, alt, className, eager }: { src: string; alt: string; cla
 function Phone({ src, alt, className, eager }: { src: string; alt: string; className?: string; eager?: boolean }) {
   return (
     <figure className={cx('overflow-hidden rounded-[34px] border-[7px] border-ink bg-ink shadow-[0_30px_70px_-20px_rgb(21_21_21/0.5)]', className)}>
-      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className="block w-full rounded-[27px]" />
+      <img src={eager ? small(src) : src} width={780} height={1688} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" className="block h-auto w-full rounded-[27px]" />
     </figure>
   );
 }

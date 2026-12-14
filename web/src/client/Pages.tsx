@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Trash2, Trophy, X } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Check, ChevronDown, ChevronRight, Download, Equal, LogOut, Smartphone, Trash2, Trophy, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import type { ClientStats, CommentDto, FormAssignmentDto, HistoryItem, LogDetail, LogListItem, RecordDto } from '../../../shared/api.ts';
-import { dateOfInstant, formatDayMonth, formatLongDate, formatRelativeDay, todayIso } from '../../../shared/dates.ts';
+import type { ClientStats, CommentDto, FormAssignmentDto, HistoryItem, LogDetail, RecordDto } from '../../../shared/api.ts';
+import { dateOfInstant, formatDayMonth, formatLongDate, todayIso } from '../../../shared/dates.ts';
 import { missingRequired, type Answer, type Answers } from '../../../shared/forms.ts';
-import { RPE_HINTS } from '../../../shared/log.ts';
-import { estimate1Rm, formatKg, formatLoad, formatMinutes, formatNumber, toUnit, type LoadUnit } from '../../../shared/parse.ts';
+import { formatKg, formatLoad, formatMinutes, formatNumber, toUnit, type LoadUnit } from '../../../shared/parse.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { useAuth, useUser } from '../lib/auth.tsx';
 import { cx, formatDate, plural } from '../lib/format.ts';
@@ -14,9 +13,9 @@ import { FormAnswers } from '../shared/FormAnswers.tsx';
 import { SectionFields, visibleInSection } from '../shared/FormFields.tsx';
 import { LogView } from '../shared/LogView.tsx';
 import { ColumnChart, LineChart } from '../shared/charts.tsx';
-import { Badge, Button, Card, EmptyState, ErrorNote, Field, Input, LinkButton, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
+import { Button, Card, EmptyState, ErrorNote, Field, Input, LinkButton, Modal, Pills, Progress as ProgressBar, SectionTitle, Spinner, useFeedback } from '../ui.tsx';
 import { homeQuery, useHome } from './data.ts';
-import { Challenges, MediaLibrary } from './Extras.tsx';
+import { Challenges, challengesQuery, MediaLibrary } from './Extras.tsx';
 import { ScreenHeader } from './Home.tsx';
 
 /* ───────── Une séance faite (historique) ───────── */
@@ -281,13 +280,16 @@ const TABS: { value: ProgressTab; label: string }[] = [
 export function ProgressPage() {
   const unit = useHome().data?.unit ?? 'kg';
   const [params, setParams] = useSearchParams();
-  const tab = TABS.find((t) => t.value === params.get('onglet'))?.value ?? 'records';
+  // Un onglet vide n'apprend rien : « Défis » n'est là que quand le coach en a lancé un.
+  const challenges = useQuery(challengesQuery);
+  const tabs = TABS.filter((t) => t.value !== 'defis' || (challenges.data?.length ?? 0) > 0 || (challenges.isPending && params.get('onglet') === 'defis'));
+  const tab = tabs.find((t) => t.value === params.get('onglet'))?.value ?? 'records';
   return (
     <>
       <ScreenHeader title="Progrès" />
       <main className="flex flex-col gap-4 px-4">
-        <div role="tablist" aria-label="Progrès" className="grid grid-cols-4 gap-1 rounded-2xl bg-line/70 p-1">
-          {TABS.map((t) => (
+        <div role="tablist" aria-label="Progrès" className={cx('grid gap-1 rounded-2xl bg-line/70 p-1', tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
+          {tabs.map((t) => (
             <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} onClick={() => setParams({ onglet: t.value }, { replace: true })} className={cx('min-h-11 rounded-xl text-sm font-bold', tab === t.value ? 'bg-white text-ink shadow-sm' : 'text-ink-2')}>
               {t.label}
             </button>

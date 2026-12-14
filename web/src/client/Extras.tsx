@@ -12,11 +12,12 @@ import { useHome } from './data.ts';
 
 /* ───────── Défis du mois ───────── */
 
+export const challengesQuery = { queryKey: ['me', 'challenges'], queryFn: () => api<ChallengeDto[]>('/me/challenges') } as const;
+
 export function Challenges() {
   const qc = useQueryClient();
   const { toast } = useFeedback();
-  const coach = useHome().data?.coachFirstName ?? 'Ton coach';
-  const list = useQuery({ queryKey: ['me', 'challenges'], queryFn: () => api<ChallengeDto[]>('/me/challenges') });
+  const list = useQuery(challengesQuery);
   const refresh = () => qc.invalidateQueries({ queryKey: ['me', 'challenges'] });
   const join = useMutation({ mutationFn: (v: { id: string; joined: boolean }) => api(`/me/challenges/${v.id}/join`, { method: 'PUT', body: { joined: v.joined } }), onSuccess: refresh, onError: (e) => toast(errorMessage(e), 'error') });
   const tick = useMutation({ mutationFn: (v: { id: string; on: string; done: boolean }) => api(`/me/challenges/${v.id}/days/${v.on}`, { method: 'PUT', body: { done: v.done } }), onSuccess: refresh, onError: (e) => toast(errorMessage(e), 'error') });
