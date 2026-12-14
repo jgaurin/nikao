@@ -66,6 +66,8 @@ export type ProgramDto = {
   clientUnit: LoadUnit;
   startDate: string | null;
   weeks: WeekDto[];
+  /** Ce que le client a fait la dernière fois, par exercice (vide pour un modèle) : sous les yeux du coach quand il écrit. */
+  previous: Record<string, PreviousPerf>;
   updatedAt: string;
 };
 

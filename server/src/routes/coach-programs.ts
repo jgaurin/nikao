@@ -2,6 +2,7 @@ import { and, eq, gt, gte, lt, ne, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ProgramDto, ProgramSummary } from '../../../shared/api.ts';
+import { progressSchema } from '../../../shared/progress.ts';
 import { emptyContent, workoutContentSchema } from '../../../shared/workout.ts';
 import { db } from '../db/client.ts';
 import { programWeeks, programs, workouts } from '../db/schema.ts';
@@ -9,6 +10,7 @@ import { ownedClient, requireCoach } from '../lib/auth.ts';
 import { badRequest, conflict } from '../lib/errors.ts';
 import {
   addWeek,
+  copyWeek,
   copyWorkout,
   createProgram,
   giveProgram,
@@ -25,6 +27,10 @@ import {
 
 const idParam = z.object({ id: z.uuid() });
 const isoDate = z.iso.date();
+/** Où copier une semaine ou une séance, et comment la faire évoluer (rien par défaut). */
+const copyTargets = z
+  .object({ weekIds: z.array(z.uuid()).max(52).default([]), addNew: z.boolean().default(false), progress: progressSchema.nullable().default(null) })
+  .refine((b) => b.weekIds.length > 0 || b.addNew, 'Choisis au moins une semaine.');
 const title = z.string().trim().min(1, 'Donne un nom au programme.').max(120);
 
 export async function coachProgramRoutes(app: FastifyInstance): Promise<void> {
@@ -127,8 +133,14 @@ export async function coachProgramRoutes(app: FastifyInstance): Promise<void> {
   app.post('/workouts/:id/copy', async (req) => {
     const coach = requireCoach(req);
     const { id } = idParam.parse(req.params);
-    const body = z.object({ weekIds: z.array(z.uuid()).min(1, 'Choisis au moins une semaine.').max(52) }).parse(req.body);
-    return copyWorkout(coach.id, id, body.weekIds);
+    return copyWorkout(coach.id, id, copyTargets.parse(req.body));
+  });
+
+  /** Copie une semaine dans d'autres : ses séances y remplacent celles du même numéro, avec une progression au choix. */
+  app.post('/weeks/:id/copy', async (req) => {
+    const coach = requireCoach(req);
+    const { id } = idParam.parse(req.params);
+    return copyWeek(coach.id, id, copyTargets.parse(req.body));
   });
 
   app.post('/programs/:id/weeks', async (req): Promise<{ id: string }> => {

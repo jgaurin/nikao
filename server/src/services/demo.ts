@@ -1,12 +1,12 @@
 import { asc, eq, sql } from 'drizzle-orm';
-import { addDays, mondayOf, todayIso } from '../../../shared/dates.ts';
+import { addDays, mondayOf, todayIso, weekKey } from '../../../shared/dates.ts';
 import type { Answers } from '../../../shared/forms.ts';
 import { emptySet, type LogData } from '../../../shared/log.ts';
 import { parseLoadKg, parseRange } from '../../../shared/parse.ts';
 import { bumpLoads, newBlock, newItem, newLine, newSetRow, plannedRounds, setPlan, type SetRow, type WorkoutBlock, type WorkoutContent, type WorkoutItem, type WorkoutLine } from '../../../shared/workout.ts';
 import { config } from '../config.ts';
 import { db } from '../db/client.ts';
-import { clients, comments, exercises, formAssignments, formTemplates, oneRms, programWeeks, users, workoutLogs, workouts } from '../db/schema.ts';
+import { bodyWeights, clients, comments, exercises, formAssignments, formTemplates, oneRms, programWeeks, users, workoutLogs, workouts } from '../db/schema.ts';
 import { hashPassword, type AuthUser } from '../lib/auth.ts';
 import { createClient, createCoach, normalizeEmail } from './accounts.ts';
 import { upsertLog } from './logs.ts';
@@ -234,9 +234,10 @@ function fakeLog(content: WorkoutContent, effort = 0): LogData {
 const at = (day: string, hour: number, minute = 0): Date => new Date(`${day}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00`);
 
 async function logSession(client: AuthUser, workoutId: string, content: WorkoutContent, day: string, opts: { effort?: number; note?: string; minutes?: number } = {}): Promise<string> {
-  const start = at(day, 18);
   const minutes = opts.minutes ?? 58;
-  const end = new Date(start.getTime() + minutes * 60_000);
+  // Une séance d'aujourd'hui ne finit jamais dans le futur.
+  const end = new Date(Math.min(at(day, 18).getTime() + minutes * 60_000, Date.now() - 60_000));
+  const start = new Date(end.getTime() - minutes * 60_000);
   const log = await upsertLog(client, workoutId, {
     status: 'done',
     startedAt: start.toISOString(),
@@ -312,24 +313,25 @@ export async function createDemoSpace(input: DemoSpaceInput): Promise<{ coachId:
   const restartId = await db.transaction((tx) => createProgram(tx, coachId, { clientId: jorianId, title: 'Reprise', startDate: restartStart, weeksCount: 6, workoutsPerWeek: 3 }));
   const base = restartSessions();
   const restart = await fillProgram(coachId, restartId, (position) => base.map((c) => bumpLoads(c, (position - 1) * 2.5)), 6);
+  const past: string[] = [];
   for (const [i, s] of restart.entries()) {
     const day = addDays(restartStart, (s.weekPosition - 1) * 7 + [0, 2, 4][i % 3]);
-    await logSession(jorian, s.workoutId, s.content, day, { minutes: 50 + (i % 4) * 3 });
+    past.push(await logSession(jorian, s.workoutId, s.content, day, { minutes: 50 + (i % 4) * 3 }));
   }
 
   const hypertrophyId = await db.transaction((tx) => createProgram(tx, coachId, { clientId: jorianId, title: P.title, startDate: monday, weeksCount: 8, workoutsPerWeek: P.perWeek }));
   const week1 = await fillProgram(coachId, hypertrophyId, P.sessions, 1);
   const done: string[] = [];
-  if (today >= monday) done.push(await logSession(jorian, week1[0].workoutId, week1[0].content, monday, { minutes: 62 }));
-  if (today >= addDays(monday, 2)) {
+  const second = today >= addDays(monday, 2);
+  done.push(await logSession(jorian, week1[0].workoutId, week1[0].content, monday, { minutes: 62, ...(!second && { effort: 1, note: P.note }) }));
+  if (second) {
     done.push(await logSession(jorian, week1[1].workoutId, week1[1].content, addDays(monday, 2), { effort: 1, note: P.note }));
   }
-  // Tout est déjà « vu » par le coach, sauf la toute dernière séance.
+  // Quel que soit le jour où la démo est créée : la dernière séance a sa réponse, celle d'avant reste à voir.
   await db.update(workoutLogs).set({ coachSeenAt: new Date() }).where(eq(workoutLogs.clientId, jorianId));
-  if (done.length === 2) {
-    await db.insert(comments).values({ logId: done[1], authorId: coachId, body: P.reply });
-    await db.update(workoutLogs).set({ coachSeenAt: null }).where(eq(workoutLogs.id, done[0]));
-  }
+  const [before, last] = [...past, ...done].slice(-2);
+  await db.insert(comments).values({ logId: last, authorId: coachId, body: P.reply });
+  await db.update(workoutLogs).set({ coachSeenAt: null }).where(eq(workoutLogs.id, before));
 
   const library = await db.select({ id: exercises.id, name: exercises.name }).from(exercises).where(eq(exercises.coachId, coachId));
   // Quelques démonstrations YouTube (vérifiées intégrables le 14/11/2026) : la démo montre le lecteur intégré.
@@ -352,11 +354,31 @@ export async function createDemoSpace(input: DemoSpaceInput): Promise<{ coachId:
     if (id) await db.insert(oneRms).values({ clientId: jorianId, exerciseId: id, valueKg: value, testLoadKg: load, testReps: reps, measuredOn: addDays(monday, -3) });
   }
 
-  // Son bilan initial est déjà rempli ; le bilan de la semaine s'enverra tout seul le dimanche.
+  // Son bilan initial est déjà rempli ; le bilan de la semaine s'envoie tout seul le lundi.
   const templates = await db.select().from(formTemplates).where(eq(formTemplates.coachId, coachId));
   const intake = templates.find((t) => t.name === 'Bilan initial');
   const weekly = templates.find((t) => t.name === 'Bilan de la semaine');
-  if (weekly) await db.update(formTemplates).set({ autoAssign: 'weekly', weeklyDay: 7 }).where(eq(formTemplates.id, weekly.id));
+  if (weekly) await db.update(formTemplates).set({ autoAssign: 'weekly', weeklyDay: 1 }).where(eq(formTemplates.id, weekly.id));
+  // Six semaines de bilans déjà reçus : sommeil, énergie, stress, motivation et poids ont une évolution.
+  if (weekly) {
+    const weeks: [number, number, number, number, number, string][] = [
+      [74.2, 3, 3, 4, 4, 'Bien'],
+      [74.6, 3, 2, 4, 3, 'Moyen'],
+      [75, 2, 3, 4, 4, 'Bien'],
+      [75.1, 3, 3, 3, 4, 'Bien'],
+      [75.6, 4, 4, 2, 5, 'Très bien'],
+      [76, 4, 4, 2, 4, 'Très bien'],
+    ];
+    for (const [i, [weight, sleep, energy, stress, mood, sessions]] of weeks.entries()) {
+      const day = addDays(monday, -7 * (weeks.length - i) + 6);
+      const sample: Record<string, Answers[string]> = { 'Ton poids ce matin': weight, 'Ton sommeil': sleep, 'Ton énergie': energy, 'Ton stress': stress, 'Ta motivation': mood, 'Comment se sont passées tes séances ?': sessions, 'Une douleur ou une gêne cette semaine ?': 'Non' };
+      const answers: Answers = {};
+      for (const section of weekly.schema.sections) for (const q of section.questions) if (q.label in sample) answers[q.id] = sample[q.label];
+      const submittedAt = at(day, 20);
+      await db.insert(formAssignments).values({ templateId: weekly.id, coachId, clientId: jorianId, name: weekly.name, schema: weekly.schema, answers, status: 'submitted', periodKey: weekKey(day), createdAt: at(day, 9), submittedAt, coachSeenAt: submittedAt });
+      await db.insert(bodyWeights).values({ clientId: jorianId, measuredOn: day, weightKg: weight }).onConflictDoNothing();
+    }
+  }
   if (intake) {
     const answers: Answers = {};
     const sample: Record<string, Answers[string]> = {

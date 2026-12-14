@@ -2,10 +2,12 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { ProgramDto, ProgramSummary, WeekDto } from '../../../shared/api.ts';
 import { allItems, cloneBlock, countItems, emptyContent, type WorkoutContent } from '../../../shared/workout.ts';
 import { bankIdFor } from '../../../shared/bank.ts';
+import { progressContent, type Progress } from '../../../shared/progress.ts';
 import { db, type DbOrTx } from '../db/client.ts';
 import { exercises, programWeeks, programs, users, workoutLogs, workouts } from '../db/schema.ts';
 import { ownedClient } from '../lib/auth.ts';
-import { badRequest, notFound } from '../lib/errors.ts';
+import { badRequest, conflict, notFound } from '../lib/errors.ts';
+import { previousPerformances } from './stats.ts';
 
 /* ───────── Appartenance : un coach ne touche qu'à ses programmes ───────── */
 
@@ -78,7 +80,7 @@ export async function resolveExercises(tx: DbOrTx, coachId: string, content: Wor
 
 export async function loadProgram(coachId: string, programId: string): Promise<ProgramDto> {
   const program = await ownedProgram(coachId, programId);
-  const [weeks, sessions, logs, client] = await Promise.all([
+  const [weeks, sessions, logs, client, previous] = await Promise.all([
     db.select().from(programWeeks).where(eq(programWeeks.programId, programId)).orderBy(asc(programWeeks.position)),
     db.select().from(workouts).where(eq(workouts.programId, programId)).orderBy(asc(workouts.position)),
     program.clientId
@@ -89,6 +91,7 @@ export async function loadProgram(coachId: string, programId: string): Promise<P
           .where(and(eq(workouts.programId, programId), eq(workoutLogs.clientId, program.clientId)))
       : Promise.resolve([]),
     program.clientId ? db.select({ firstName: users.firstName, lastName: users.lastName, settings: users.settings }).from(users).where(eq(users.id, program.clientId)) : Promise.resolve([]),
+    program.clientId ? previousPerformances(program.clientId) : Promise.resolve({}),
   ]);
   const logByWorkout = new Map(logs.map((l) => [l.workoutId, l.status]));
   const weekDtos: WeekDto[] = weeks.map((w) => ({
@@ -118,6 +121,7 @@ export async function loadProgram(coachId: string, programId: string): Promise<P
     clientUnit: client[0]?.settings.unit ?? 'kg',
     startDate: program.startDate,
     weeks: weekDtos,
+    previous,
     updatedAt: program.updatedAt.toISOString(),
   };
 }
@@ -275,21 +279,70 @@ async function publishFirstWeek(tx: DbOrTx, programId: string): Promise<void> {
     .where(sql`program_weeks.program_id = ${programId} and program_weeks.position = 1 and exists (select 1 from workouts s where s.week_id = program_weeks.id and s.item_count > 0)`);
 }
 
+/** Combien de pas de progression pour chaque semaine choisie : 1 pour la première après celle d'origine, 2 pour la suivante… */
+function progressSteps(from: number, targets: { id: string; position: number }[]): Map<string, number> {
+  const later = targets.filter((t) => t.position > from).sort((a, b) => a.position - b.position);
+  return new Map(later.map((t, i) => [t.id, i + 1]));
+}
+
+/** Les semaines choisies, dans l'ordre, toutes du même programme ; `addNew` en ajoute une à la fin. */
+async function targetWeeks(tx: DbOrTx, coachId: string, programId: string, weekIds: string[], addNew: boolean): Promise<{ id: string; position: number }[]> {
+  const ids = [...new Set(weekIds)];
+  if (addNew) ids.push(await addWeek(tx, coachId, programId));
+  const rows = ids.length
+    ? await tx
+        .select({ id: programWeeks.id, position: programWeeks.position })
+        .from(programWeeks)
+        .where(and(eq(programWeeks.programId, programId), inArray(programWeeks.id, ids)))
+        .orderBy(asc(programWeeks.position))
+    : [];
+  if (rows.length !== ids.length) throw notFound('Semaine introuvable.');
+  return rows;
+}
+
+/**
+ * Copie une semaine entière dans d'autres (et/ou dans une nouvelle, à la fin) : chaque séance remplace celle du même
+ * numéro. `progress` : un peu plus de charge ou de répétitions à chaque semaine. Tout passe, ou rien ne change.
+ */
+export async function copyWeek(coachId: string, weekId: string, input: { weekIds: string[]; addNew: boolean; progress: Progress | null }): Promise<{ positions: number[] }> {
+  return db.transaction(async (tx) => {
+    const { week, program } = await ownedWeek(coachId, weekId, tx);
+    const targets = (await targetWeeks(tx, coachId, program.id, input.weekIds, input.addNew)).filter((t) => t.id !== weekId);
+    const steps = progressSteps(week.position, targets);
+    const sources = await tx.select().from(workouts).where(eq(workouts.weekId, weekId)).orderBy(asc(workouts.position));
+    for (const target of targets) {
+      const rows = await tx.select({ id: workouts.id, position: workouts.position }).from(workouts).where(eq(workouts.weekId, target.id));
+      for (const r of rows) if (await workoutHasLog(tx, r.id)) throw conflict(`Le client a déjà commencé la semaine ${target.position} : elle ne peut plus être remplacée.`);
+      for (const src of sources) {
+        const content = progressContent({ blocks: src.content.blocks.map(cloneBlock) }, input.progress, steps.get(target.id) ?? 0);
+        const set = { title: src.title, content, itemCount: src.itemCount, updatedAt: new Date() };
+        const dest = rows.find((r) => r.position === src.position);
+        if (dest) await tx.update(workouts).set(set).where(eq(workouts.id, dest.id));
+        else await tx.insert(workouts).values({ programId: program.id, weekId: target.id, position: src.position, ...set });
+      }
+    }
+    await touch(tx, program.id);
+    return { positions: targets.map((t) => t.position) };
+  });
+}
+
 /**
  * Copie une séance dans d'autres semaines, sans jamais rien écraser : elle prend une place vide de la semaine (celle du
  * même numéro d'abord), sinon elle s'ajoute à la fin.
  */
-export async function copyWorkout(coachId: string, workoutId: string, weekIds: string[]): Promise<{ weekId: string; workoutId: string; position: number }[]> {
+export async function copyWorkout(coachId: string, workoutId: string, input: { weekIds: string[]; addNew?: boolean; progress?: Progress | null }): Promise<{ weekId: string; workoutId: string; position: number }[]> {
   return db.transaction(async (tx) => {
-    const { workout } = await ownedWorkout(coachId, workoutId, tx);
+    const { workout, program } = await ownedWorkout(coachId, workoutId, tx);
+    const { week: home } = await ownedWeek(coachId, workout.weekId, tx);
+    const targets = await targetWeeks(tx, coachId, program.id, input.weekIds, input.addNew ?? false);
+    const steps = progressSteps(home.position, targets);
     const out: { weekId: string; workoutId: string; position: number }[] = [];
-    for (const weekId of new Set(weekIds)) {
-      const { program } = await ownedWeek(coachId, weekId, tx);
+    for (const { id: weekId } of targets) {
       const rows = await tx.select({ id: workouts.id, position: workouts.position, itemCount: workouts.itemCount }).from(workouts).where(eq(workouts.weekId, weekId)).orderBy(asc(workouts.position));
       const empty: typeof rows = [];
       for (const r of rows) if (r.itemCount === 0 && r.id !== workoutId && !(await workoutHasLog(tx, r.id))) empty.push(r);
       const slot = empty.find((r) => r.position === workout.position) ?? empty[0];
-      const content: WorkoutContent = { blocks: workout.content.blocks.map(cloneBlock) };
+      const content = progressContent({ blocks: workout.content.blocks.map(cloneBlock) }, input.progress ?? null, steps.get(weekId) ?? 0);
       const set = { title: workout.title, content, itemCount: workout.itemCount, updatedAt: new Date() };
       if (slot) {
         await tx.update(workouts).set(set).where(eq(workouts.id, slot.id));

@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ProgramDto, ProgramSummary, WeekDto, WorkoutDto } from '../../../shared/api.ts';
 import { formatDayMonth, todayIso, weekDates, weekPositionAt } from '../../../shared/dates.ts';
+import { PROGRESS_STEPS, canProgress, progressLabel, type Progress } from '../../../shared/progress.ts';
 import { FORMAT_LABELS, blockTitle, cloneBlock, countItems, emptyContent, filledBlocks, insertBlock, isFilledItem, type WorkoutBlock, type WorkoutContent } from '../../../shared/workout.ts';
 import { api, errorMessage } from '../lib/api.ts';
 import { cx } from '../lib/format.ts';
-import { Badge, Button, Checkbox, ErrorNote, Field, GrowField, Input, Modal, Select, Spinner, useFeedback } from '../ui.tsx';
+import { Badge, Button, Checkbox, ErrorNote, Field, GrowField, Input, Modal, Pills, Select, Spinner, useFeedback } from '../ui.tsx';
 import { exercisesQuery } from './ClientPage.tsx';
 import { GiveModal } from './GiveModal.tsx';
 import { WorkoutGrid } from './WorkoutGrid.tsx';
@@ -314,22 +315,57 @@ function importPart(target: WorkoutContent, source: WorkoutContent, picked: Set<
   return next;
 }
 
+/* ───────── Copier en progressant : un peu plus de charge, ou une répétition, à chaque semaine ───────── */
+
+type CopyChoice = { weekIds: string[]; addNew: boolean; progress: Progress | null };
+
+/** Les pas possibles pour ces séances : rien si elles n'ont ni charge ni répétitions chiffrées. */
+function ProgressPicker({ contents, unit, value, onChange }: { contents: WorkoutContent[]; unit: ProgramDto['clientUnit']; value: Progress | null; onChange: (p: Progress | null) => void }) {
+  const can = contents.map(canProgress);
+  const steps: Progress[] = [
+    ...(can.some((c) => c.load) ? PROGRESS_STEPS[unit].map((amount): Progress => ({ by: 'load', amount, unit })) : []),
+    ...(can.some((c) => c.reps) ? [{ by: 'reps', amount: 1, unit } satisfies Progress] : []),
+  ];
+  if (!steps.length) return null;
+  const options = [{ value: '', label: 'Identique' }, ...steps.map((p) => ({ value: JSON.stringify(p), label: progressLabel(p) }))];
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[13px] font-semibold">Progression chaque semaine</span>
+      <Pills label="Progression chaque semaine" options={options} value={value ? JSON.stringify(value) : ''} onChange={(v) => onChange(v ? (JSON.parse(v) as Progress) : null)} className="flex-wrap" />
+    </div>
+  );
+}
+
+/** Ce que chaque semaine choisie aura en plus : 1 pas pour la première après celle d'origine, 2 pour la suivante… */
+function stepsFor(program: ProgramDto, from: number, chosen: string[], progress: Progress | null): (weekId: string | null) => string {
+  const later = program.weeks.filter((w) => w.position > from && chosen.includes(w.id)).map((w) => w.id);
+  return (weekId) => {
+    const rank = weekId === null ? later.length : later.indexOf(weekId);
+    return progress && rank >= 0 ? progressLabel(progress, rank + 1) : '';
+  };
+}
+
 /* ───────── Copier une semaine vers d'autres ───────── */
 
-function CopyWeekModal({ open, onClose, program, week, filled, busy, onCopy }: { open: boolean; onClose: () => void; program: ProgramDto; week: WeekDto; filled: (w: WorkoutDto) => boolean; busy: boolean; onCopy: (targets: string[], addNew: boolean) => void }) {
+function CopyWeekModal({ open, onClose, program, week, contents, filled, busy, onCopy }: { open: boolean; onClose: () => void; program: ProgramDto; week: WeekDto; contents: WorkoutContent[]; filled: (w: WorkoutDto) => boolean; busy: boolean; onCopy: (choice: CopyChoice) => void }) {
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [addNew, setAddNew] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
   useEffect(() => {
     if (!open) return;
     // Par défaut : la semaine suivante, ou une nouvelle s'il n'y en a pas.
     const next = program.weeks.find((w) => w.position === week.position + 1 && !w.workouts.some((x) => x.logStatus));
     setChosen(new Set(next ? [next.id] : []));
     setAddNew(!next);
+    setProgress(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const others = program.weeks.filter((w) => w.id !== week.id);
   const replaced = others.filter((w) => chosen.has(w.id) && w.workouts.some(filled)).map((w) => w.position);
   const count = chosen.size + (addNew ? 1 : 0);
+  const later = others.filter((w) => w.position > week.position && !w.workouts.some((x) => x.logStatus)).map((w) => w.id);
+  const all = later.length > 1 && later.every((id) => chosen.has(id));
+  const step = stepsFor(program, week.position, [...chosen], progress);
   return (
     <Modal
       open={open}
@@ -338,13 +374,12 @@ function CopyWeekModal({ open, onClose, program, week, filled, busy, onCopy }: {
       footer={
         <>
           <Button onClick={onClose}>Annuler</Button>
-          <Button variant="primary" busy={busy} disabled={!count} onClick={() => onCopy([...chosen], addNew)}>
-            Copier
+          <Button variant="primary" busy={busy} disabled={!count} onClick={() => onCopy({ weekIds: [...chosen], addNew, progress })}>
+            {count > 1 ? `Copier dans ${count} semaines` : 'Copier'}
           </Button>
         </>
       }
     >
-      <p className="text-[15px] text-ink-2">Ses séances sont copiées dans les semaines choisies, prêtes à être ajustées.</p>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         {others.map((w) => {
           const locked = w.workouts.some((x) => x.logStatus);
@@ -367,14 +402,18 @@ function CopyWeekModal({ open, onClose, program, week, filled, busy, onCopy }: {
               className={cx('flex h-12 flex-col items-center justify-center rounded-xl text-[15px] font-bold transition disabled:cursor-not-allowed disabled:opacity-35', on ? 'bg-ink text-white' : w.workouts.some(filled) ? 'bg-soft hover:bg-line' : 'border border-dashed border-line-2 hover:border-ink')}
             >
               S{w.position}
+              {on && step(w.id) && <span className="text-[12px] font-semibold leading-tight">{step(w.id)}</span>}
             </button>
           );
         })}
-        <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} className={cx('flex h-12 items-center justify-center gap-1 rounded-xl text-[13px] font-bold', addNew ? 'bg-ink text-white' : 'border border-dashed border-line-2 text-mute hover:border-ink hover:text-ink')}>
-          <Plus className="size-4" aria-hidden="true" />
-          Nouvelle
+        <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} className={cx('flex h-12 flex-col items-center justify-center rounded-xl text-[13px] font-bold', addNew ? 'bg-ink text-white' : 'border border-dashed border-line-2 text-mute hover:border-ink hover:text-ink')}>
+          {addNew && step(null) ? null : <Plus className="size-4" aria-hidden="true" />}
+          <span className="leading-tight">Nouvelle</span>
+          {addNew && step(null) && <span className="text-[12px] font-semibold leading-tight">{step(null)}</span>}
         </button>
       </div>
+      {later.length > 1 && <Checkbox checked={all} onChange={(e) => setChosen(new Set(e.target.checked ? later : []))} label="Toutes les semaines suivantes" />}
+      <ProgressPicker contents={contents} unit={program.clientUnit} value={progress} onChange={setProgress} />
       {replaced.length > 0 && <p className="rounded-xl bg-warn-soft p-3 text-sm text-warn-dark">Les séances de la semaine {replaced.join(', ')} seront remplacées.</p>}
     </Modal>
   );
@@ -382,27 +421,30 @@ function CopyWeekModal({ open, onClose, program, week, filled, busy, onCopy }: {
 
 /* ───────── Copier une séance vers d'autres semaines ───────── */
 
-function CopySessionModal({ open, onClose, program, week, workout, busy, onCopy }: { open: boolean; onClose: () => void; program: ProgramDto; week: WeekDto; workout: WorkoutDto; busy: boolean; onCopy: (targets: string[], addNew: boolean) => void }) {
+function CopySessionModal({ open, onClose, program, week, workout, content, busy, onCopy }: { open: boolean; onClose: () => void; program: ProgramDto; week: WeekDto; workout: WorkoutDto; content: WorkoutContent; busy: boolean; onCopy: (choice: CopyChoice) => void }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [addNew, setAddNew] = useState(false);
+  const [progress, setProgress] = useState<Progress | null>(null);
   useEffect(() => {
     if (!open) return;
     // Par défaut : toutes les semaines suivantes encore à venir, le cas le plus courant.
     setChosen(program.weeks.filter((w) => w.position === week.position + 1).map((w) => w.id));
     setAddNew(false);
+    setProgress(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const later = program.weeks.filter((w) => w.position > week.position).map((w) => w.id);
   const all = later.length > 1 && later.every((id) => chosen.includes(id));
   const count = chosen.length + (addNew ? 1 : 0);
-  const cell = (on: boolean) => cx('flex h-12 items-center justify-center gap-1 rounded-xl text-[15px] font-bold transition', on ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2 hover:ring-ink');
+  const step = stepsFor(program, week.position, chosen, progress);
+  const cell = (on: boolean) => cx('flex h-12 flex-col items-center justify-center rounded-xl text-[15px] font-bold transition', on ? 'bg-ink text-white' : 'bg-white ring-1 ring-line-2 hover:ring-ink');
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={`Copier « ${workout.title || `Séance ${workout.position}`} »`}
       footer={
-        <Button variant="primary" className="w-full" busy={busy} disabled={!count} onClick={() => onCopy(chosen, addNew)}>
+        <Button variant="primary" className="w-full" busy={busy} disabled={!count} onClick={() => onCopy({ weekIds: chosen, addNew, progress })}>
           <CopyPlus className="size-4" aria-hidden="true" />
           {count > 1 ? `Copier dans ${count} semaines` : 'Copier'}
         </Button>
@@ -414,14 +456,17 @@ function CopySessionModal({ open, onClose, program, week, workout, busy, onCopy 
           return (
             <button key={w.id} type="button" aria-pressed={on} aria-label={`Semaine ${w.position}${w.id === week.id ? ' (la même)' : ''}`} onClick={() => setChosen(on ? chosen.filter((id) => id !== w.id) : [...chosen, w.id])} className={cell(on)}>
               S{w.position}
+              {on && step(w.id) && <span className="text-[12px] font-semibold leading-tight">{step(w.id)}</span>}
             </button>
           );
         })}
         <button type="button" aria-pressed={addNew} onClick={() => setAddNew(!addNew)} aria-label="Une nouvelle semaine" className={cell(addNew)}>
           <Plus className="size-4" aria-hidden="true" />
+          {addNew && step(null) && <span className="text-[12px] font-semibold leading-tight">{step(null)}</span>}
         </button>
       </div>
       {later.length > 1 && <Checkbox checked={all} onChange={(e) => setChosen(e.target.checked ? later : [])} label="Toutes les semaines suivantes" />}
+      <ProgressPicker contents={[content]} unit={program.clientUnit} value={progress} onChange={setProgress} />
       <p className="text-sm text-mute">Rien n'est remplacé : la copie s'ajoute.</p>
     </Modal>
   );
@@ -561,36 +606,18 @@ export function ProgramEditor() {
   };
   const STATE_LABEL = { done: 'faite', sent: 'envoyée', ready: 'à envoyer', empty: 'vide' } as const;
 
-  /** Copie les séances de cette semaine dans les semaines choisies (et/ou une nouvelle à la fin), pour les faire évoluer ensuite. */
-  const copyWeek = (targets: string[], addNew: boolean) =>
+  /** Copie les séances de cette semaine dans les semaines choisies (et/ou une nouvelle à la fin), avec une progression au choix. */
+  const copyWeek = (choice: CopyChoice) =>
     action.mutate(async () => {
-      const ids = [...targets];
-      if (addNew) ids.push((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id);
-      let fresh = await api<ProgramDto>(`/coach/programs/${program.id}`);
-      for (const targetId of ids) {
-        for (const src of week.workouts) {
-          let dest = fresh.weeks.find((w) => w.id === targetId)?.workouts.find((w) => w.position === src.position);
-          if (!dest) {
-            await api(`/coach/weeks/${targetId}/workouts`, { body: {} });
-            fresh = await api<ProgramDto>(`/coach/programs/${program.id}`);
-            dest = fresh.weeks.find((w) => w.id === targetId)?.workouts.find((w) => w.position === src.position);
-          }
-          if (!dest) continue;
-          const from = drafts[src.id]?.content ?? src.content;
-          await api(`/coach/workouts/${dest.id}`, { method: 'PUT', body: { title: drafts[src.id]?.title ?? src.title, content: { blocks: from.blocks.map(cloneBlock) } } });
-        }
-      }
+      const { positions } = await api<{ positions: number[] }>(`/coach/weeks/${week.id}/copy`, { body: choice });
       setCopying(false);
-      const positions = fresh.weeks.filter((w) => ids.includes(w.id)).map((w) => w.position);
-      toast(`Semaine ${week.position} copiée dans la semaine ${positions.join(', ')}.`);
+      toast(positions.length > 1 ? `Semaine ${week.position} copiée dans ${positions.length} semaines.` : `Semaine ${week.position} copiée dans la semaine ${positions[0]}.`);
     });
 
   /** Copie la séance ouverte dans les semaines choisies : une place vide, sinon à la fin. Rien n'est remplacé. */
-  const copySession = (targets: string[], addNew: boolean) =>
+  const copySession = (choice: CopyChoice) =>
     action.mutate(async () => {
-      const ids = [...targets];
-      if (addNew) ids.push((await api<{ id: string }>(`/coach/programs/${program.id}/weeks`, { body: {} })).id);
-      const res = await api<{ weekId: string; position: number }[]>(`/coach/workouts/${workout.id}/copy`, { body: { weekIds: ids } });
+      const res = await api<{ weekId: string; position: number }[]>(`/coach/workouts/${workout.id}/copy`, { body: choice });
       setCopyingSession(false);
       const here = res.find((r) => r.weekId === week.id);
       if (here) setSlot(here.position);
@@ -803,7 +830,7 @@ export function ProgramEditor() {
             </p>
           )}
           {draft?.error && <ErrorNote error={new Error(draft.error)} retry={() => void retry()} />}
-          <WorkoutGrid key={workout.id} content={content} onChange={(next) => edit(workout, { content: next })} library={library.data ?? []} unit={program.clientUnit} />
+          <WorkoutGrid key={workout.id} content={content} onChange={(next) => edit(workout, { content: next })} library={library.data ?? []} unit={program.clientUnit} previous={workout.logStatus === 'done' ? undefined : program.previous} />
         </div>
       </section>
 
@@ -822,9 +849,9 @@ export function ProgramEditor() {
           toast(`Séance importée dans la séance ${workout.position}.`);
         }}
       />
-      <CopySessionModal open={copyingSession} onClose={() => setCopyingSession(false)} program={program} week={week} workout={workout} busy={action.isPending} onCopy={copySession} />
+      <CopySessionModal open={copyingSession} onClose={() => setCopyingSession(false)} program={program} week={week} workout={workout} content={content} busy={action.isPending} onCopy={copySession} />
       <GiveModal source={giving ? { id: program.id, title: program.title, clientId: program.clientId } : null} onClose={() => setGiving(false)} />
-      <CopyWeekModal open={copying} onClose={() => setCopying(false)} program={program} week={week} filled={filled} busy={action.isPending} onCopy={copyWeek} />
+      <CopyWeekModal open={copying} onClose={() => setCopying(false)} program={program} week={week} contents={week.workouts.map((w) => drafts[w.id]?.content ?? w.content)} filled={filled} busy={action.isPending} onCopy={copyWeek} />
       <Modal
         open={templateName !== null}
         onClose={() => setTemplateName(null)}

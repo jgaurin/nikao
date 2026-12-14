@@ -1,9 +1,11 @@
-import { ArrowDown, ArrowUp, Check, ChevronUp, Copy, Flag, GripVertical, Hourglass, Link2, MessageSquareText, Pencil, Play, Plus, Repeat, Search, Timer, Trash2, Weight, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronUp, Copy, CornerLeftDown, Flag, GripVertical, History, Hourglass, Link2, MessageSquareText, Pencil, Play, Plus, Repeat, Search, Timer, Trash2, Weight, X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { ExerciseDto } from '../../../shared/api.ts';
+import type { ExerciseDto, PreviousPerf } from '../../../shared/api.ts';
 import { bankImages, exerciseImages, searchBank, type BankEntry } from '../../../shared/bank.ts';
-import { normalizeLoad, prettyDuration, type LoadUnit } from '../../../shared/parse.ts';
+import { formatDayMonth } from '../../../shared/dates.ts';
+import { formatLoad, formatNumber, normalizeLoad, parseLoad, prettyDuration, type LoadUnit } from '../../../shared/parse.ts';
+import { PROGRESS_STEPS, bumpLoad } from '../../../shared/progress.ts';
 import {
   BLOCK_FORMATS,
   BLOCK_KINDS,
@@ -77,6 +79,8 @@ const CARDIO_KEYS: SetKey[] = ['time', 'distance', 'intensity', 'rest'];
 const ROW_KEYS = FIELD_KEYS.filter((k): k is SetKey => k !== 'sets');
 
 const UnitContext = createContext<LoadUnit>('kg');
+/** Ce que le client a fait la dernière fois, par exercice. */
+const PreviousContext = createContext<Record<string, PreviousPerf>>({});
 
 const lineHas = (line: WorkoutLine, k: SetKey): boolean => (k !== 'rest' && (line[k] ?? '') !== '') || (line.rows ?? []).some((r) => (r[k] ?? '') !== '');
 
@@ -204,6 +208,46 @@ function Summary({ item, block }: { item: WorkoutItem; block: WorkoutBlock }) {
         </span>
       )}
     </span>
+  );
+}
+
+/* ───────── La dernière fois : ce que le client a vraiment fait, sous les yeux du coach quand il écrit ───────── */
+
+const doneText = (s: PreviousPerf['sets'][number], unit: LoadUnit): string => `${s.loadKg ? `${formatLoad(s.loadKg, unit)} × ${s.reps}` : `${s.reps} rép.`}${s.rpe !== null ? ` · RPE ${formatNumber(s.rpe)}` : ''}`;
+
+/** La meilleure série de la dernière fois : la plus lourde, puis la plus longue. */
+const topSet = (perf: PreviousPerf) => [...perf.sets].sort((a, b) => (b.loadKg ?? -1) - (a.loadKg ?? -1) || b.reps - a.reps)[0];
+
+function LastTop({ perf }: { perf: PreviousPerf }) {
+  const unit = useContext(UnitContext);
+  return (
+    <span title={`La dernière fois, le ${formatDayMonth(perf.on)}`} className="flex items-center gap-1 text-[13px] text-mute">
+      <History className="size-3.5 shrink-0" aria-label="La dernière fois" />
+      {doneText(topSet(perf), unit)}
+    </span>
+  );
+}
+
+function LastTime({ perf, onReuse }: { perf: PreviousPerf; onReuse?: () => void }) {
+  const unit = useContext(UnitContext);
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+      <span className="flex items-center gap-1 font-semibold text-mute">
+        <History className="size-3.5 shrink-0" aria-hidden="true" />
+        Fait le {formatDayMonth(perf.on)}
+      </span>
+      {perf.sets.slice(0, 8).map((s, i) => (
+        <span key={i} className={chip}>
+          {doneText(s, unit)}
+        </span>
+      ))}
+      {onReuse && (
+        <button type="button" onClick={onReuse} title="Mettre ces charges dans les séries" className="inline-flex h-11 items-center gap-1 rounded-lg px-2 font-semibold text-ink-2 hover:bg-soft lg:h-8">
+          <CornerLeftDown className="size-3.5" aria-hidden="true" />
+          Reprendre
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -510,6 +554,16 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
   const lines = item.lines;
   const main = lines[0];
   const circuit = isCircuit(block);
+  const unit = useContext(UnitContext);
+  const previous = useContext(PreviousContext);
+  const lastOf = (line: WorkoutLine): PreviousPerf | undefined => (block.kind === 'main' ? previous[line.exerciseId ?? known(line)?.id ?? ''] : undefined);
+  /** Toutes les charges chiffrées de l'exercice, un pas de plus ou de moins. */
+  const step = PROGRESS_STEPS[unit][1];
+  const hasLoads = !circuit && lines.some((l) => l.rows?.some((r) => parseLoad(r.load)));
+  const shiftLoads = (delta: number) =>
+    update((it) => {
+      for (const l of it.lines) for (const r of l.rows ?? []) r.load = bumpLoad(r.load, delta, unit);
+    });
   const name = lines.map((l) => l.name).filter(Boolean).join(' + ') || 'Exercice';
 
   const thumb = (line: WorkoutLine, size = 'size-11') => {
@@ -575,6 +629,7 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                 {lines.slice(1).map((l) => l.name || '…').join(' + ')}
               </span>
             )}
+            {lastOf(main) && <LastTop perf={lastOf(main)!} />}
           </span>
           <Summary item={item} block={block} />
         </span>
@@ -712,6 +767,26 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
                   )}
                 </div>
               )}
+              {lastOf(line) && (
+                <LastTime
+                  perf={lastOf(line)!}
+                  onReuse={
+                    line.rows?.length === lastOf(line)!.sets.length && lastOf(line)!.sets.some((s) => s.loadKg)
+                      ? () =>
+                          update((it) => {
+                            const done = lastOf(line)!.sets;
+                            it.lines[li].rows!.forEach((r, i) => {
+                              const kg = done[i].loadKg;
+                              if (kg) r.load = formatLoad(kg, unit);
+                            });
+                            // La colonne « Charge » réapparaît si le coach l'avait retirée.
+                            const fields = lines.length > 1 ? it.lines[li].fields : it.fields;
+                            if (fields && !fields.includes('load')) fields.push('load');
+                          })
+                      : undefined
+                  }
+                />
+              )}
               {tableFor(line, li)}
             </div>
           ))}
@@ -728,6 +803,17 @@ function ExerciseRow({ item, block, library, open, first, last, onToggle, update
               <Plus className="size-4" aria-hidden="true" />
               Enchaîner un exercice (biset)
             </button>
+          )}
+          {hasLoads && (
+            <span role="group" aria-label="Toutes les charges" className="flex items-center rounded-lg ring-1 ring-line-2">
+              <button type="button" onClick={() => shiftLoads(-step)} aria-label={`Baisser toutes les charges de ${formatNumber(step)} ${unit}`} title="Toutes les charges" className={action}>
+                −{formatNumber(step)}
+              </button>
+              <Weight className="size-4 text-mute" aria-hidden="true" />
+              <button type="button" onClick={() => shiftLoads(step)} aria-label={`Monter toutes les charges de ${formatNumber(step)} ${unit}`} title="Toutes les charges" className={action}>
+                +{formatNumber(step)} {unit}
+              </button>
+            </span>
           )}
         </div>
         {lines.length > 1 && !circuit && (
@@ -779,7 +865,9 @@ function freshItem(pick: { name: string; exerciseId: string | null; category: st
   return item;
 }
 
-export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { content: WorkoutContent; onChange: (next: WorkoutContent) => void; library: ExerciseDto[]; unit?: LoadUnit }) {
+const NO_PREVIOUS: Record<string, PreviousPerf> = {};
+
+export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg', previous = NO_PREVIOUS }: { content: WorkoutContent; onChange: (next: WorkoutContent) => void; library: ExerciseDto[]; unit?: LoadUnit; previous?: Record<string, PreviousPerf> }) {
   const { toast } = useFeedback();
   // Dans un bloc classique, chaque série s'écrit en entier : les anciennes séances sont dépliées à l'affichage.
   const content = useMemo(() => withRows(raw), [raw]);
@@ -816,6 +904,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
 
   return (
     <UnitContext.Provider value={unit}>
+    <PreviousContext.Provider value={previous}>
       <div className="flex flex-col gap-7">
         {content.blocks.map((block, bi) => (
           <section key={block.id} aria-label={blockTitle(block)} className="flex flex-col gap-2">
@@ -974,6 +1063,7 @@ export function WorkoutGrid({ content: raw, onChange, library, unit = 'kg' }: { 
         }}
       />
       <MediaModal target={media} onClose={() => setMedia(null)} />
+    </PreviousContext.Provider>
     </UnitContext.Provider>
   );
 }

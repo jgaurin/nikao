@@ -148,6 +148,32 @@ test('copies : indépendantes, et rien n’est jamais écrasé', async () => {
   const ids = after.weeks.flatMap((w: any) => w.workouts).flatMap((w: any) => w.content.blocks).map((b: any) => b.id);
   assert.ok(ids.length > 0);
 
+  // Copier une semaine entière, avec +2,5 kg chaque semaine : tout d'un coup, et l'échauffement ne bouge pas.
+  const loads = (w: any, kind: string) => w.workouts.map((x: any) => x.content.blocks.filter((b: any) => b.kind === kind).flatMap((b: any) => b.items).flatMap((i: any) => i.lines).flatMap((l: any) => (l.rows ?? [l]).map((r: any) => Number.parseFloat(r.load.replace(',', '.')))).filter(Number.isFinite));
+  after = (await coach.get(`/api/coach/programs/${copy.id}`)).body;
+  const [from] = after.weeks;
+  const copied = await coach.post(`/api/coach/weeks/${from.id}/copy`, { weekIds: [after.weeks[1].id, after.weeks[3].id], addNew: true, progress: { by: 'load', amount: 2.5 } });
+  assert.equal(copied.status, 200);
+  assert.deepEqual(copied.body.positions, [2, 4, after.weeks.length + 1]);
+  const grown = (await coach.get(`/api/coach/programs/${copy.id}`)).body;
+  const base = loads(from, 'main');
+  assert.ok(base.flat().length > 5);
+  for (const [i, steps] of [[0, 0], [1, 1], [3, 2], [grown.weeks.length - 1, 3]]) {
+    const got = loads(grown.weeks[i], 'main').slice(0, base.length);
+    assert.deepEqual(got, base.map((w: number[]) => w.map((kg) => kg + steps * 2.5)), `semaine ${i + 1}`);
+    assert.deepEqual(loads(grown.weeks[i], 'warmup').slice(0, base.length), loads(from, 'warmup'));
+  }
+  const blockIds = [0, 1, 3].flatMap((i) => grown.weeks[i].workouts.slice(0, base.length).flatMap((w: any) => w.content.blocks.map((b: any) => b.id)));
+  assert.equal(new Set(blockIds).size, blockIds.length, 'chaque copie est indépendante');
+  assert.equal((await coach.post(`/api/coach/weeks/${from.id}/copy`, {})).status, 400);
+  assert.equal((await coach.post(`/api/coach/weeks/${from.id}/copy`, { weekIds: [source.weeks[0].id] })).status, 404, 'pas dans un autre programme');
+  const started = source.weeks.find((w: any) => w.workouts.some((x: any) => x.logStatus));
+  const other = source.weeks.find((w: any) => w.id !== started.id);
+  assert.equal((await coach.post(`/api/coach/weeks/${other.id}/copy`, { weekIds: [started.id] })).status, 409, 'jamais par-dessus une semaine commencée');
+  // Le coach voit ce que son client a fait la dernière fois, jamais ce qu'un autre a fait.
+  assert.ok(Object.values(source.previous).some((p: any) => p.sets.length > 0));
+  assert.notDeepEqual(grown.previous, source.previous);
+
   // Un nouveau client qui démarre avec un programme déjà prêt.
   const created = await coach.post('/api/coach/clients', { firstName: 'Nina', sourceProgramId: source.id });
   assert.equal(created.status, 200);
