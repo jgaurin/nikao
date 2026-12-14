@@ -25,7 +25,8 @@ export function SwapExercise({ planned, current, home, onPick, onClose }: { plan
     const ref = planned.exerciseId ? home.exercises[planned.exerciseId] : undefined;
     const q = plain(query.trim());
     const all = Object.entries(home.exercises)
-      .filter(([id, e]) => !e.archived && id !== current.exerciseId && id !== planned.exerciseId)
+      // Sans nom : données gardées hors réseau par une version d'avant le 14/12/2026.
+      .filter(([id, e]) => e.name && !e.archived && id !== current.exerciseId && id !== planned.exerciseId)
       .map(([id, e]) => {
         const entry = byBank.get(e.bankId);
         const rank = ref ? substituteRank(ref, e, byBank) : 2;

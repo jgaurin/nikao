@@ -62,6 +62,19 @@ try {
   const photos = await c.ev(() => [...document.querySelectorAll('button img')].map((i) => i.naturalWidth > 0));
   check('les photos des exercices sont là, même jamais ouvertes', photos.length > 2 && photos.every(Boolean), `${photos.filter(Boolean).length} / ${photos.length}`);
   await c.shot('seance');
+  // Le téléphone a gardé les données d'une version d'avant (exercices sans nom) : remplacer un exercice ne plante pas.
+  await c.ev(async () => {
+    const cache = await caches.open('api-v1');
+    const old = await (await cache.match('/api/me/home')).json();
+    for (const e of Object.values(old.exercises)) for (const k of ['name', 'category', 'archived']) delete e[k];
+    await cache.put('/api/me/home', new Response(JSON.stringify(old), { headers: { 'Content-Type': 'application/json' } }));
+  });
+  await c.go(`/seance/${session.id}/go`, 3500);
+  await c.click('Corps de séance');
+  await c.click('Remplacer', '#seance-contenu button');
+  await sleep(1500);
+  check("données d'une ancienne version : remplacer ne plante pas", /Faire à la place/i.test(await text()) && /suivant|Terminer/i.test(await text()));
+  await c.shot('ancienne-version');
   for (const [name, p, re] of [['les progrès', '/progres', /Records/i], ['les leçons', '/apprendre', /RPE/]]) {
     await c.go(p, 3000);
     check(`${name} restent consultables`, re.test(await text()));
