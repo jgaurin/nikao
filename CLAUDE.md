@@ -321,7 +321,8 @@ Critères et méthode : `docs/criteres-perfection.md`. Copie locale séparée :
 Sa consigne : « ajoute pas si inutile, améliore selon des critères définis au préalable » et « pas trop le bordel, on doit
 comprendre simplement, bien agencé ». **Avant d'ajouter quoi que ce soit : les 5 questions de `docs/criteres-perfection.md`.**
 - **Clarté** : dans une liste, on touche la ligne pour l'ouvrir ; deux icônes au plus à côté (dupliquer reste à 1 clic) ; les
-  actions rares (archiver, supprimer, mot de passe) sont dans la fenêtre (`RareActions` dans ui.tsx) ou la page ouverte.
+  actions rares (archiver, supprimer, mot de passe) sont dans la fenêtre (`RareActions` dans ui.tsx) ou la page ouverte. Exception, sa règle du 14/11 :
+  modèles et formulaires se dupliquent et se suppriment depuis leur liste.
   Fiche client : Suivi (avec les séances), Progrès, Formulaires. Accueil du client : seulement les records nouveaux.
   Un onglet vide ne s'affiche pas (Défis). Une seule action principale (bouton plein de la marque) à l'écran.
 - **Remplacer un exercice en séance** (`client/SwapExercise.tsx`) : `LineLog.swaps` (`shared/log.ts`), suggestions par muscle
@@ -336,6 +337,8 @@ comprendre simplement, bien agencé ». **Avant d'ajouter quoi que ce soit : les
   un fichier de `coach/` ou `public/` depuis `client/`, `shared/` ou `lib/`.
 - **Réseau** : `query.isLoadingError` (première ouverture ratée) et non `isError` (un simple rafraîchissement raté effacerait
   l'écran), toujours avec « Réessayer ». Une erreur d'écran tombe dans `lib/ErrorBoundary.tsx`.
+- Derniers contrôles (14/12) : tout est bon sauf la vitesse, à la limite : accueil et programme du client entre 2,36 et 2,62 s
+  selon la mesure (objectif 2,5 s).
 - **Après la mise en ligne, vérifier la compression** : `curl -sD - -o /dev/null -H "Accept-Encoding: br, gzip"` sur un
   `/assets/index-*.js` doit montrer un seul `Content-Encoding: br` (~159 Ko), et l'app doit s'ouvrir. Testé avant derrière un
   Apache 2.4 local réglé comme Ubuntu (mod_deflate) : bon.
